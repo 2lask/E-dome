@@ -3,10 +3,9 @@ import { cn } from "@/lib/utils";
 
 /* ── La marque E-Dome ────────────────────────────────────────────────────────
 
-   Le monogramme : un dôme posé sur une ligne de sol (le toit, le bien), et au
-   sommet un point LAITON — la prime, ce que ton réseau te rapporte. C'est la
-   seule touche de laiton hors des montants : la marque porte la promesse.
-   Dessiné en SVG inline : net à toutes les tailles, suit le thème. */
+   Le monogramme : un dôme posé sur une ligne de sol (le toit, le bien), et un
+   point au sommet. Monochrome (encre et papier) : l'or n'est plus une couleur
+   de marque (DESIGN.md §1). SVG inline : net à toutes les tailles. */
 
 export function BrandMark({ className, size = 24 }: { className?: string; size?: number }) {
   return (
@@ -26,8 +25,7 @@ export function BrandMark({ className, size = 24 }: { className?: string; size?:
         className="stroke-paper"
       />
       <path d="M5.2 16.4h13.6" fill="none" strokeWidth="2" strokeLinecap="round" className="stroke-paper" />
-      {/* Laiton clair fixe : le laiton de texte (foncé) se perdrait sur l'encre. */}
-      <circle cx="12" cy="7.4" r="1.45" fill="#d9a441" />
+      <circle cx="12" cy="7.4" r="1.45" className="fill-paper" />
     </svg>
   );
 }

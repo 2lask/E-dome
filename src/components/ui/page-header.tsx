@@ -1,36 +1,51 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/* PageHeader global — utilisable partout (dashboard, marketing,
-   pages app). Centralise les ~21 variantes ad-hoc page-heading
-   text-2xl/3xl/4xl mb-6 dispersees. Slots : actions, breadcrumb. */
+/* En-tête de page standard (DESIGN.md §5.0).
+
+   Sur-titre (facultatif) · titre · sous-titre, actions à droite — posé
+   directement sur le fond de page. Jamais de bandeau sombre, d'aurore, de
+   halo ni de compteurs décoratifs. Les chiffres clés vont DESSOUS, dans une
+   rangée de <StatCard>.
+
+   <PageHeader
+     eyebrow="Espace membre"
+     title="Mes biens"
+     description="Vos annonces, leurs vues et leurs demandes."
+     actions={<Button>Publier un bien</Button>}
+   />
+
+   Rythme : 32 px sous l'en-tête (mb-8) avant le premier bloc. */
 
 export type PageHeaderVariant = "default" | "serif" | "compact";
 
 interface PageHeaderProps {
-  title: string;
-  description?: string;
-  /** CTA(s) a droite. */
+  title: ReactNode;
+  description?: ReactNode;
+  /** Petit sur-titre au-dessus du titre (section, contexte). */
+  eyebrow?: ReactNode;
+  /** Bouton(s) à droite. Un seul primaire. */
   actions?: ReactNode;
-  /** Breadcrumb au-dessus du titre. */
+  /** Fil d'Ariane au-dessus du titre. */
   breadcrumb?: ReactNode;
-  /** Bouton retour optionnel (rendu en slot custom). */
+  /** Bouton retour optionnel. */
   back?: ReactNode;
-  /** Variante typographique. default = brutalist sans-serif ;
-      serif = page-heading editorial ; compact = h2 plus discret. */
+  /** `default` / `serif` (alias historique) : titre de page.
+      `compact` : titre de sous-page ou de panneau. */
   variant?: PageHeaderVariant;
   className?: string;
 }
 
 const TITLE_CLS: Record<PageHeaderVariant, string> = {
-  default: "text-2xl font-bold tracking-tight lg:text-3xl",
-  serif: "page-heading text-3xl md:text-4xl",
-  compact: "text-xl font-semibold tracking-tight",
+  default: "text-[24px] leading-[1.2] md:text-[28px]",
+  serif: "text-[24px] leading-[1.2] md:text-[28px]",
+  compact: "text-[20px] leading-[1.25]",
 };
 
 export function PageHeader({
   title,
   description,
+  eyebrow,
   actions,
   breadcrumb,
   back,
@@ -41,15 +56,16 @@ export function PageHeader({
     <header className={cn("space-y-3", className)}>
       {back}
       {breadcrumb}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="space-y-1 min-w-0">
-          <h1 className={TITLE_CLS[variant]}>{title}</h1>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
+        <div className="min-w-0 max-w-2xl">
+          {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
+          <h1 className={cn("font-semibold tracking-[-0.02em] text-foreground", TITLE_CLS[variant])}>{title}</h1>
           {description && (
-            <p className="text-sm text-muted-foreground">{description}</p>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{description}</p>
           )}
         </div>
         {actions && (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
         )}
       </div>
     </header>

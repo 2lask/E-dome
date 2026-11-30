@@ -1,17 +1,10 @@
-"use client";
-
 import Link from "next/link";
 
-/* ── Halo qui suit le pointeur ───────────────────────────────────────────────
-   Pose --mx / --my sur l'élément (variables CSS, aucun re-rendu React).
-   À combiner avec la classe `.v3-card` (globals.css, section Design v3). */
-
-function track(e: React.PointerEvent<HTMLElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  el.style.setProperty("--my", `${e.clientY - r.top}px`);
-}
+/* ── Ex-carte à halo : NEUTRALISÉE (DESIGN.md §8) ────────────────────────────
+   Le halo qui suivait le pointeur est supprimé. Ces composants rendent une
+   carte sobre (classe `.v3-card`, réduite dans globals.css à une surface
+   blanche bordée dont seule la bordure se renforce au survol d'un lien).
+   API conservée pour ne rien casser ; dans du code neuf, utiliser <Card>. */
 
 export function SpotlightCard({
   className = "",
@@ -23,11 +16,7 @@ export function SpotlightCard({
   as?: "div" | "li" | "article";
 }) {
   const Comp = as;
-  return (
-    <Comp onPointerMove={track} className={`v3-card ${className}`}>
-      {children}
-    </Comp>
-  );
+  return <Comp className={`v3-card ${className}`}>{children}</Comp>;
 }
 
 export function SpotlightLink({
@@ -41,7 +30,7 @@ export function SpotlightLink({
   children: React.ReactNode;
 } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "className" | "children">) {
   return (
-    <Link href={href} onPointerMove={track} className={`v3-card ${className}`} {...rest}>
+    <Link href={href} className={`v3-card ${className}`} {...rest}>
       {children}
     </Link>
   );

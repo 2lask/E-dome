@@ -32,10 +32,10 @@ const ICONS: Record<ToastType, LucideIcon> = {
 };
 
 const COLORS: Record<ToastType, string> = {
-  success: "#22c55e",
-  error: "#ef4444",
-  warning: "#f59e0b",
-  info: "#3b82f6",
+  success: "var(--success)",
+  error: "var(--danger)",
+  warning: "var(--warning)",
+  info: "var(--muted-foreground)",
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
-              className="animate-slide-up flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg min-w-[280px]"
+              className="animate-slide-in-bottom flex items-center gap-3 px-4 py-3 rounded-xl shadow-overlay min-w-[280px]"
               style={{
                 background: "var(--card)",
                 border: "1px solid var(--card-border)",

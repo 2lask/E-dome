@@ -1,32 +1,45 @@
 @import "tailwindcss";
 
+/* Thème UNIQUE, clair (DESIGN.md §1). Aucune classe `dark` n'est jamais posée
+   sur <html> : les variantes `dark:` encore présentes dans le code sont donc
+   inertes. On garde la déclaration pour qu'elles ne retombent PAS sur la
+   préférence du système (le comportement par défaut de Tailwind v4). */
 @custom-variant dark (&:is(.dark *));
 
 /* ════════════════════════════════════════════════════════════════════════════
-   E-DOME — SYSTÈME DE DESIGN (une seule couche de tokens)
-   Voir REBUILD.md §4. « La précision suisse, chaude. »
+   E-DOME — SYSTÈME DE DESIGN (référence : DESIGN.md à la racine du dépôt)
 
-   Trois couleurs, trois rôles — jamais mélangés :
-     · ENCRE  : texte, boutons principaux (la force)
-     · LÉMAN  : sélection, liens, focus, navigation active (la confiance)
-     · LAITON : RÉSERVÉ à l'argent à gagner — primes, gains d'apporteur
-   Sur un fond « papier chaud ». Les noms shadcn (primary, background…) et les
-   alias historiques (--text-muted, --card-border…) pointent tous ici, pour que
-   l'application entière adopte l'identité d'un coup, sans casse.
+   Un thème clair, sobre, professionnel :
+     · NEUTRES  : fond blanc cassé chaud, surfaces blanches, texte encre
+     · LÉMAN    : la seule couleur d'accent (actions, liens, sélection, focus)
+     · LAITON   : uniquement le TEXTE ou le petit badge d'un montant de commission
+     · STATUTS  : succès, avertissement, erreur — et rien d'autre
+   Les noms shadcn (primary, background…) et les alias historiques
+   (--text-muted, --card-border…) pointent tous ici.
    ════════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* ── Marque ─────────────────────────────────────────────────────────────── */
-  --ink: #15130f;
-  --paper: #faf9f6;
-  --surface: #ffffff;
-  --subtle: #f3f0ea;
-  --leman: #0b5d57;
-  --leman-hover: #094c47;
-  --leman-soft: #e3efec;
-  --laiton: #8a5d0c;
-  --laiton-soft: #f7edd6;
-  --laiton-border: #ead7ad;
+  color-scheme: light;
+
+  /* ── Neutres (légère teinte chaude) ─────────────────────────────────────── */
+  --ink: #1c1b18;            /* texte principal — 17,2:1 sur blanc */
+  --paper: #f7f6f3;          /* fond de page */
+  --surface: #ffffff;        /* cartes, champs, barres */
+  --subtle: #f0eee9;         /* fond discret : survol, segmenté, en-tête de tableau */
+  --line: #e4e1da;           /* bordures */
+  --line-strong: #d3cfc6;    /* bordure au survol, séparateur appuyé */
+
+  /* ── Accent unique : Léman ──────────────────────────────────────────────── */
+  --leman: #0d5f58;          /* 7,5:1 sur blanc · blanc sur léman 7,5:1 */
+  --leman-hover: #0a4b45;
+  --leman-soft: #e7f1ef;     /* fond de sélection, badge d'accent */
+  --leman-border: #b7d3ce;
+  --leman-text: #0b5049;     /* texte léman sur --leman-soft : 8,1:1 */
+
+  /* ── Montant de commission (texte ou petit badge, jamais une surface) ──── */
+  --laiton: #86590b;         /* 6,1:1 sur blanc · 5,4:1 sur --laiton-soft */
+  --laiton-soft: #f8f0dd;
+  --laiton-border: #e8d6ad;
 
   /* ── Rôles (noms shadcn) ────────────────────────────────────────────────── */
   --background: var(--paper);
@@ -35,56 +48,58 @@
   --card-foreground: var(--ink);
   --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: #faf9f6;
+  --primary: var(--leman);
+  --primary-foreground: #ffffff;
   --secondary: var(--subtle);
   --secondary-foreground: var(--ink);
   --muted: var(--subtle);
-  --muted-foreground: #6b645a;
+  --muted-foreground: #6b665e; /* 5,7:1 sur blanc · 5,3:1 sur le fond · 4,9:1 sur --subtle */
   --accent: var(--subtle);
   --accent-foreground: var(--ink);
-  --destructive: #c42b1c;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #e7e2d9;
-  --input: #dcd6cb;
+  --border: var(--line);
+  --input: #9a9489;          /* bord de champ : 3:1 sur blanc (WCAG 1.4.11) */
   --ring: var(--leman);
-  --radius: 0.625rem;
+  --radius: 0.625rem;        /* 10 px — contrôles */
 
-  --sidebar: #f4f2ed;
+  --sidebar: var(--surface);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--ink);
-  --sidebar-primary-foreground: #faf9f6;
-  --sidebar-accent: #eae6de;
+  --sidebar-primary: var(--leman);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--subtle);
   --sidebar-accent-foreground: var(--ink);
-  --sidebar-border: #e7e2d9;
+  --sidebar-border: var(--line);
   --sidebar-ring: var(--leman);
 
+  /* Séries de graphiques : léman puis neutres (DESIGN.md §5.11). */
   --chart-1: var(--leman);
-  --chart-2: #c08a2b;
-  --chart-3: #5b6b7a;
-  --chart-4: #a5523a;
-  --chart-5: #7d8f6a;
+  --chart-2: #7fa9a3;
+  --chart-3: #57534c;
+  --chart-4: #a8a29a;
+  --chart-5: #d3cfc6;
 
-  /* ── Sémantique (statuts) — versions lisibles (AA) sur fond clair ───────── */
-  --success: #17803d;
-  --success-soft: #e2f2e7;
+  /* ── Statuts (AA sur fond clair) ────────────────────────────────────────── */
+  --success: #177245;
+  --success-soft: #e6f4ea;
   --success-text: #14532d;
-  --warning: #b45309;
-  --warning-soft: #fbefd9;
+  --warning: #a14a06;
+  --warning-soft: #fcf0dc;
   --warning-text: #7a3a08;
   --danger: var(--destructive);
-  --danger-soft: #fbe6e3;
+  --danger-soft: #fdeceb;
   --danger-text: #8f1d12;
-  --info-soft: #e5edf6;
-  --info-text: #1f4c84;
-  --rating: #c27c0e;
+  /* « Info » n'est pas une couleur : c'est le neutre. */
+  --info-soft: var(--subtle);
+  --info-text: #4a4640;
+  --rating: var(--ink);
   --tag: var(--leman);
-  --stage-later: #9a9387;
-  --stage-vision: #c9c3b8;
+  --stage-later: #8a857c;
+  --stage-vision: #d3cfc6;
 
   /* ── Texte ──────────────────────────────────────────────────────────────── */
   --text-primary: var(--ink);
-  --text-secondary: #4a453d;
+  --text-secondary: #4a4640;  /* 9,4:1 sur blanc */
   --text-muted: var(--muted-foreground);
   --text: var(--ink);
 
@@ -97,25 +112,26 @@
   --divider: var(--border);
   --input-bg: var(--surface);
   --input-border: var(--input);
-  --hover-bg: rgba(21, 19, 15, 0.045);
+  --hover-bg: rgba(28, 27, 24, 0.04);
   --gold: var(--laiton);
   --gold-hover: var(--laiton);
-  --accent-hover: var(--ink);
+  --accent-hover: var(--leman-hover);
 
-  /* ── Profondeur : quasi nulle, la hiérarchie se fait par l'espace ──────── */
-  --shadow-2xs: 0 1px 0 0 rgb(21 19 15 / 0.03);
-  --shadow-xs: 0 1px 1px 0 rgb(21 19 15 / 0.04);
-  --shadow-sm: 0 1px 2px 0 rgb(21 19 15 / 0.05);
-  --shadow: 0 1px 3px 0 rgb(21 19 15 / 0.07), 0 1px 2px -1px rgb(21 19 15 / 0.05);
-  --shadow-md: 0 4px 10px -2px rgb(21 19 15 / 0.08);
-  --shadow-lg: 0 12px 28px -8px rgb(21 19 15 / 0.14);
-  --shadow-xl: 0 24px 48px -12px rgb(21 19 15 / 0.18);
-  --shadow-2xl: 0 32px 64px -16px rgb(21 19 15 / 0.24);
+  /* ── Profondeur : deux ombres, neutres, très discrètes. Jamais de glow. ── */
+  --shadow-xs: 0 1px 2px 0 rgb(28 27 24 / 0.05);
+  --shadow-overlay: 0 12px 32px -8px rgb(28 27 24 / 0.16), 0 2px 6px -2px rgb(28 27 24 / 0.06);
+  --shadow-2xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-xs);
+  --shadow: var(--shadow-xs);
+  --shadow-md: var(--shadow-overlay);
+  --shadow-lg: var(--shadow-overlay);
+  --shadow-xl: var(--shadow-overlay);
+  --shadow-2xl: var(--shadow-overlay);
   --shadow-card: var(--shadow-xs);
   --shadow-soft: var(--shadow-xs);
 
   /* ── Mouvement ──────────────────────────────────────────────────────────── */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 150ms;
   --dur: 200ms;
 
@@ -124,47 +140,6 @@
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   /* Une seule famille : `font-serif` (héritage) rend aussi Geist. */
   --font-serif: var(--font-sans);
-}
-
-.dark {
-  --ink: #f2efe8;
-  --paper: #12110e;
-  --surface: #1a1916;
-  --subtle: #23211d;
-  --leman: #63bdb2;
-  --leman-hover: #7fcbc1;
-  --leman-soft: rgba(99, 189, 178, 0.14);
-  --laiton: #e3b85c;
-  --laiton-soft: rgba(227, 184, 92, 0.13);
-  --laiton-border: rgba(227, 184, 92, 0.3);
-
-  --primary-foreground: #12110e;
-  --muted-foreground: #a39c90;
-  --destructive: #ef5a4a;
-  --border: #2e2b26;
-  --input: #3a362f;
-
-  --sidebar: #161512;
-  --sidebar-primary-foreground: #12110e;
-  --sidebar-accent: #25231f;
-  --sidebar-border: #2a2722;
-
-  --success: #34c27a;
-  --success-soft: rgba(52, 194, 122, 0.15);
-  --success-text: #86e2b1;
-  --warning: #f0a83a;
-  --warning-soft: rgba(240, 168, 58, 0.15);
-  --warning-text: #f7cd8a;
-  --danger-soft: rgba(239, 90, 74, 0.15);
-  --danger-text: #f6a59b;
-  --info-soft: rgba(96, 150, 220, 0.16);
-  --info-text: #a9c8f0;
-  --rating: #f0b445;
-  --stage-later: #7a7469;
-  --stage-vision: #57524a;
-
-  --text-secondary: #c9c3b8;
-  --hover-bg: rgba(242, 239, 232, 0.05);
 }
 
 @theme inline {
@@ -185,6 +160,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-border-strong: var(--line-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -201,7 +177,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* Marque, utilisable en classes : bg-paper, text-leman, bg-laiton-soft… */
+  /* Marque, utilisable en classes : bg-paper, text-leman, bg-leman-soft… */
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -209,9 +185,12 @@
   --color-leman: var(--leman);
   --color-leman-hover: var(--leman-hover);
   --color-leman-soft: var(--leman-soft);
+  --color-leman-border: var(--leman-border);
+  --color-leman-text: var(--leman-text);
   --color-laiton: var(--laiton);
   --color-laiton-soft: var(--laiton-soft);
   --color-laiton-border: var(--laiton-border);
+  --color-secondary-text: var(--text-secondary);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -225,11 +204,17 @@
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
+  /* Trois rayons (DESIGN.md §4) : 6 px (petits éléments), 10 px (contrôles),
+     14 px (cartes et panneaux). Les grands rayons historiques (2xl, 3xl…)
+     sont ramenés à 14 px pour que tout le site s'aligne d'un coup. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 14px;
+  --radius-3xl: 14px;
+  --radius-4xl: 14px;
 
   --shadow-2xs: var(--shadow-2xs);
   --shadow-xs: var(--shadow-xs);
@@ -239,6 +224,7 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
+  --shadow-overlay: var(--shadow-overlay);
 }
 
 @layer base {
@@ -279,7 +265,7 @@ kbd {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--leman) 22%, transparent);
+  background: color-mix(in srgb, var(--leman) 18%, transparent);
 }
 
 /* Défense : si un verrou de défilement de modale est mal nettoyé, on rétablit
@@ -306,7 +292,7 @@ kbd {
     max-height: none !important;
   }
 
-  /* Barre de défilement fine, visible sur fond clair comme sombre. */
+  /* Barre de défilement fine. */
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb {
@@ -322,7 +308,7 @@ kbd {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   COQUILLE DE L'APPLICATION (sensation d'app native)
+   COQUILLE DE L'APPLICATION
    ════════════════════════════════════════════════════════════════════════════ */
 
 .app-shell {
@@ -355,14 +341,7 @@ kbd {
     opacity var(--dur-fast) ease-out,
     background-color var(--dur-fast) ease-out,
     border-color var(--dur-fast) ease-out,
-    color var(--dur-fast) ease-out,
-    transform var(--dur-fast) var(--ease-out);
-}
-
-/* Retour tactile : légère compression au lieu d'un flash d'opacité. */
-.app-shell button:active:not(:disabled),
-.app-shell [role="button"]:active {
-  transform: scale(0.98);
+    color var(--dur-fast) ease-out;
 }
 
 .app-shell img,
@@ -419,27 +398,26 @@ kbd {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   TYPOGRAPHIE
+   TYPOGRAPHIE (échelle complète : DESIGN.md §2)
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* Titre de page : Geist, serré, affirmé. (Le nom de classe est historique —
-   il désignait un serif ; il porte désormais la voix unique d'E-Dome.) */
+/* Titre de page. (Nom historique — il désignait un serif.) */
 .page-heading {
   font-family: var(--font-sans);
   font-weight: 600;
-  letter-spacing: -0.028em;
-  line-height: 1.08;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 .page-heading em {
   font-style: normal;
   color: var(--leman);
 }
 
-/* Sur-titre (eyebrow) : petites capitales espacées. */
+/* Sur-titre : petit, discret, sans pastille ni point. */
 .eyebrow {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
@@ -457,7 +435,7 @@ kbd {
 .chip-danger-soft  { background: var(--danger-soft);  color: var(--danger-text); }
 .chip-info-soft    { background: var(--info-soft);    color: var(--info-text); }
 
-/* La PRIME : seul endroit où le laiton apparaît. */
+/* Montant de commission : petit badge, seul usage du laiton. */
 .chip-prime {
   background: var(--laiton-soft);
   color: var(--laiton);
@@ -483,7 +461,8 @@ kbd {
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
-   MOUVEMENT
+   MOUVEMENT — rare et fonctionnel : 150 à 200 ms, jamais en boucle
+   (exception : indicateur de chargement).
    ════════════════════════════════════════════════════════════════════════════ */
 
 [data-state="open"][data-slot="dialog-overlay"],
@@ -495,63 +474,53 @@ kbd {
   animation: fade-in 120ms ease-out reverse;
 }
 
+/* Changement de page : un simple fondu, sans déplacement. */
 .app-page-enter {
-  animation: app-page-enter 220ms var(--ease-out);
+  animation: fade-in 150ms ease-out;
 }
 
-@keyframes app-page-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
 @keyframes slide-in-right {
-  from { transform: translateX(100%); opacity: 0; }
-  to   { transform: translateX(0); opacity: 1; }
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
 }
 @keyframes slide-in-left {
-  from { transform: translateX(-100%); opacity: 0; }
-  to   { transform: translateX(0); opacity: 1; }
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
 }
 @keyframes slide-in-bottom {
-  from { transform: translateY(16px); opacity: 0; }
+  from { transform: translateY(8px); opacity: 0; }
   to   { transform: translateY(0); opacity: 1; }
 }
 @keyframes scale-in {
-  from { transform: scale(0.97); opacity: 0; }
+  from { transform: scale(0.98); opacity: 0; }
   to   { transform: scale(1); opacity: 1; }
 }
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
-@keyframes pop {
-  0%   { transform: scale(1); }
-  40%  { transform: scale(1.22); }
-  100% { transform: scale(1); }
-}
 @keyframes shimmer {
   0%   { background-position: -400px 0; }
   100% { background-position: 400px 0; }
 }
-@keyframes marquee-y {
-  0%   { transform: translateY(0); }
-  100% { transform: translateY(-50%); }
-}
 
-.animate-slide-in-right  { animation: slide-in-right 240ms var(--ease-out); }
-.animate-slide-in-left   { animation: slide-in-left 240ms var(--ease-out); }
-.animate-slide-in-bottom { animation: slide-in-bottom 240ms var(--ease-out); }
+.animate-slide-in-right  { animation: slide-in-right 200ms var(--ease-out); }
+.animate-slide-in-left   { animation: slide-in-left 200ms var(--ease-out); }
+.animate-slide-in-bottom { animation: slide-in-bottom 200ms var(--ease-out); }
 .animate-scale-in        { animation: scale-in 180ms var(--ease-out); }
 .animate-fade-in         { animation: fade-in 180ms ease-out; }
-.animate-pop             { animation: pop 320ms var(--ease-out); }
-.animate-marquee-y       { animation: marquee-y var(--marquee-duration, 30s) linear infinite; }
-.marquee-y-mask:hover .animate-marquee-y { animation-play-state: paused; }
+/* Décoratifs retirés (noms conservés pour ne rien casser). */
+.animate-pop             { animation: none; }
+.animate-marquee-y       { animation: none; }
+.animate-ping            { animation: none; display: none; }
 
+/* Chargement : seule animation en boucle autorisée. */
 .skeleton {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--foreground) 4%, transparent) 0%,
+    color-mix(in srgb, var(--foreground) 5%, transparent) 0%,
     color-mix(in srgb, var(--foreground) 9%, transparent) 50%,
-    color-mix(in srgb, var(--foreground) 4%, transparent) 100%
+    color-mix(in srgb, var(--foreground) 5%, transparent) 100%
   );
   background-size: 800px 100%;
   animation: shimmer 1.4s linear infinite;
@@ -559,7 +528,7 @@ kbd {
 
 .blur-up {
   filter: blur(8px);
-  transition: filter 320ms ease-out;
+  transition: filter 200ms ease-out;
 }
 .blur-up.loaded {
   filter: blur(0);
@@ -573,8 +542,6 @@ kbd {
     scroll-behavior: auto !important;
   }
   .blur-up { filter: none !important; }
-  .app-shell button:active:not(:disabled),
-  .app-shell [role="button"]:active { transform: none; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -586,289 +553,288 @@ kbd {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+/* Les anciennes couleurs d'anneau codées en dur (or) reviennent au léman. */
+[class*="outline-[#"]:focus-visible {
+  outline-color: var(--ring) !important;
+}
 /* Exemption EXPLICITE, pour un champ qui porte déjà son propre repère de focus
    (ex. la saisie du menu ⌘K, seul champ d'une boîte de dialogue). */
 [data-focus-ring="none"]:focus-visible {
   outline: none;
 }
 
-/* ── Tableau de bord : halo qui suit le pointeur, point « en direct » ─────── */
-.glow-card__halo {
-  background:
-    radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgb(var(--glow) / 0.10), transparent 60%),
-    radial-gradient(220px circle at var(--gx, 50%) var(--gy, 50%), rgb(var(--glow) / 0.06), transparent 70%);
-}
-.glow-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 50%), rgb(var(--glow) / 0.55), transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 0.5s;
-  pointer-events: none;
-}
-.glow-card:hover::after { opacity: 1; }
-@keyframes live-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
-.live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
-@keyframes live-in { from { opacity: 0; transform: translateY(-6px); background: color-mix(in oklab, var(--leman) 12%, transparent); } }
-.live-in { animation: live-in 0.6s cubic-bezier(.2,.7,.2,1) both; }
-@media (prefers-reduced-motion: reduce) {
-  .live-dot, .live-in { animation: none; }
-  .glow-card::after, .glow-card__halo { transition: none; }
-}
+/* ── Utiles conservés ───────────────────────────────────────────────────── */
+/* Ligne qui vient d'arriver en temps réel : bref fond léman, une seule fois. */
+@keyframes live-in { from { background: var(--leman-soft); } }
+.live-in { animation: live-in 600ms ease-out both; }
+/* Point « en direct » : statique, sans pulsation ni halo. */
+.live-dot { animation: none; box-shadow: none !important; }
 
-/* ── Vitrine d'un bien : puces en verre, entrée douce ───────────────────── */
+/* Puces posées sur une PHOTO (vitrine d'un bien) : lisibles sur l'image. */
 .glass-chip {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 9999px;
-  border: 1px solid rgb(255 255 255 / 0.22);
-  background: rgb(255 255 255 / 0.12);
-  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  background: rgb(20 19 17 / 0.62);
+  padding: 0.3rem 0.625rem;
   font-size: 12.5px;
   font-weight: 500;
   color: #fff;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
-@keyframes hero-rise { from { opacity: 0; transform: translateY(14px); } }
-.hero-rise { animation: hero-rise 0.8s cubic-bezier(.2,.7,.2,1) both 0.1s; }
-@keyframes hero-zoom { from { transform: scale(1.06); } }
-.hero-zoom { animation: hero-zoom 1.6s cubic-bezier(.2,.7,.2,1) both; }
-@media (prefers-reduced-motion: reduce) { .hero-rise, .hero-zoom { animation: none; } }
-.glass-chip--gold { border-color: rgb(227 184 92 / 0.6); background: rgb(227 184 92 / 0.22); color: #ffe7b0; }
+.glass-chip--gold { background: rgb(20 19 17 / 0.62); color: #fff; }
+.hero-rise, .hero-zoom { animation: none; }
 
-/* ── Hero cinématographique (accueil visiteur) ─────────────────────────────
-   Toujours sombre, quel que soit le thème : couleurs fixes, pas de jetons.
-   Lumières animées (aurore), grille masquée, titre en dégradé or, bandeau
-   défilant. Tout s'arrête si l'on préfère un mouvement réduit. */
-.cine { background: #0b0a08; color: #f5f2ec; }
-.cine-aurora {
-  position: absolute; inset: -20%;
-  background:
-    radial-gradient(40% 35% at 25% 30%, rgb(217 164 65 / 0.30), transparent 70%),
-    radial-gradient(35% 30% at 75% 20%, rgb(45 170 156 / 0.26), transparent 70%),
-    radial-gradient(45% 40% at 60% 85%, rgb(176 122 26 / 0.18), transparent 70%);
-  filter: blur(40px);
-  animation: cine-aurora 18s ease-in-out infinite alternate;
+/* ════════════════════════════════════════════════════════════════════════════
+   COUCHE HÉRITÉE « CINÉMATIQUE » ET « DESIGN V3 » — NEUTRALISÉE
+   Les noms restent pour ne rien casser ; leur rendu suit le système sobre.
+   À NE PLUS UTILISER dans du code neuf (table de remplacement : DESIGN.md §8).
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* Décors : ne s'affichent plus. */
+.cine-aurora,
+.cine-grid,
+.v3-orb,
+.v3-spot,
+.v3-dots,
+.v3-trace,
+.v3-fade-to-page,
+.glow-card__halo {
+  display: none !important;
 }
-@keyframes cine-aurora {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  50% { transform: translate3d(3%, -2%, 0) rotate(8deg) scale(1.08); }
-  100% { transform: translate3d(-3%, 2%, 0) rotate(-6deg) scale(1.02); }
+.v3-grain::after,
+.v3-sheen::after,
+.glow-card::after,
+.cine-card::before,
+.v3-card::before,
+.v3-card::after,
+.v3-beam::before,
+.v3-beam::after {
+  content: none !important;
+  display: none !important;
 }
-.cine-grid {
-  position: absolute; inset: 0;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(70% 60% at 50% 35%, #000 30%, transparent 75%);
-  -webkit-mask-image: radial-gradient(70% 60% at 50% 35%, #000 30%, transparent 75%);
+
+/* .cine : une simple surface claire. */
+.cine {
+  background: var(--background);
+  color: var(--foreground);
 }
+/* Un panneau .cine bordé (en-tête, encart) devient une carte. */
+.cine[class*="border"],
+.cine[class*="rounded"] {
+  background: var(--card);
+}
+
+/* Texte or : texte normal. */
 .cine-gold {
-  background: linear-gradient(100deg, #f7d488 0%, #e3b85c 30%, #fff1cf 50%, #d9a441 70%, #f7d488 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: cine-shine 6s linear infinite;
+  background: none !important;
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+  filter: none !important;
 }
-@keyframes cine-shine { to { background-position: 200% center; } }
-.cine-glass {
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
-  border: 1px solid rgb(255 255 255 / 0.12);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.08);
-}
-.cine-btn-gold {
-  background: linear-gradient(180deg, #f2c66b, #d9a441);
-  color: #1a1307;
-  box-shadow: 0 0 0 1px rgb(255 214 130 / 0.5), 0 10px 40px -8px rgb(217 164 65 / 0.7);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.cine-btn-gold:hover { transform: translateY(-1px); box-shadow: 0 0 0 1px rgb(255 214 130 / 0.7), 0 14px 50px -6px rgb(217 164 65 / 0.9); }
-.cine-btn-light { background: #f5f2ec; color: #0b0a08; transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background 0.25s; }
-.cine-btn-light:hover { transform: translateY(-1px); background: #ffffff; }
-.cine-marquee { display: flex; width: max-content; animation: cine-marquee 40s linear infinite; }
-@keyframes cine-marquee { to { transform: translateX(-50%); } }
+
+/* Verre et cartes sombres : cartes blanches bordées. */
+.cine-glass,
 .cine-card {
-  position: relative; overflow: hidden; border-radius: 1.25rem;
-  background: #12100c; border: 1px solid rgb(255 255 255 / 0.09);
-  transition: border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: border-color var(--dur-fast) ease-out;
 }
-.cine-card::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.3s;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(227 184 92 / 0.14), transparent 45%);
-}
-.cine-card:hover { border-color: rgb(227 184 92 / 0.35); transform: translateY(-2px); }
-.cine-card:hover::before { opacity: 1; }
-.cine-draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: cine-draw 2.4s cubic-bezier(0.4, 0, 0.2, 1) 0.3s forwards; }
-@keyframes cine-draw { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .cine-aurora, .cine-gold, .cine-marquee { animation: none; }
-  .cine-draw { animation: none; stroke-dashoffset: 0; }
-  .cine-card, .cine-btn-gold, .cine-btn-light { transition: none; }
-}
+.cine-card { position: relative; }
+.cine-card:hover { border-color: var(--line-strong); transform: none; }
 
-/* ── Design v3 ──────────────────────────────────────────────────────────────
-   Couche « haut de gamme » de l'accueil : profondeur, lumière, bordures
-   lumineuses. Règles : n'animer que transform et opacity ; tout s'arrête
-   avec prefers-reduced-motion ; les classes `v3-*` suivent les jetons
-   (thème clair ET sombre), sauf mention « panneau sombre ». */
-
-/* Fondu d'une section toujours sombre (.cine) vers le fond de page. */
-.v3-fade-to-page {
-  position: absolute; inset-inline: 0; bottom: 0; height: 9rem; pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--background));
+/* Boutons : primaire léman / secondaire. */
+.cine-btn-gold {
+  background: var(--leman);
+  color: #ffffff !important;
+  box-shadow: none !important;
+  transition: background-color var(--dur-fast) ease-out;
 }
+.cine-btn-gold:hover { background: var(--leman-hover); transform: none; box-shadow: none; }
+.cine-btn-light {
+  background: var(--card);
+  color: var(--foreground) !important;
+  border: 1px solid var(--line-strong);
+  transition: background-color var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+}
+.cine-btn-light:hover { background: var(--subtle); transform: none; }
 
-/* Libellé de section : petite capsule, point lumineux. */
+/* Bandeau défilant : statique, centré, sans doublon. */
+.cine-marquee {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: auto;
+  row-gap: 0.5rem;
+  animation: none;
+}
+.cine-marquee > [aria-hidden="true"] { display: none !important; }
+.cine-marquee > * { flex-wrap: wrap; flex-shrink: 1; justify-content: center; row-gap: 0.5rem; column-gap: 1.5rem !important; }
+.cine-draw { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
+
+/* Design v3 */
 .v3-eyebrow {
   display: inline-flex; align-items: center; gap: 0.5rem;
-  border-radius: 9999px; padding: 0.3rem 0.8rem;
-  font-size: 11.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
-  color: var(--laiton);
-  background: var(--laiton-soft);
-  border: 1px solid var(--laiton-border);
+  padding: 0; border: 0; background: none; border-radius: 0;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted-foreground);
 }
-.v3-eyebrow::before {
-  content: ""; width: 6px; height: 6px; border-radius: 9999px; background: currentColor;
-  box-shadow: 0 0 10px currentColor;
-}
-.v3-eyebrow--leman { color: var(--leman); background: var(--leman-soft); border-color: color-mix(in oklab, var(--leman) 35%, transparent); }
-.v3-eyebrow--cine { color: #f2c66b; background: rgb(217 164 65 / 0.12); border-color: rgb(227 184 92 / 0.32); }
+.v3-eyebrow::before { content: none; display: none; }
+.v3-eyebrow--leman,
+.v3-eyebrow--cine { color: var(--leman); background: none; border: 0; }
 
-/* Titre en dégradé statique (lisible dans les deux thèmes). */
 .v3-heading {
-  background: linear-gradient(180deg, var(--foreground) 35%, color-mix(in oklab, var(--foreground) 62%, var(--background)));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  background: none !important;
+  color: var(--foreground);
+  -webkit-text-fill-color: currentColor;
 }
 
-/* Bordure lumineuse en rotation (transform seulement).
-   Structure : <div class="v3-beam rounded-…"><div class="v3-beam__inner">…</div></div> */
-.v3-beam { position: relative; isolation: isolate; overflow: hidden; padding: 1px; }
-.v3-beam::before {
-  content: ""; position: absolute; z-index: -1; left: -50%; top: 50%;
-  width: 200%; aspect-ratio: 1; margin-top: -100%;
-  background: conic-gradient(from 0deg, transparent 0deg, transparent 270deg, rgb(242 198 107 / 0.95) 320deg, rgb(95 211 196 / 0.85) 348deg, transparent 360deg);
-  animation: v3-spin 8s linear infinite;
-}
-.v3-beam::after {
-  content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit;
-  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+/* Ex-bordure lumineuse : une carte bordée. */
+.v3-beam {
+  position: relative; overflow: hidden; padding: 0;
+  border: 1px solid var(--border); background: var(--card);
 }
 .v3-beam__inner { position: relative; border-radius: inherit; height: 100%; overflow: hidden; background: var(--card); }
-/* Variante sur panneau sombre : fond opaque (le faisceau ne doit pas transparaître). */
-.v3-beam--cine::after { background: rgb(255 255 255 / 0.1); }
-.v3-beam--cine > .v3-beam__inner { background: linear-gradient(180deg, #1a1712, #100e0b); border-color: transparent; }
-@keyframes v3-spin { to { transform: rotate(360deg); } }
+.v3-beam--cine > .v3-beam__inner { background: var(--card); }
 
-/* Carte à halo qui suit le pointeur + liseré lumineux (jetons, deux thèmes).
-   Les variables --mx/--my sont posées par <SpotlightCard>. */
+/* Ex-carte à halo : une carte. Survol = bordure plus marquée, rien d'autre. */
 .v3-card {
-  position: relative; overflow: hidden; isolation: isolate;
-  border-radius: 1.25rem; background: var(--card); border: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.05), var(--shadow-sm);
-  transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out), border-color 0.4s;
+  position: relative; overflow: hidden;
+  border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+  box-shadow: none;
+  transition: border-color var(--dur-fast) ease-out;
 }
-.v3-card::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-  transition: opacity 0.4s;
-  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--v3-tint, var(--leman)) 15%, transparent), transparent 60%);
-}
-.v3-card::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0;
-  transition: opacity 0.4s;
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), var(--v3-tint, var(--leman)), transparent 70%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
-.v3-card:hover, .v3-card:focus-visible { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
-.v3-card:hover::before, .v3-card:hover::after, .v3-card:focus-visible::before, .v3-card:focus-visible::after { opacity: 1; }
-.v3-card--gold { --v3-tint: var(--laiton); }
-.v3-card--static:hover { transform: none; }
-.v3-beam > .v3-card { border-color: transparent; box-shadow: none; }
-.v3-beam > .v3-card:hover, .v3-beam > .v3-card:focus-visible { transform: none; box-shadow: none; }
+a.v3-card:hover, .v3-card:focus-visible { border-color: var(--line-strong); }
+.v3-beam > .v3-card { border-color: transparent; }
 
-/* Reflet de lumière qui traverse un bouton au survol. */
-.v3-sheen { position: relative; overflow: hidden; isolation: isolate; }
-.v3-sheen::after {
-  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
-  transform: translateX(-120%);
-}
-.v3-sheen:hover::after, .v3-sheen:focus-visible::after { transform: translateX(120%); transition: transform 0.9s var(--ease-out); }
+.v3-sheen { position: relative; }
 
-/* Halos flottants décoratifs. */
-.v3-orb { position: absolute; border-radius: 9999px; filter: blur(70px); pointer-events: none; animation: v3-float 14s ease-in-out infinite alternate; }
-.v3-orb--gold { background: rgb(217 164 65 / 0.26); }
-.v3-orb--leman { background: rgb(45 170 156 / 0.22); animation-duration: 18s; animation-direction: alternate-reverse; }
-@keyframes v3-float {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(6%, -8%, 0) scale(1.12); }
-}
-
-/* Faisceau de lumière tombant du haut (panneau sombre). */
-.v3-spot {
-  position: absolute; left: 50%; top: -14rem; width: 64rem; height: 34rem; margin-left: -32rem; pointer-events: none;
-  background: radial-gradient(closest-side, rgb(255 236 200 / 0.13), transparent);
-  animation: v3-breathe 9s ease-in-out infinite alternate;
-}
-@keyframes v3-breathe { from { opacity: 0.55; transform: scale(0.95); } to { opacity: 1; transform: scale(1.05); } }
-
-/* Grille de points masquée (fond de section, deux thèmes). */
-.v3-dots {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 16%, transparent) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: radial-gradient(60% 70% at 50% 40%, #000 20%, transparent 75%);
-  -webkit-mask-image: radial-gradient(60% 70% at 50% 40%, #000 20%, transparent 75%);
-}
-
-/* Pastille d'icône lumineuse. */
-.v3-icon {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  border-radius: 0.9rem; color: var(--leman);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--leman) 22%, transparent), color-mix(in oklab, var(--leman) 6%, transparent));
-  border: 1px solid color-mix(in oklab, var(--leman) 35%, transparent);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--leman) 6%, transparent), 0 8px 24px -8px color-mix(in oklab, var(--leman) 60%, transparent);
-}
+/* Ex-pastille d'icône lumineuse : icône neutre, cadre discret. */
+.v3-icon,
 .v3-icon--gold {
-  color: var(--laiton);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--laiton) 24%, transparent), color-mix(in oklab, var(--laiton) 6%, transparent));
-  border-color: var(--laiton-border);
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--laiton) 7%, transparent), 0 8px 24px -8px color-mix(in oklab, var(--laiton) 65%, transparent);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  border-radius: 8px; color: var(--text-secondary);
+  background: var(--subtle); border: 1px solid var(--border); box-shadow: none;
 }
 
-/* Lumière qui parcourt un trait (étapes). Parent : position relative. */
-.v3-trace { position: absolute; overflow: hidden; pointer-events: none; }
-.v3-trace::after {
-  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%;
-  background: linear-gradient(90deg, transparent, var(--laiton), transparent);
-  animation: v3-trace 4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-@keyframes v3-trace { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
-
-/* Grain très léger (panneaux sombres). Parent : position relative. */
-.v3-grain::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-}
-
-/* Barres SVG qui montent à l'apparition (transform: scaleY). */
 .v3-bar { transform-origin: bottom; transform-box: fill-box; }
 
-@media (prefers-reduced-motion: reduce) {
-  .v3-beam::before, .v3-orb, .v3-spot, .v3-trace::after { animation: none; }
-  .v3-trace::after { opacity: 0; }
-  .v3-card, .v3-card::before, .v3-card::after { transition: none; }
-  .v3-card:hover, .v3-card:focus-visible { transform: none; }
-  .v3-sheen::after { display: none; }
+/* ════════════════════════════════════════════════════════════════════════════
+   RUSTINE PROVISOIRE — lisibilité après la bascule en clair (DESIGN.md §9)
+   Les sections encore écrites pour un fond sombre (classes .cine, couleurs
+   codées en dur) restent LISIBLES sans être réécrites. À supprimer écran par
+   écran, au fur et à mesure que les pages adoptent les composants du système.
+   ════════════════════════════════════════════════════════════════════════════ */
+
+/* 1. Texte blanc dans un ancien panneau sombre → encre / gris. */
+:is(.cine, .cine-glass, .cine-card) [class~="text-white"]:not(.on-photo, .on-photo *),
+:is(.cine, .cine-glass, .cine-card)[class~="text-white"] {
+  color: var(--foreground);
 }
+:is(.cine, .cine-glass, .cine-card) :is([class^="text-white/"], [class*=" text-white/"]):not(.on-photo, .on-photo *) {
+  color: var(--muted-foreground);
+}
+:is(.cine, .cine-glass, .cine-card) :is([class^="text-white/7"], [class*=" text-white/7"], [class^="text-white/8"], [class*=" text-white/8"], [class^="text-white/9"], [class*=" text-white/9"]):not(.on-photo, .on-photo *) {
+  color: var(--text-secondary);
+}
+:is(.cine, .cine-glass, .cine-card) [class*="placeholder:text-white"]::placeholder {
+  color: var(--muted-foreground);
+}
+:is(.cine, .cine-glass, .cine-card) [class*="hover:text-white"]:hover {
+  color: var(--foreground);
+}
+/* Fonds et bordures translucides blancs → neutres. */
+:is(.cine, .cine-glass, .cine-card) [class*="bg-white/"]:not(.on-photo, .on-photo *) {
+  background-color: var(--subtle);
+  backdrop-filter: none;
+}
+:is(.cine, .cine-glass, .cine-card) [class*="border-white/"],
+.cine[class*="border-white/"] {
+  border-color: var(--border);
+}
+:is(.cine, .cine-glass, .cine-card) [class*="divide-white/"] > * + * {
+  border-color: var(--border);
+}
+/* Fonds sombres codés en dur → surface. */
+:is(.cine, .cine-glass, .cine-card) :is([class*="bg-[#0"], [class*="bg-[#1"]) {
+  background-color: var(--card);
+  backdrop-filter: none;
+}
+
+/* 2. Couleurs or / turquoise codées en dur (partout) → léman ; montants → laiton. */
+:is([class*="text-[#e3b85c]"], [class*="text-[#f2c66b]"], [class*="text-[#d9a441]"], [class*="text-[#f6dc9f]"], [class*="text-[#f9e7bb]"], [class*="text-[#f0d79a]"], [class*="text-[#ffe7b0]"]),
+:is([class*="text-[#2daa9c]"], [class*="text-[#5fd3c4]"], [class*="text-[#7fe0d3]"], [class*="text-[#8fe3d8]"], [class*="text-[#63bdb2]"]) {
+  color: var(--leman) !important;
+}
+:is([class*="text-[#f7d488]"], [class*="text-[#f0c977]"], [class*="text-[#f6d796]"]) {
+  color: var(--laiton) !important;
+}
+:is([class*="bg-[#d9a441]"], [class*="bg-[#e3b85c]"], [class*="bg-[#f2c66b]"], [class*="bg-[rgb(227_184_92"], [class*="bg-[rgb(217_164_65"], [class*="bg-[rgb(176_122_26"]) {
+  background-color: var(--subtle) !important;
+}
+:is([class*="bg-[#2daa9c]/"], [class*="bg-[#63bdb2]/"], [class*="bg-[#5fd3c4]/"], [class*="bg-[rgb(45_170_156"]) {
+  background-color: var(--leman-soft) !important;
+}
+:is([class~="bg-[#2daa9c]"], [class~="bg-[#63bdb2]"], [class~="bg-[#5fd3c4]"], [class~="bg-[#3ddc97]"]) {
+  background-color: var(--leman) !important;
+}
+:is([class*="border-[#e3b85c]"], [class*="border-[#d9a441]"], [class*="border-[rgb(227_184_92"], [class*="border-[#2daa9c]"]) {
+  border-color: var(--border) !important;
+}
+
+/* 3. Surfaces dorées (interdites) → surfaces neutres ; barres → léman. */
+[class*="from-laiton-soft"],
+[class*="via-laiton-soft"] {
+  background-image: none !important;
+}
+[class*="from-laiton-soft"][class*="border"] {
+  background-color: var(--card);
+  border-color: var(--border);
+}
+[class*="from-laiton/"],
+[class~="from-laiton"],
+[class*="from-leman"][class*="to-laiton"] {
+  background-image: none !important;
+  background-color: var(--leman);
+}
+[class*="from-transparent"][class*="to-laiton"] {
+  background-image: none !important;
+  background-color: var(--line-strong);
+}
+[class~="bg-laiton"][class*="text-white"],
+[class~="hover:bg-laiton"]:hover {
+  background-color: var(--leman) !important;
+  color: #ffffff !important;
+}
+
+/* 4. Effets interdits, où qu'ils soient. */
+/* Halos (dégradés radiaux décoratifs). */
+[aria-hidden][class*="bg-[radial-gradient"] { display: none !important; }
+[class*="bg-[radial-gradient"] { background-image: none !important; }
+/* Filets lumineux et fondus vers le noir. */
+[aria-hidden][class*="from-transparent"][class*="via-"],
+[class*="from-[#0b0a08]"],
+[class*="to-[#0b0a08]"] {
+  display: none !important;
+}
+/* Texte en dégradé → texte plein. */
+[class*="bg-clip-text"] {
+  background-image: none !important;
+  color: var(--foreground) !important;
+  -webkit-text-fill-color: currentColor;
+}
+/* Ombres colorées et glow. */
+[class*="shadow-[0_0_"],
+[class*="shadow-[0_10px_40px"],
+[class*="shadow-[0_30px"],
+[class*="shadow-[0_40px"],
+[class*="shadow-[inset_0_1px_0"] {
+  box-shadow: none !important;
+}
+[class*="drop-shadow-[0_0"] { filter: none !important; }

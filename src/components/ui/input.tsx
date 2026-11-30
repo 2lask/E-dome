@@ -27,11 +27,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const hasLeading = !!Leading;
     const hasTrailing = !!Trailing || !!trailing;
     const inputCls = cn(
-      "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-sm shadow-xs transition-[border-color,box-shadow]",
+      "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-[15px] transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm",
       "file:border-0 file:bg-transparent file:text-sm file:font-medium",
       "placeholder:text-muted-foreground",
-      "hover:border-foreground/25",
-      "focus-visible:outline-none focus-visible:border-leman focus-visible:ring-3 focus-visible:ring-leman/15",
+      "hover:border-foreground/45",
+      "focus-visible:outline-none focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15",
+      "aria-[invalid=true]:border-destructive",
       "disabled:cursor-not-allowed disabled:opacity-50",
       hasLeading && "pl-9",
       hasTrailing && "pr-9",

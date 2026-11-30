@@ -3,9 +3,9 @@ import { type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/* EmptyState reutilisable pour les listes vides (recherche sans
-   resultat, dashboard sans donnees, etc.). Pattern shadcn-admin :
-   icone + titre + description + action optionnelle, borde-dashed. */
+/* État vide (DESIGN.md §5.9) : une carte calme, centrée. Icône neutre sans
+   pastille colorée · titre (15 px, 600) · une phrase qui dit quoi faire ·
+   une action (secondaire). Jamais d'illustration décorative ni d'emoji. */
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -27,27 +27,23 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed p-8 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-strong bg-card px-6 py-10 text-center",
         className,
       )}
     >
-      {Icon && (
-        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-          <Icon className="h-5 w-5" />
-        </div>
-      )}
-      <div className="space-y-1">
-        <p className="text-sm font-medium">{title}</p>
+      {Icon && <Icon className="h-6 w-6 text-muted-foreground" aria-hidden />}
+      <div className="max-w-sm space-y-1">
+        <p className="text-[15px] font-semibold text-foreground">{title}</p>
         {description && (
-          <p className="text-xs text-muted-foreground">{description}</p>
+          <p className="text-[13px] leading-relaxed text-muted-foreground">{description}</p>
         )}
       </div>
       {action && action.href !== undefined ? (
-        <Button variant="outline" size="sm" asChild>
+        <Button variant="outline" size="sm" className="mt-1" asChild>
           <Link href={action.href}>{action.label}</Link>
         </Button>
       ) : action ? (
-        <Button variant="outline" size="sm" onClick={action.onClick}>
+        <Button variant="outline" size="sm" className="mt-1" onClick={action.onClick}>
           {action.label}
         </Button>
       ) : null}

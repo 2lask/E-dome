@@ -60,13 +60,13 @@ export function LeadAlerts({ userId }: { userId: string }) {
   return (
     <div className="pointer-events-none fixed inset-x-4 bottom-[84px] z-50 flex flex-col items-end gap-2 md:inset-x-auto md:bottom-6 md:right-6" aria-live="polite">
       {alerts.map((a) => (
-        <div key={a.id} className="live-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-[rgb(227_184_92/0.45)] bg-card/95 p-4 shadow-[0_20px_50px_-15px_rgb(217_164_65/0.45)] backdrop-blur">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-laiton-soft text-laiton"><Inbox className="h-4 w-4" aria-hidden /></span>
+        <div key={a.id} className="live-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-card p-4 shadow-overlay">
+          <Inbox className="mt-0.5 h-4 w-4 shrink-0 text-leman" aria-hidden />
           <div className="min-w-0 flex-1">
             <p className="text-[14px] font-semibold">Nouveau lead</p>
             <p className="truncate text-[13px] text-muted-foreground">{a.name} vous a écrit à l&apos;instant.</p>
             <Link href="/demandes" onClick={() => setAlerts((cur) => cur.filter((x) => x.id !== a.id))}
-              className="mt-2 inline-flex h-8 items-center rounded-lg bg-leman px-3 text-[12.5px] font-semibold text-white dark:text-[#0d1513]">
+              className="mt-2 inline-flex h-9 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-leman-hover">
               Voir la demande
             </Link>
           </div>
@@ -89,8 +89,8 @@ export function BrowserAlertsButton() {
   return (
     <button type="button" disabled={state === "denied"}
       onClick={async () => setState((await Notification.requestPermission()) as "default" | "granted" | "denied")}
-      className="inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium hover:border-foreground/25 disabled:opacity-60">
-      <Bell className="h-4 w-4 text-laiton" aria-hidden />
+      className="inline-flex h-9 items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-[13px] font-medium hover:bg-subtle disabled:opacity-60">
+      <Bell className="h-4 w-4 text-muted-foreground" aria-hidden />
       {state === "denied" ? "Alertes bloquées par le navigateur" : "Être alerté des nouveaux leads"}
     </button>
   );

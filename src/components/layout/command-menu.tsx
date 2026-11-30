@@ -148,7 +148,7 @@ export function CommandMenu({ member }: { member: boolean }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-ink/25 backdrop-blur-[2px] animate-fade-in dark:bg-black/50" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-ink/40 animate-fade-in" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className="fixed left-1/2 top-[12vh] z-[61] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-2xl border bg-card shadow-2xl animate-scale-in"

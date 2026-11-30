@@ -1,9 +1,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* FilterChip : chip toggle utilise en barres de filtres
-   (reservations, annonces, publier). Pattern aria-pressed,
-   count optionnel a droite. */
+/* FilterChip (DESIGN.md §5.5) : filtre à bascule (aria-pressed). Inactif :
+   blanc bordé ; actif : fond léman doux, texte léman. Compteur optionnel. */
 
 interface FilterChipProps {
   active: boolean;
@@ -28,13 +27,11 @@ export function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        variant === "pill"
-          ? "rounded-full px-3 py-1.5 font-medium"
-          : "rounded-md px-3 py-1.5",
+        "inline-flex h-9 items-center gap-1.5 border px-3 text-[13px] font-medium transition-colors duration-150",
+        variant === "pill" ? "rounded-full" : "rounded-md",
         active
-          ? "bg-foreground text-background"
-          : "bg-muted text-muted-foreground hover:text-foreground",
+          ? "border-leman-border bg-leman-soft text-leman-text"
+          : "border-border bg-card text-secondary-text hover:border-border-strong hover:text-foreground",
         className,
       )}
     >

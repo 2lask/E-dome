@@ -62,10 +62,9 @@ export function DataRow({
   );
 
   const cls = cn(
-    "flex gap-3 rounded-lg border p-3 transition-colors",
+    "flex gap-3 rounded-lg border bg-card p-3 transition-colors duration-150",
     align === "start" ? "items-start" : "items-center",
-    interactive && "hover:bg-muted/40 hover:border-foreground/30",
-    !interactive && "hover:bg-muted/40",
+    interactive && "hover:border-border-strong hover:bg-subtle/60",
     className,
   );
 

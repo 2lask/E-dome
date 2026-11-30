@@ -1,8 +1,9 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* StatusBadge : badge avec tone sémantique (success/warning/danger/info/neutral).
-   Utilise les tokens chip-*-soft de globals.css (WCAG-safe sur fond clair). */
+/* StatusBadge (DESIGN.md §5.4) : statut d'un objet. Fond doux + texte foncé
+   du même statut (AA). Le point est un repère plein, statique, sans halo.
+   `info` et `neutral` sont neutres : la couleur est réservée aux statuts. */
 
 export type StatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -11,7 +12,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
   warning: "chip-warning-soft",
   danger: "chip-danger-soft",
   info: "chip-info-soft",
-  neutral: "bg-muted text-foreground/80",
+  neutral: "bg-subtle text-secondary-text",
 };
 
 interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -26,7 +27,7 @@ export const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
       ref={ref}
       data-slot="status-badge"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium",
+        "inline-flex min-h-[22px] items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-medium leading-tight",
         TONE_CLASS[tone],
         className,
       )}
@@ -37,10 +38,10 @@ export const StatusBadge = React.forwardRef<HTMLSpanElement, StatusBadgeProps>(
           aria-hidden
           className={cn(
             "h-1.5 w-1.5 rounded-full",
-            tone === "success" && "bg-emerald-500",
-            tone === "warning" && "bg-amber-500",
-            tone === "danger" && "bg-rose-500",
-            tone === "info" && "bg-sky-500",
+            tone === "success" && "bg-success",
+            tone === "warning" && "bg-warning",
+            tone === "danger" && "bg-danger",
+            tone === "info" && "bg-muted-foreground",
             tone === "neutral" && "bg-muted-foreground",
           )}
         />

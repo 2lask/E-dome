@@ -1,20 +1,12 @@
-"use client";
-
-import { motion, useReducedMotion, type Variants } from "framer-motion";
-
-/* ── Révélation au défilement ────────────────────────────────────────────────
-   Opacité + translation seulement, une seule fois, déclenchée un peu avant
-   l'entrée à l'écran. Avec prefers-reduced-motion : aucune translation, un
-   fondu quasi instantané. Utilisable depuis un composant serveur. */
-
-const EASE = [0.16, 1, 0.3, 1] as const;
-const VIEWPORT = { once: true, margin: "0px 0px -10% 0px" } as const;
+/* ── Ex-révélation au défilement : NEUTRALISÉE (DESIGN.md §6 et §8) ─────────
+   Le contenu est TOUJOURS visible au repos : ces composants rendent
+   simplement l'élément demandé, sans opacité initiale ni translation.
+   Les props `delay` et `y` sont acceptées et ignorées pour ne rien casser.
+   Dans du code neuf : ne pas les utiliser, écrire l'élément directement. */
 
 export function Reveal({
   children,
   className,
-  delay = 0,
-  y = 18,
   as = "div",
 }: {
   children: React.ReactNode;
@@ -23,24 +15,11 @@ export function Reveal({
   y?: number;
   as?: "div" | "section" | "li" | "header";
 }) {
-  const reduce = useReducedMotion();
-  const Comp = motion[as];
-  return (
-    <Comp
-      className={className}
-      initial={{ opacity: 0, y: reduce ? 0 : y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT}
-      transition={reduce ? { duration: 0.01 } : { duration: 0.7, delay, ease: EASE }}
-    >
-      {children}
-    </Comp>
-  );
+  const Comp = as;
+  return <Comp className={className}>{children}</Comp>;
 }
 
-const group: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.09 } } };
-
-/** Conteneur dont les enfants <RevealItem> apparaissent l'un après l'autre. */
+/** Ancien conteneur d'apparition échelonnée : un simple conteneur. */
 export function RevealGroup({
   children,
   className,
@@ -52,9 +31,9 @@ export function RevealGroup({
   as?: "div" | "ol" | "ul" | "section";
   label?: string;
 }) {
-  const Comp = motion[as];
+  const Comp = as;
   return (
-    <Comp className={className} aria-label={label} variants={group} initial="hidden" whileInView="show" viewport={VIEWPORT}>
+    <Comp className={className} aria-label={label}>
       {children}
     </Comp>
   );
@@ -69,15 +48,6 @@ export function RevealItem({
   className?: string;
   as?: "div" | "li";
 }) {
-  const reduce = useReducedMotion();
-  const Comp = motion[as];
-  const variants: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 22 },
-    show: { opacity: 1, y: 0, transition: reduce ? { duration: 0.01 } : { duration: 0.7, ease: EASE } },
-  };
-  return (
-    <Comp className={className} variants={variants}>
-      {children}
-    </Comp>
-  );
+  const Comp = as;
+  return <Comp className={className}>{children}</Comp>;
 }

@@ -3,29 +3,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-/* Badge enrichi : variants semantiques (success/warning/info) +
-   shape (pill par defaut, square pour les chips brutalist). */
+/* Badge (DESIGN.md §5.4) : 22 px de haut, 12 px, rayon 6 px (forme
+   « square » par défaut ; « pill » pour un compteur). Couleurs = statuts.
+   `prime` : le seul usage du laiton — le montant d'une commission. */
 
 const badgeVariants = cva(
-  "inline-flex items-center gap-1 border px-2 py-0.5 text-[11.5px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex min-h-[22px] items-center gap-1 whitespace-nowrap border px-2 py-0.5 text-[12px] font-medium leading-tight tabular-nums",
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
+        default: "border-transparent bg-subtle text-foreground",
+        secondary: "border-transparent bg-subtle text-secondary-text",
+        destructive: "border-transparent chip-danger-soft",
+        outline: "border-border bg-card text-secondary-text",
         success: "border-transparent chip-success-soft",
         warning: "border-transparent chip-warning-soft",
         danger: "border-transparent chip-danger-soft",
-        info: "border-transparent bg-muted text-muted-foreground",
-        /* L'argent à gagner : seule apparition du laiton. */
+        info: "border-transparent bg-subtle text-secondary-text",
+        /* Montant de commission : seule apparition du laiton. */
         prime: "chip-prime",
-        /* État de confiance / sélection. */
-        leman: "border-transparent bg-leman-soft text-leman",
+        /* Accent / sélection. */
+        leman: "border-transparent bg-leman-soft text-leman-text",
       },
       shape: {
         pill: "rounded-full",
@@ -34,7 +32,7 @@ const badgeVariants = cva(
     },
     defaultVariants: {
       variant: "default",
-      shape: "pill",
+      shape: "square",
     },
   },
 );

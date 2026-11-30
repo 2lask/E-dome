@@ -12,9 +12,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       <textarea
         ref={ref}
         className={cn(
-          "flex min-h-[80px] w-full rounded-md border bg-background px-3 py-2 text-sm shadow-sm transition-colors",
+          "flex min-h-[96px] w-full rounded-lg border border-input bg-card px-3 py-2.5 text-[15px] leading-relaxed transition-[border-color,box-shadow] duration-150 md:text-sm",
           "placeholder:text-muted-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          "hover:border-foreground/45",
+          "focus-visible:outline-none focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15",
+          "aria-[invalid=true]:border-destructive",
           "disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}

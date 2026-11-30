@@ -19,7 +19,7 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="dialog-overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px]",
+      "fixed inset-0 z-50 bg-ink/40",
       className,
     )}
     {...props}
@@ -38,7 +38,7 @@ const DialogContent = React.forwardRef<
       data-slot="dialog-content"
       className={cn(
         "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4",
-        "border border-border bg-card p-6 shadow-lg rounded-lg",
+        "border border-border bg-card p-6 shadow-overlay rounded-xl",
         className,
       )}
       {...props}

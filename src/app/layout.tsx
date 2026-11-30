@@ -73,15 +73,16 @@ export const metadata: Metadata = {
 /* Viewport (recommandé Next.js 16) :
    - viewportFit: "cover" : safe-area-inset (notch/home indicator)
    - maximumScale=5 + userScalable=true : zoom mobile autorise (WCAG)
-   - themeColor : barre Chrome + chip PWA, assortie au thème sombre par défaut. */
+   - themeColor : barre Chrome + chip PWA, assortie au thème clair unique
+     (fond --paper, cf. DESIGN.md). */
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  /* Thème sombre par défaut (classe `dark` sur <html>) : barre du navigateur assortie. */
-  themeColor: "#12110e",
+  /* Thème clair unique : la barre du navigateur prend la couleur du fond. */
+  themeColor: "#f7f6f3",
 };
 
 export default function RootLayout({
@@ -90,7 +91,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className="dark" suppressHydrationWarning>
+    <html lang="fr" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} bg-[var(--background)] antialiased`}
       >

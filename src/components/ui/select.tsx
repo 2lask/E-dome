@@ -95,7 +95,7 @@ function SelectNative({
   return (
     <div
       className={cn(
-        "relative inline-flex h-9 items-center gap-2 rounded-md border bg-background px-3 text-sm shadow-sm transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
+        "relative inline-flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm transition-colors hover:border-foreground/45 focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15",
         triggerClass,
       )}
     >

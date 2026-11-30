@@ -2,17 +2,16 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/* Card blueprint : border hairline (border-border) + radius homogene +
-   PAS d'ombre (le theme brutalist neutralise shadow-sm de toute facon,
-   on retire la classe pour eviter la dette DOM trompeuse). Le rendu
-   est plat et discipline. */
+/* Carte (DESIGN.md §5.1) : surface blanche, bordure fine, rayon 14 px, sans
+   ombre. Padding 20 px sur mobile, 24 px dès sm. Jamais de halo, de
+   dégradé ni de liseré coloré. */
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
       data-slot="card"
       className={cn(
-        "rounded-xl border bg-card text-card-foreground shadow-xs",
+        "rounded-xl border bg-card text-card-foreground",
         className,
       )}
       {...props}
@@ -30,9 +29,9 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
       ref={ref}
       data-slot="card-header"
       className={cn(
-        "grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 p-6",
+        "grid auto-rows-min grid-rows-[auto_auto] items-start gap-1 p-5 sm:p-6",
         "has-[[data-slot=card-action]]:grid-cols-[1fr_auto]",
-        "[.border-b]:pb-6",
+        "[.border-b]:pb-5 sm:[.border-b]:pb-6",
         className,
       )}
       {...props}
@@ -46,7 +45,7 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HT
     <h3
       ref={ref}
       data-slot="card-title"
-      className={cn("leading-tight font-semibold tracking-[-0.01em]", className)}
+      className={cn("text-[15px] leading-snug font-semibold tracking-[-0.01em]", className)}
       {...props}
     />
   ),
@@ -60,7 +59,7 @@ const CardDescription = React.forwardRef<
   <p
     ref={ref}
     data-slot="card-description"
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-[13px] leading-relaxed text-muted-foreground", className)}
     {...props}
   />
 ));
@@ -85,7 +84,7 @@ CardAction.displayName = "CardAction";
 
 const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
-    <div ref={ref} data-slot="card-content" className={cn("p-6 pt-0", className)} {...props} />
+    <div ref={ref} data-slot="card-content" className={cn("p-5 pt-0 sm:p-6 sm:pt-0", className)} {...props} />
   ),
 );
 CardContent.displayName = "CardContent";
@@ -95,7 +94,7 @@ const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
     <div
       ref={ref}
       data-slot="card-footer"
-      className={cn("flex items-center p-6 pt-0", "[.border-t]:pt-6", className)}
+      className={cn("flex items-center p-5 pt-0 sm:p-6 sm:pt-0", "[.border-t]:pt-5 sm:[.border-t]:pt-6", className)}
       {...props}
     />
   ),

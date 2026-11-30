@@ -3,9 +3,15 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/* Tabs minimaliste (sans Radix) : state interne, API compatible avec
-   les habitudes shadcn (Tabs / TabsList / TabsTrigger / TabsContent).
-   Suffit pour le dashboard, evite d'ajouter @radix-ui/react-tabs. */
+/* Onglets (DESIGN.md §5.5), sans Radix, API shadcn.
+   Deux formes, choisies sur <TabsList variant> :
+   · `segmented` (défaut) : contrôle segmenté — rail --subtle, onglet actif
+     blanc. Pour basculer une VUE (7 j / 30 j / 90 j, Liste / Carte).
+   · `line` : onglets soulignés — l'actif porte un trait léman de 2 px. Pour
+     les SECTIONS d'une page. */
+
+type TabsVariant = "segmented" | "line";
+const VariantContext = React.createContext<TabsVariant>("segmented");
 
 interface TabsContextValue {
   value: string;
@@ -53,19 +59,24 @@ export function Tabs({
 export function TabsList({
   className,
   children,
+  variant = "segmented",
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: React.HTMLAttributes<HTMLDivElement> & { variant?: TabsVariant }) {
   return (
-    <div
-      role="tablist"
-      className={cn(
-        "inline-flex h-10 items-center justify-center gap-1 rounded-md bg-muted p-1 text-muted-foreground",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </div>
+    <VariantContext.Provider value={variant}>
+      <div
+        role="tablist"
+        className={cn(
+          variant === "line"
+            ? "flex items-end gap-6 border-b text-muted-foreground"
+            : "inline-flex h-10 items-center justify-center gap-0.5 rounded-lg bg-subtle p-1 text-muted-foreground",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    </VariantContext.Provider>
   );
 }
 
@@ -81,6 +92,7 @@ export function TabsTrigger({
   ...props
 }: TabsTriggerProps) {
   const ctx = useTabsCtx();
+  const variant = React.useContext(VariantContext);
   const active = ctx.value === value;
   return (
     <button
@@ -91,12 +103,17 @@ export function TabsTrigger({
       disabled={disabled}
       onClick={() => !disabled && ctx.setValue(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium transition-all",
-        "ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium transition-colors duration-150",
         "disabled:pointer-events-none disabled:opacity-50",
-        active
-          ? "bg-background text-foreground shadow-sm"
-          : "text-muted-foreground hover:text-foreground",
+        variant === "line"
+          ? cn(
+              "-mb-px h-11 border-b-2 px-0.5",
+              active ? "border-leman text-foreground" : "border-transparent hover:text-foreground",
+            )
+          : cn(
+              "h-8 rounded-md px-3",
+              active ? "bg-card text-foreground shadow-xs" : "hover:text-foreground",
+            ),
         className,
       )}
       {...props}
@@ -123,7 +140,7 @@ export function TabsContent({
       role="tabpanel"
       data-state="active"
       className={cn(
-        "mt-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
+        "mt-4",
         className,
       )}
       {...props}

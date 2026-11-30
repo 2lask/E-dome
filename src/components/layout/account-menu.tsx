@@ -69,7 +69,7 @@ export function AccountMenu({
           <button
             type="button"
             aria-label={`Compte de ${displayName(user)}`}
-            className="rounded-full outline-offset-2"
+            className="flex h-11 w-11 items-center justify-center rounded-full outline-offset-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={avatarOf(user)} alt="" className="h-8 w-8 rounded-full object-cover" />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Coins, Plus, Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { navFor, isNavActive, COMMAND_OPEN_EVENT, type NavEntry } from "@/lib/nav";
 import type { SessionUser } from "@/lib/session-user";
 import { Brand } from "@/components/layout/brand";
@@ -35,7 +35,7 @@ export function AppSidebar({
       style={{ width: SIDEBAR_WIDTH }}
       aria-label="Navigation principale"
     >
-      <div className="flex h-14 shrink-0 items-center px-4">
+      <div className="flex h-16 shrink-0 items-center px-4">
         <Brand />
       </div>
 
@@ -43,11 +43,11 @@ export function AppSidebar({
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent(COMMAND_OPEN_EVENT))}
-          className="flex h-9 w-full items-center gap-2 rounded-lg border bg-card px-2.5 text-[13px] text-muted-foreground shadow-xs hover:border-foreground/20 hover:text-foreground"
+          className="flex h-9 w-full items-center gap-2 rounded-lg border bg-paper px-2.5 text-[13px] text-muted-foreground hover:border-border-strong hover:text-foreground"
         >
           <Search className="h-4 w-4" aria-hidden />
           <span className="flex-1 text-left">Rechercher…</span>
-          <kbd className="rounded border bg-subtle px-1 font-mono text-[10.5px]">⌘K</kbd>
+          <kbd className="rounded border bg-card px-1 font-mono text-[10.5px]">⌘K</kbd>
         </button>
       </div>
 
@@ -62,7 +62,7 @@ export function AppSidebar({
 
         <Link
           href="/publier"
-          className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[13px] font-medium text-primary-foreground shadow-xs hover:bg-primary/88"
+          className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary text-[13px] font-medium text-primary-foreground hover:bg-leman-hover"
         >
           <Plus className="h-4 w-4" aria-hidden />
           Publier un bien
@@ -74,35 +74,26 @@ export function AppSidebar({
         {user ? (
           <AccountMenu user={user} />
         ) : (
-          <div className="v3-beam v3-beam--cine rounded-2xl">
-            <div className="v3-beam__inner cine relative rounded-2xl p-3.5">
-              <div aria-hidden className="v3-orb v3-orb--gold -right-10 -top-12 h-28 w-28" />
-              <div aria-hidden className="v3-orb v3-orb--leman -bottom-14 -left-10 h-28 w-28" />
-              <div className="relative">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e3b85c]/35 bg-[#d9a441]/15 text-[#f2c66b] shadow-[0_0_24px_-6px_rgb(217_164_65/0.8)]">
-                  <Coins className="h-4 w-4" aria-hidden />
-                </span>
-                <p className="mt-3 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-white">
-                  Votre réseau <span className="cine-gold">vaut de l&apos;argent.</span>
-                </p>
-                <p className="mt-1 text-[12px] leading-snug text-white/60">
-                  Créez un compte pour publier gratuitement et toucher des commissions.
-                </p>
-                <div className="mt-3 grid gap-1">
-                  <Link
-                    href="/auth/inscription"
-                    className="cine-btn-gold v3-sheen flex h-11 items-center justify-center rounded-lg text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c66b]"
-                  >
-                    Créer un compte
-                  </Link>
-                  <Link
-                    href="/auth/connexion"
-                    className="flex h-11 items-center justify-center rounded-lg text-[13px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#f2c66b]"
-                  >
-                    Se connecter
-                  </Link>
-                </div>
-              </div>
+          <div className="rounded-xl border bg-paper p-3.5">
+            <p className="text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
+              Votre réseau vaut de l&apos;argent.
+            </p>
+            <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">
+              Créez un compte pour publier gratuitement et toucher des commissions.
+            </p>
+            <div className="mt-3 grid gap-1.5">
+              <Link
+                href="/auth/inscription"
+                className="flex h-9 items-center justify-center rounded-lg bg-primary text-[13px] font-medium text-primary-foreground transition-colors hover:bg-leman-hover"
+              >
+                Créer un compte
+              </Link>
+              <Link
+                href="/auth/connexion"
+                className="flex h-9 items-center justify-center rounded-lg border border-border-strong bg-card text-[13px] font-medium text-foreground transition-colors hover:bg-subtle"
+              >
+                Se connecter
+              </Link>
             </div>
           </div>
         )}
@@ -121,7 +112,7 @@ function SidebarLink({ entry, active, count }: { entry: NavEntry; active: boolea
         "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[13.5px]",
         active
           ? "bg-sidebar-accent font-medium text-foreground"
-          : "text-foreground/75 hover:bg-sidebar-accent/70 hover:text-foreground",
+          : "text-secondary-text hover:bg-sidebar-accent/70 hover:text-foreground",
       )}
     >
       <Icon
@@ -130,7 +121,7 @@ function SidebarLink({ entry, active, count }: { entry: NavEntry; active: boolea
       />
       <span className="flex-1 truncate">{entry.label}</span>
       {count ? (
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white dark:text-[#0d1513]">
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white">
           {count > 99 ? "99+" : count}
         </span>
       ) : null}
