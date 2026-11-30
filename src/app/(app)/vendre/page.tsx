@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Camera, Check, Coins, FileSignature, Gavel, KeyRound, Link2, LineChart } from "lucide-react";
+import { ArrowRight, Camera, Check, Coins, FileSignature, Gavel, Link2, LineChart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { PlatformRules } from "@/components/legal/platform-rules";
-import { CtaBand, SectionHeading } from "@/components/marketing/blocks";
-import { Reveal } from "@/components/marketing/reveal";
-import { SpotlightCard } from "@/components/marketing/spotlight-card";
+import { CtaBand, HeroActions, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { StepsTimeline } from "@/components/marketing/steps-timeline";
 
 export const metadata: Metadata = {
@@ -30,106 +29,84 @@ const STEPS = [
 
 export default function VendrePage() {
   return (
-    <div className="mx-auto max-w-5xl">
-      <header className="cine relative overflow-hidden rounded-3xl border border-white/10 px-6 py-10 md:px-10 md:py-12">
-        <div aria-hidden className="cine-aurora" />
-        <div aria-hidden className="cine-grid" />
-        <div className="relative max-w-3xl">
-          <p className="text-[12.5px] font-medium uppercase tracking-[0.18em] text-[#e3b85c]">Vendre son bien</p>
-          <h1 className="mt-3 text-[36px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">
-            Vendez sans agence, <span className="cine-gold">avec tout un réseau derrière vous.</span>
-          </h1>
-          <p className="mt-4 text-[16px] leading-relaxed text-white/70">
-            Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque
-            offre ; le réseau d&apos;apporteurs vous amène des acheteurs.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <Link href="/auth/inscription?redirect=/publier" className="cine-btn-light inline-flex h-12 items-center rounded-xl px-6 text-[15px] font-semibold">
-              Publier mon bien — gratuit
-            </Link>
-            <Link href="/tarifs" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/20 px-6 text-[15px] font-semibold text-white/90 hover:bg-white/5">
-              Voir les tarifs <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          </div>
-        </div>
-      </header>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHero
+        eyebrow="Vendre son bien"
+        title="Vendez sans agence, avec tout un réseau derrière vous."
+        lead={<p>
+          Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque
+          offre ; le réseau d&apos;apporteurs vous amène des acheteurs.
+        </p>}
+      >
+        <HeroActions>
+          <Button asChild size="lg"><Link href="/auth/inscription?redirect=/publier">Publier mon bien — gratuit</Link></Button>
+          <Button asChild size="lg" variant="outline"><Link href="/tarifs">Voir les tarifs <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
+        </HeroActions>
+      </PageHero>
 
-      <section aria-labelledby="parcours" className="mt-20 md:mt-24">
-        <Reveal>
-          <SectionHeading center id="parcours" eyebrow="Le parcours" title={<>De la première photo <span className="text-muted-foreground">à l&apos;acte.</span></>}
-            lead="Six étapes, dans l'ordre où vous les vivrez. Vous restez maître de chacune." />
-        </Reveal>
-        <div className="mt-12 md:mt-16">
-          <StepsTimeline steps={STEPS.map((s) => ({ icon: <s.icon className="h-[18px] w-[18px]" aria-hidden />, t: s.t, d: s.d }))} />
+      <Section first labelledBy="parcours">
+        <SectionHeading id="parcours" eyebrow="Le parcours" title="De la première photo à l'acte."
+          lead="Six étapes, dans l'ordre où vous les vivrez. Vous restez maître de chacune." />
+        <div className="mt-10 md:mt-12">
+          <StepsTimeline steps={STEPS.map((s) => ({ icon: <s.icon aria-hidden />, t: s.t, d: s.d }))} />
         </div>
-      </section>
+      </Section>
 
-      <section aria-label="Ce que vous payez et ce que vous gardez" className="mt-20 grid gap-4 md:mt-24 md:grid-cols-5">
-        <Reveal className="md:col-span-3">
-          <SpotlightCard gold className="h-full p-6 sm:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-laiton">Ce que vous payez</p>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-laiton-border bg-card/60 text-laiton"><Coins className="h-5 w-5" aria-hidden /></span>
-            </div>
-            <p className="mt-4 text-[56px] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[72px]">0 <span className="text-[0.45em] tracking-[-0.02em] text-muted-foreground">CHF pour publier</span></p>
-            <p className="mt-5 max-w-lg text-[14.5px] leading-relaxed text-muted-foreground">
+      <Section label="Ce que vous payez et ce que vous gardez">
+        <div className="grid gap-3 sm:gap-4 md:grid-cols-5">
+          <div className="flex flex-col rounded-xl border bg-card p-5 sm:p-8 md:col-span-3">
+            <h2 className="text-[13px] font-medium text-muted-foreground">Ce que vous payez</h2>
+            <p className="mt-3 flex items-baseline gap-2 text-foreground">
+              <span className="text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums sm:text-[48px]">0</span>
+              <span className="text-[17px] font-medium text-secondary-text">CHF pour publier</span>
+            </p>
+            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-secondary-text md:text-sm">
               Rien pour publier. Si un apporteur vous amène l&apos;acheteur, vous versez la commission que vous avez fixée :
               88 % à l&apos;apporteur, 12 % à E-Dome, comprise dans le montant promis. Sans apporteur, E-Dome ne touche rien.
             </p>
             <div aria-hidden className="mt-6">
-              <div className="flex h-3 overflow-hidden rounded-full bg-subtle">
-                <span className="h-full w-[88%] bg-gradient-to-r from-laiton/70 to-laiton" />
-                <span className="h-full flex-1 bg-leman" />
+              <div className="flex h-2 overflow-hidden rounded-full bg-subtle">
+                <span className="h-full w-[88%] bg-leman" />
+                <span className="h-full flex-1 bg-chart-2" />
               </div>
-              <div className="mt-2 flex justify-between font-mono text-[11.5px] text-muted-foreground">
+              <div className="mt-2 flex justify-between text-[12px] tabular-nums text-muted-foreground">
                 <span>Apporteur · 88 %</span><span>E-Dome · 12 %</span>
               </div>
             </div>
-            <Link href="/tarifs" className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-laiton hover:underline">Exemple chiffré <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-          </SpotlightCard>
-        </Reveal>
-        <Reveal className="md:col-span-2" delay={0.08}>
-          <SpotlightCard className="h-full p-6 sm:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-leman">Ce que vous gardez en main</p>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-leman-soft text-leman"><KeyRound className="h-5 w-5" aria-hidden /></span>
-            </div>
-            <ul className="mt-5 flex flex-wrap gap-2" aria-label="Ce qui reste à vous">
+            <Link href="/tarifs" className="mt-5 inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-medium text-leman underline-offset-4 hover:underline">
+              Exemple chiffré <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+          <div className="flex flex-col rounded-xl border bg-card p-5 sm:p-8 md:col-span-2">
+            <h2 className="text-[13px] font-medium text-muted-foreground">Ce que vous gardez en main</h2>
+            <ul className="mt-4 divide-y border-y" aria-label="Ce qui reste à vous">
               {["Le prix", "Les visites", "Le choix de l'acheteur", "La négociation"].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-[13px] font-medium">
-                  <Check className="h-3.5 w-3.5 text-leman" aria-hidden />{t}
+                <li key={t} className="flex items-center gap-2.5 py-2.5 text-[15px] font-medium text-foreground">
+                  <Check className="h-4 w-4 shrink-0 text-leman" aria-hidden />{t}
                 </li>
               ))}
             </ul>
-            <p className="mt-5 text-[14px] leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-[15px] leading-relaxed text-secondary-text md:text-sm">
               Le prix, les visites, le choix de l&apos;acheteur et la négociation. La vente se signe chez le notaire, par acte
               authentique (art. 216 CO) ; E-Dome vous guide jusque-là et vous rappelle les documents à réunir.
             </p>
-          </SpotlightCard>
-        </Reveal>
-      </section>
+          </div>
+        </div>
+      </Section>
 
-      <section aria-labelledby="regles" className="mt-20 md:mt-24">
-        <Reveal>
-          <SectionHeading id="regles" eyebrow="Nos limites" title="Ce qu'E-Dome ne fait jamais"
-            lead="Quatre règles, reprises telles quelles dans les conditions d'utilisation." />
-        </Reveal>
+      <Section labelledBy="regles">
+        <SectionHeading id="regles" eyebrow="Nos limites" title="Ce qu'E-Dome ne fait jamais"
+          lead="Quatre règles, reprises telles quelles dans les conditions d'utilisation." />
         <div className="mt-8">
           <PlatformRules variant="full" />
         </div>
-      </section>
+      </Section>
 
-      <Reveal className="mt-20 md:mt-24">
-        <CtaBand title={<>Votre bien, <span className="cine-gold">tout un réseau derrière lui.</span></>}
-          text="Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque offre.">
-          <Link href="/auth/inscription?redirect=/publier" className="cine-btn-light inline-flex h-12 items-center rounded-xl px-6 text-[15px] font-semibold">
-            Publier mon bien — gratuit
-          </Link>
-          <Link href="/tarifs" className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/20 px-6 text-[15px] font-semibold text-white/90 hover:bg-white/5">
-            Voir les tarifs <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </CtaBand>
-      </Reveal>
+      <CtaBand title="Votre bien, tout un réseau derrière lui." className="mb-4"
+        text="Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque offre.">
+        <Button asChild size="lg"><Link href="/auth/inscription?redirect=/publier">Publier mon bien — gratuit</Link></Button>
+        <Button asChild size="lg" variant="outline"><Link href="/tarifs">Voir les tarifs</Link></Button>
+      </CtaBand>
     </div>
   );
 }

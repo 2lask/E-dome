@@ -23,20 +23,20 @@ export default function ConditionsPage() {
         <LegalSection key={s.id} id={s.id} title={s.title}>
           <div className="whitespace-pre-line">{s.content}</div>
           {s.table && (
-            <div className="my-2 overflow-x-auto rounded-2xl border">
+            <div className="my-2 overflow-x-auto rounded-xl border bg-card">
               <table className="w-full min-w-[520px] text-[13.5px]">
                 <thead>
-                  <tr className="bg-subtle">
+                  <tr className="bg-subtle/60">
                     {s.table[0].map((h, i) => (
-                      <th key={i} scope="col" className="border-b p-3 text-left font-semibold text-foreground">{h}</th>
+                      <th key={i} scope="col" className="border-b p-3 text-left text-[12px] font-medium text-muted-foreground">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {s.table.slice(1).map((row, ri) => (
-                    <tr key={ri} className="border-b last:border-0 even:bg-subtle/40">
+                    <tr key={ri} className="border-b last:border-0">
                       {row.map((cell, ci) => (
-                        <td key={ci} className="p-3 align-top text-foreground/90">{cell}</td>
+                        <td key={ci} className="p-3 align-top text-secondary-text">{cell}</td>
                       ))}
                     </tr>
                   ))}

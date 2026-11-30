@@ -1,9 +1,13 @@
-import styles from "./marketing.module.css";
+import { cn } from "@/lib/utils";
 
 /* ── Briques de mise en page des pages publiques (Server Components) ─────────
-   En-tête cinématique, titre de section, bandeau sombre plein cadre et
-   bandeau d'appel à l'action. Aucune logique : seulement la présentation. */
+   DESIGN.md §5.0 et §3.3 : en-tête posé sur le fond de page, titres selon
+   l'échelle, sections séparées par un filet et un rythme régulier. Aucun
+   halo, aucune aurore, aucun bandeau sombre. Présentation seulement. */
 
+/* En-tête d'une page publique : sur-titre, titre d'accroche, chapeau, au plus
+   deux boutons (children). `aside` : un complément à droite sur grand écran
+   (une action secondaire, un partage). */
 export function PageHero({
   eyebrow,
   title,
@@ -12,7 +16,7 @@ export function PageHero({
   aside,
   className = "",
 }: {
-  eyebrow: React.ReactNode;
+  eyebrow?: React.ReactNode;
   title: React.ReactNode;
   lead?: React.ReactNode;
   children?: React.ReactNode;
@@ -20,63 +24,89 @@ export function PageHero({
   className?: string;
 }) {
   return (
-    <header className={`cine relative overflow-hidden rounded-3xl border border-white/10 px-6 py-10 md:px-10 md:py-12 ${className}`}>
-      <div aria-hidden className="cine-aurora" />
-      <div aria-hidden className="cine-grid" />
-      <div className={`relative ${aside ? "grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]" : ""}`}>
-        <div className="max-w-3xl">
-          <p className="text-[12.5px] font-medium uppercase tracking-[0.18em] text-[#e3b85c]">{eyebrow}</p>
-          <h1 className="mt-3 text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">{title}</h1>
-          {lead && <div className="mt-4 text-[16px] leading-relaxed text-white/70">{lead}</div>}
+    <header className={cn("border-b pb-10 pt-2 md:pb-14 md:pt-6", className)}>
+      <div className={cn(aside && "flex flex-col gap-6 md:flex-row md:items-start md:justify-between")}>
+        <div className="min-w-0 max-w-3xl">
+          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground md:text-[48px]">
+            {title}
+          </h1>
+          {lead && (
+            <div className="mt-4 max-w-2xl text-base leading-relaxed text-secondary-text md:text-[17px]">{lead}</div>
+          )}
           {children}
         </div>
-        {aside && <div className="relative hidden lg:block">{aside}</div>}
+        {aside && <div className="shrink-0">{aside}</div>}
       </div>
     </header>
   );
 }
 
+/* Rangée de boutons sous un en-tête. */
+export function HeroActions({ children }: { children: React.ReactNode }) {
+  return <div className="mt-8 flex flex-wrap gap-3">{children}</div>;
+}
+
+/* Titre de section d'une page publique. */
 export function SectionHeading({
   eyebrow,
   title,
   lead,
-  center = false,
   id,
   className = "",
 }: {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
   lead?: React.ReactNode;
-  center?: boolean;
   id?: string;
   className?: string;
 }) {
   return (
-    <div className={`${center ? "mx-auto text-center" : ""} max-w-3xl ${className}`}>
-      {eyebrow && (
-        <p className={`flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-laiton ${center ? "justify-center" : ""}`}>
-          <span aria-hidden className="h-px w-6 bg-gradient-to-r from-transparent to-laiton" />
-          {eyebrow}
-          {center && <span aria-hidden className="h-px w-6 bg-gradient-to-l from-transparent to-laiton" />}
-        </p>
-      )}
-      <h2 id={id} className="mt-3 text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[36px]">{title}</h2>
-      {lead && <p className={`mt-3 text-[15px] leading-relaxed text-muted-foreground ${center ? "mx-auto max-w-2xl" : "max-w-2xl"}`}>{lead}</p>}
+    <div className={cn("max-w-2xl", className)}>
+      {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
+      <h2 id={id} className="text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground md:text-[28px]">
+        {title}
+      </h2>
+      {lead && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground md:text-base">{lead}</p>}
     </div>
   );
 }
 
-/* Panneau sombre (toujours sombre, quel que soit le thème). */
-export function CineBand({ children, className = "", labelledBy }: { children: React.ReactNode; className?: string; labelledBy?: string }) {
+/* Section d'une page publique : 64 px / 96 px de rythme, filet en haut. */
+export function Section({
+  children,
+  className = "",
+  labelledBy,
+  label,
+  id,
+  first = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  labelledBy?: string;
+  label?: string;
+  id?: string;
+  /** Première section après l'en-tête : pas de filet (l'en-tête en porte un). */
+  first?: boolean;
+}) {
   return (
-    <section aria-labelledby={labelledBy} className={`cine relative overflow-hidden rounded-[2rem] border border-white/10 px-5 py-10 sm:px-8 md:px-12 md:py-14 ${className}`}>
-      <div aria-hidden className="cine-aurora opacity-60" />
-      <div aria-hidden className="cine-grid" />
-      <div className="relative">{children}</div>
+    <section
+      id={id}
+      aria-labelledby={labelledBy}
+      aria-label={label}
+      className={cn("py-12 md:py-16", !first && "border-t", className)}
+    >
+      {children}
     </section>
   );
 }
 
+/* Panneau encadré (ex-bandeau sombre) : une carte blanche plus ample. */
+export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("rounded-xl border bg-card p-5 sm:p-8 md:p-10", className)}>{children}</div>;
+}
+
+/* Appel à l'action de fin de page : titre et texte à gauche, boutons à droite. */
 export function CtaBand({
   title,
   text,
@@ -89,27 +119,14 @@ export function CtaBand({
   className?: string;
 }) {
   return (
-    <section className={`cine relative overflow-hidden rounded-3xl border border-white/10 px-6 py-12 text-center md:px-12 md:py-16 ${className}`}>
-      <div aria-hidden className="cine-aurora" />
-      <div aria-hidden className="cine-grid" />
-      <div aria-hidden className={`pointer-events-none absolute left-1/2 top-full h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(217_164_65/0.35),transparent)] ${styles.breathe}`} />
-      <div className="relative mx-auto max-w-2xl">
-        <h2 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[38px]">{title}</h2>
-        {text && <p className="mx-auto mt-3 max-w-xl text-[15.5px] leading-relaxed text-white/65">{text}</p>}
-        <div className="mt-8 flex flex-wrap justify-center gap-3">{children}</div>
+    <section className={cn("rounded-xl border bg-card p-6 sm:p-8 md:p-10", className)}>
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
+        <div className="max-w-xl">
+          <h2 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground md:text-[24px]">{title}</h2>
+          {text && <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{text}</p>}
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-3">{children}</div>
       </div>
     </section>
-  );
-}
-
-/* Pastille numérotée lumineuse. */
-export function GlowNumber({ n, gold = true }: { n: number; gold?: boolean }) {
-  return (
-    <span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
-      <span aria-hidden className={`absolute inset-0 rounded-full ${gold ? "bg-[#d9a441]/30" : "bg-[#2daa9c]/30"} ${styles.ping}`} />
-      <span className={`relative flex h-11 w-11 items-center justify-center rounded-full border font-mono text-[13px] font-semibold ${gold ? "border-[#e3b85c]/50 bg-[#1d170c] text-[#f7d488]" : "border-[#5fd3c4]/40 bg-[#0d1d1b] text-[#8fe3d8]"}`}>
-        {String(n).padStart(2, "0")}
-      </span>
-    </span>
   );
 }

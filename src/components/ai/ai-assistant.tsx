@@ -119,64 +119,51 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
           onClick={() => setOpen(true)}
           aria-label="Ouvrir l'assistant IA"
           data-tour="ai-assistant"
-          className="fixed bottom-24 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[var(--primary)] px-4 text-[var(--primary-foreground)] shadow-xl transition-transform hover:-translate-y-0.5 md:bottom-8"
+          className="fixed bottom-24 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-primary px-4 text-primary-foreground shadow-overlay transition-colors duration-150 hover:bg-leman-hover md:bottom-8"
         >
           <Sparkles className="h-5 w-5" aria-hidden />
           <span className="hidden text-sm font-medium sm:inline">Expert&nbsp;IA</span>
         </button>
       )}
 
-      {/* Tiroir */}
+      {/* Panneau latéral */}
       {open && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Assistant Expert E-Dome">
-          <div className="absolute inset-0 animate-fade-in bg-black/50 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <div className="relative z-10 flex h-full w-full animate-slide-in-right flex-col overflow-hidden border-l border-[var(--card-border)] bg-[var(--card)] shadow-[-30px_0_80px_-30px_rgb(0_0_0/0.6)] sm:w-[440px]">
-            {/* En-tête : panneau sombre, comme les en-têtes membres */}
-            <div className="cine v3-grain relative shrink-0 overflow-hidden px-4 pb-4 pt-4">
-              <div aria-hidden className="cine-aurora opacity-70" />
-              <div aria-hidden className="pointer-events-none absolute inset-x-6 bottom-0 h-px bg-gradient-to-r from-transparent via-[#e3b85c]/50 to-transparent" />
-              <div className="relative flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[rgb(227_184_92/0.4)] bg-[rgb(227_184_92/0.14)] text-[#f2c66b] shadow-[0_0_24px_-4px_rgb(227_184_92/0.6)]">
-                    <Sparkles className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold leading-tight text-white">Expert E-Dome</p>
-                    <p className="mt-0.5 text-[12px] text-white/60">Annonces · financement · vos chiffres</p>
-                  </div>
-                </div>
-                <button onClick={() => setOpen(false)} aria-label="Fermer" className="flex h-11 w-11 items-center justify-center rounded-xl text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3b85c]">
-                  <X className="h-5 w-5" aria-hidden />
-                </button>
+          <div className="absolute inset-0 animate-fade-in bg-ink/40" onClick={() => setOpen(false)} />
+          <div className="relative z-10 flex h-full w-full animate-slide-in-right flex-col overflow-hidden border-l bg-card shadow-overlay sm:w-[440px]">
+            {/* En-tête */}
+            <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Sparkles className="h-4 w-4 shrink-0 text-leman" aria-hidden />
+                <p className="shrink-0 text-[15px] font-semibold leading-tight tracking-[-0.01em]">Copilote</p>
+                <span className="hidden truncate text-[13px] text-muted-foreground min-[380px]:inline">Annonces · financement · vos chiffres</span>
               </div>
+              <button onClick={() => setOpen(false)} aria-label="Fermer" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-subtle hover:text-foreground max-md:h-11 max-md:w-11">
+                <X className="h-5 w-5" aria-hidden />
+              </button>
             </div>
 
             {/* Messages */}
-            <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-5">
+            <div ref={scrollRef} className="flex-1 space-y-6 overflow-y-auto px-4 py-5 sm:px-5">
               {messages.length === 0 && (
-                <div className="space-y-5">
-                  <div className="flex items-start gap-2.5">
+                <div className="space-y-6">
+                  <div className="flex items-start gap-3">
                     <BotMark />
-                    <div className="rounded-2xl rounded-tl-md border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-3">
-                      <p className="text-[14px] leading-relaxed text-[var(--foreground)]">
-                        Bonjour, je suis le Copilote d&apos;E-Dome. Je m&apos;appuie sur les annonces réelles et sur vos propres chiffres pour <b>trouver un bien</b>, <b>vérifier un financement</b>, <b>calculer un rendement</b> ou <b>faire le point sur vos annonces</b>.
-                      </p>
-                    </div>
+                    <p className="min-w-0 pt-0.5 text-[14px] leading-relaxed text-foreground">
+                      Bonjour, je suis le Copilote d&apos;E-Dome. Je m&apos;appuie sur les annonces réelles et sur vos propres chiffres pour <b className="font-semibold">trouver un bien</b>, <b className="font-semibold">vérifier un financement</b>, <b className="font-semibold">calculer un rendement</b> ou <b className="font-semibold">faire le point sur vos annonces</b>.
+                    </p>
                   </div>
                   <div>
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">Essayez</p>
-                    <div className="grid gap-2">
-                      {SUGGESTIONS.map((s) => (
+                    <p className="mb-2 text-[13px] font-medium text-muted-foreground">Suggestions</p>
+                    <div className="overflow-hidden rounded-lg border">
+                      {SUGGESTIONS.map((s, i) => (
                         <button
                           key={s}
                           onClick={() => send(s)}
-                          className="group flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--card-border)] bg-[var(--background)] px-3 py-2.5 text-left text-[13.5px] text-[var(--text-secondary)] transition-[border-color,transform,color] hover:-translate-y-px hover:border-[var(--leman)] hover:text-[var(--foreground)]"
+                          className={`group flex min-h-11 w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] text-secondary-text transition-colors duration-150 hover:bg-subtle hover:text-foreground ${i > 0 ? "border-t" : ""}`}
                         >
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--leman-soft)] text-[var(--leman)]">
-                            <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                          </span>
                           <span className="flex-1">{s}</span>
-                          <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+                          <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
                         </button>
                       ))}
                     </div>
@@ -184,50 +171,49 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                 </div>
               )}
 
-              {messages.map((m, i) => (
-                <div key={i} className={m.role === "user" ? "flex justify-end" : "flex items-start gap-2.5"}>
-                  {m.role === "assistant" && <BotMark />}
-                  <div
-                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
-                      m.role === "user"
-                        ? "rounded-br-md bg-gradient-to-b from-[var(--leman)] to-[color-mix(in_oklab,var(--leman)_85%,black)] text-white shadow-[0_8px_20px_-10px_var(--leman)] dark:text-[#0d1513]"
-                        : "rounded-tl-md border border-[var(--card-border)] bg-[var(--background)] text-[var(--foreground)]"
-                    }`}
-                  >
-                    {m.content}
-                    {m.tools && m.tools.length > 0 && (
-                      <div className="mt-2.5 flex flex-wrap gap-1 border-t border-[var(--card-border)] pt-2">
-                        {m.tools.map((t, j) => (
-                          <span key={j} className="inline-flex items-center gap-1 rounded-full border border-[var(--laiton-border)] bg-[var(--laiton-soft)] px-2 py-0.5 text-[10.5px] font-medium text-[var(--laiton)]">
-                            <Wrench className="h-2.5 w-2.5" aria-hidden />{t}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+              {messages.map((m, i) =>
+                m.role === "user" ? (
+                  <div key={i} className="flex justify-end">
+                    <div className="max-w-[85%] whitespace-pre-wrap rounded-xl rounded-br-md bg-subtle px-3.5 py-2.5 text-[14px] leading-relaxed text-foreground">
+                      {m.content}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ) : (
+                  <div key={i} className="flex items-start gap-3">
+                    <BotMark />
+                    <div className="min-w-0 flex-1 pt-0.5">
+                      <div className="whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">{m.content}</div>
+                      {m.tools && m.tools.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {m.tools.map((t, j) => (
+                            <span key={j} className="inline-flex min-h-[22px] items-center gap-1 rounded-md bg-subtle px-2 py-0.5 font-mono text-[12px] text-secondary-text">
+                              <Wrench className="h-3 w-3 text-muted-foreground" aria-hidden />{t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ),
+              )}
 
               {loading && (
-                <div className="flex items-start gap-2.5" role="status">
+                <div className="flex items-start gap-3" role="status">
                   <BotMark />
-                  <div className="inline-flex items-center gap-2.5 rounded-2xl rounded-tl-md border border-[var(--card-border)] bg-[var(--background)] px-3.5 py-3 text-[13px] text-[var(--text-muted)]">
-                    <span className="flex items-center gap-1" aria-hidden>
-                      {[0, 150, 300].map((d) => (
-                        <span key={d} className="h-1.5 w-1.5 rounded-full bg-[var(--leman)] motion-safe:animate-bounce" style={{ animationDelay: `${d}ms` }} />
-                      ))}
-                    </span>
-                    L&apos;expert réfléchit…
+                  <div className="min-w-0 flex-1 space-y-2 pt-1.5">
+                    <span className="sr-only">L&apos;expert réfléchit…</span>
+                    <div aria-hidden className="skeleton h-3 w-4/5 rounded" />
+                    <div aria-hidden className="skeleton h-3 w-3/5 rounded" />
                   </div>
                 </div>
               )}
             </div>
 
             {/* Saisie */}
-            <div className="shrink-0 border-t border-[var(--card-border)] p-3">
+            <div className="shrink-0 border-t px-4 pb-4 pt-3 sm:px-5">
               <form
                 onSubmit={(e) => { e.preventDefault(); send(input); }}
-                className="flex items-end gap-2 rounded-2xl border border-[var(--input-border)] bg-[var(--input-bg)] p-1.5 pl-3 transition-colors focus-within:border-[var(--leman)] focus-within:ring-2 focus-within:ring-[color-mix(in_oklab,var(--leman)_35%,transparent)]"
+                className="flex items-end gap-2 rounded-lg border border-input bg-card p-1.5 pl-3 transition-[border-color,box-shadow] duration-150 focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15"
               >
                 <label className="min-w-0 flex-1">
                   <span className="sr-only">Votre question</span>
@@ -238,20 +224,20 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                     placeholder="Posez votre question immobilière…"
                     rows={1}
                     data-focus-ring="none"
-                    className="block max-h-32 min-h-[44px] w-full resize-none bg-transparent py-2.5 text-[14px] text-[var(--foreground)] outline-none placeholder:text-[var(--text-muted)]"
+                    className="block max-h-32 min-h-10 w-full resize-none bg-transparent py-2 text-[15px] text-foreground outline-none placeholder:text-muted-foreground md:text-[14px]"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={loading || !input.trim()}
                   aria-label="Envoyer"
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--leman)] text-white shadow-[0_8px_20px_-10px_var(--leman)] transition-transform active:scale-95 disabled:opacity-40 disabled:shadow-none dark:text-[#0d1513]"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors duration-150 hover:bg-leman-hover disabled:opacity-40 max-md:h-11 max-md:w-11"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
                 </button>
               </form>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-                <Wrench className="h-3 w-3" aria-hidden /> Calculs indicatifs, à vérifier : ce n'est pas un conseil financier.
+              <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
+                Calculs indicatifs, à vérifier : ce n&apos;est pas un conseil financier.
               </p>
             </div>
           </div>
@@ -261,10 +247,10 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
   );
 }
 
-/* Pastille de l'assistant devant ses réponses. */
+/* Repère de l'assistant devant ses réponses : cercle bordé, icône léman. */
 function BotMark() {
   return (
-    <span aria-hidden className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--laiton-border)] bg-[var(--laiton-soft)] text-[var(--laiton)]">
+    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-card text-leman">
       <Sparkles className="h-3.5 w-3.5" />
     </span>
   );

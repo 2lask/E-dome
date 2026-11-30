@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Mail, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Mail } from "lucide-react";
 import { PageHero } from "@/components/marketing/blocks";
 import { ContactForm } from "@/components/marketing/contact-form";
 import { CopyEmail } from "@/components/marketing/copy-email";
-import { Reveal } from "@/components/marketing/reveal";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -29,55 +28,46 @@ const QUICK = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHero
         eyebrow="Contact"
-        title={<>Contactez-nous. <span className="cine-gold">Nous sommes là pour vous aider.</span></>}
+        title="Contactez-nous. Nous sommes là pour vous aider."
         lead="Une question, une suggestion ou un problème ? Écrivez-nous : nous vous répondons par e-mail."
       />
 
-      <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[1.55fr_1fr] lg:gap-8">
-        <Reveal>
-          <ContactForm email={SUPPORT_EMAIL} />
-        </Reveal>
+      <div className="grid gap-6 pb-4 pt-10 md:pt-14 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-10">
+        <ContactForm email={SUPPORT_EMAIL} />
 
-        <div className="space-y-4">
-          <Reveal delay={0.06}>
-            <div className="rounded-3xl border bg-card p-5 sm:p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-leman-soft text-leman"><Mail className="h-5 w-5" aria-hidden /></span>
-              <h2 className="mt-4 text-[16px] font-semibold">Par e-mail</h2>
-              <p className="mt-1 text-[13.5px] text-muted-foreground">Directement, sans passer par le formulaire.</p>
-              <div className="mt-4"><CopyEmail email={SUPPORT_EMAIL} /></div>
-            </div>
-          </Reveal>
+        <aside className="space-y-4" aria-label="Autres moyens">
+          <div className="rounded-xl border bg-card p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+              <Mail className="h-4 w-4 text-muted-foreground" aria-hidden /> Par e-mail
+            </h2>
+            <p className="mt-1 text-[14px] text-muted-foreground">Directement, sans passer par le formulaire.</p>
+            <div className="mt-4"><CopyEmail email={SUPPORT_EMAIL} /></div>
+          </div>
 
-          <Reveal delay={0.12}>
-            <div className="rounded-3xl border border-laiton-border bg-gradient-to-br from-laiton-soft via-laiton-soft/30 to-card p-5 sm:p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-laiton-border bg-card/60 text-laiton"><BookOpen className="h-5 w-5" aria-hidden /></span>
-              <h2 className="mt-4 text-[16px] font-semibold">Avant d&apos;écrire</h2>
-              <p className="mt-1 text-[13.5px] text-muted-foreground">La réponse est peut-être déjà dans l&apos;aide.</p>
-              <ul className="mt-3 divide-y divide-laiton-border/60">
-                {QUICK.map((it) => (
-                  <li key={it.q}>
-                    <Link href={it.href} className="group flex min-h-[44px] items-center justify-between gap-3 py-2 text-[14px] font-medium">
-                      {it.q}
-                      <ArrowRight className="h-4 w-4 shrink-0 text-laiton transition-transform group-hover:translate-x-0.5" aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
+          <div className="rounded-xl border bg-card p-5 sm:p-6">
+            <h2 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
+              <BookOpen className="h-4 w-4 text-muted-foreground" aria-hidden /> Avant d&apos;écrire
+            </h2>
+            <p className="mt-1 text-[14px] text-muted-foreground">La réponse est peut-être déjà dans l&apos;aide.</p>
+            <ul className="mt-3 divide-y border-t">
+              {QUICK.map((it) => (
+                <li key={it.q}>
+                  <Link href={it.href} className="flex min-h-11 items-center justify-between gap-3 py-2 text-[14px] font-medium text-foreground transition-colors duration-150 hover:text-leman">
+                    {it.q}
+                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          <Reveal delay={0.18}>
-            <div className="flex items-start gap-3 rounded-3xl border border-dashed p-5 text-[13px] leading-relaxed text-muted-foreground">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-leman" aria-hidden />
-              <p>
-                Pour exercer vos droits sur vos données, voyez la <Link href="/confidentialite" className="font-medium text-leman underline underline-offset-2">politique de confidentialité</Link>.
-              </p>
-            </div>
-          </Reveal>
-        </div>
+          <p className="px-1 text-[13px] leading-relaxed text-muted-foreground">
+            Pour exercer vos droits sur vos données, voyez la <Link href="/confidentialite" className="font-medium text-leman underline underline-offset-2">politique de confidentialité</Link>.
+          </p>
+        </aside>
       </div>
     </div>
   );

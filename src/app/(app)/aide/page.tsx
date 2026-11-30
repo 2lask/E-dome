@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MessageCircle, Plus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { CtaBand, PageHero } from "@/components/marketing/blocks";
+import { FaqList } from "@/components/marketing/faq-list";
 import { TocNav } from "@/components/marketing/toc-nav";
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
@@ -119,70 +121,47 @@ export default function AidePage() {
   const toc = SECTIONS.map((s) => ({ id: slug(s.title), label: s.title }));
   const total = SECTIONS.reduce((n, s) => n + s.items.length, 0);
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl">
       <PageHero
         eyebrow="Centre d'aide"
-        title={<>Aide</>}
-        lead={<>Les réponses aux questions les plus fréquentes. Pour le reste, <Link href="/contact" className="font-medium text-[#f7d488] underline-offset-4 hover:underline">écrivez-nous</Link>.</>}
-        aside={
-          <div className="cine-glass ml-auto max-w-xs rounded-3xl p-5">
-            <p className="text-[12px] uppercase tracking-[0.16em] text-white/50">Dans cette page</p>
-            <p className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{total}</p>
-            <p className="mt-1 text-[13.5px] text-white/60">réponses, en {SECTIONS.length} thèmes</p>
-          </div>
-        }
+        title="Aide"
+        lead={<>
+          <p>Les réponses aux questions les plus fréquentes. Pour le reste, <Link href="/contact" className="font-medium text-leman underline underline-offset-4">écrivez-nous</Link>.</p>
+          <p className="mt-2 text-[13px] tabular-nums text-muted-foreground">{total} réponses, en {SECTIONS.length} thèmes</p>
+        </>}
       />
 
-      <nav aria-label="Sections de l'aide" className="mt-8 flex flex-wrap gap-2 lg:hidden">
+      <nav aria-label="Sections de l'aide" className="flex flex-wrap gap-2 pt-6 lg:hidden">
         {SECTIONS.map((s) => (
-          <a key={s.title} href={`#${slug(s.title)}`} className="inline-flex min-h-[44px] items-center rounded-full border bg-card px-4 text-[13.5px] hover:border-laiton-border">
+          <a key={s.title} href={`#${slug(s.title)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border bg-card px-3.5 text-[14px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground">
             {s.title}
           </a>
         ))}
       </nav>
 
-      <div className="mt-8 grid gap-10 lg:mt-14 lg:grid-cols-[230px_1fr] lg:gap-14">
+      <div className="grid gap-10 pb-4 pt-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16 lg:pt-12">
         <aside className="hidden lg:block">
-          <div className="sticky top-8 space-y-6">
-            <TocNav items={toc} label="Sommaire de l'aide" title="Sommaire" numbered />
-            <div className="relative overflow-hidden rounded-2xl border border-laiton-border bg-gradient-to-br from-laiton-soft to-card p-4">
-              <MessageCircle className="h-5 w-5 text-laiton" aria-hidden />
-              <p className="mt-2 text-[14px] font-semibold">Pas de réponse ici ?</p>
-              <Link href="/contact" className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-[13.5px] font-medium text-laiton hover:underline">
+          <div className="sticky top-8 space-y-8">
+            <TocNav items={toc} label="Sommaire de l'aide" title="Sommaire" />
+            <div className="border-t pt-5 pl-4">
+              <p className="text-[13px] font-medium text-foreground">Pas de réponse ici ?</p>
+              <Link href="/contact" className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-leman underline-offset-4 hover:underline">
                 Écrivez-nous <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </div>
           </div>
         </aside>
 
-        <div className="min-w-0 space-y-14">
-          {SECTIONS.map((s, si) => (
+        <div className="min-w-0 max-w-3xl space-y-12">
+          {SECTIONS.map((s) => (
             <section key={s.title} id={slug(s.title)} aria-labelledby={`${slug(s.title)}-t`} className="scroll-mt-20">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-[12px] font-semibold text-laiton">{String(si + 1).padStart(2, "0")}</span>
-                <h2 id={`${slug(s.title)}-t`} className="text-[24px] font-semibold tracking-[-0.025em]">{s.title}</h2>
-                <span aria-hidden className="h-px flex-1 bg-gradient-to-r from-border to-transparent" />
-              </div>
-              <div className="mt-5 space-y-2.5">
-                {s.items.map((it) => (
-                  <details key={it.q} className="group rounded-2xl border bg-card transition-colors open:border-laiton-border open:bg-gradient-to-br open:from-laiton-soft/60 open:to-card hover:border-foreground/20">
-                    <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-[15px] font-medium [&::-webkit-details-marker]:hidden">
-                      {it.q}
-                      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-background text-muted-foreground transition-transform duration-300 group-open:rotate-45 group-open:border-laiton-border group-open:text-laiton motion-reduce:transition-none">
-                        <Plus className="h-4 w-4" />
-                      </span>
-                    </summary>
-                    <div className="px-5 pb-5 text-[14.5px] leading-relaxed text-muted-foreground">{it.a}</div>
-                  </details>
-                ))}
-              </div>
+              <h2 id={`${slug(s.title)}-t`} className="mb-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{s.title}</h2>
+              <FaqList items={s.items} />
             </section>
           ))}
 
           <CtaBand title="Une question sans réponse ?" text="Décrivez-la depuis la page Contact : nous vous répondons par e-mail.">
-            <Link href="/contact" className="cine-btn-gold inline-flex h-12 items-center gap-2 rounded-xl px-6 text-[15px] font-semibold">
-              Nous écrire <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+            <Button asChild size="lg"><Link href="/contact">Nous écrire <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
           </CtaBand>
         </div>
       </div>

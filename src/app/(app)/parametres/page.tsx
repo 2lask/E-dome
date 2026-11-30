@@ -654,7 +654,7 @@ export default function ParametresPage() {
               {/* Portefeuille */}
               <div className="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-6">
                 <h2 className="text-lg font-semibold text-[var(--foreground)] mb-4">Portefeuille</h2>
-                <div className="flex items-center justify-between p-5 rounded-xl bg-gradient-to-br from-[var(--primary)]/15 to-[var(--primary)]/5 border border-[var(--primary)]/20">
+                <div className="flex items-center justify-between p-5 rounded-xl bg-leman-soft border border-leman-border">
                   <div>
                     <LottiePlayer src="/lottie/lottieflow-ecommerce-14-20-000000-easey.json" width={80} height={80} />
                     <p className="text-sm text-[var(--text-muted)]">Solde disponible</p>

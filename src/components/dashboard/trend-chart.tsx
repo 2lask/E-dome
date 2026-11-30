@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DayPoint } from "@/lib/dashboard-stats";
 import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-/* ── Courbe vues + leads, interactive ────────────────────────────────────────
-   Dessinée en pixels réels (ResizeObserver) : la courbe n'est jamais étirée,
-   le point final reste rond. Vues en aire dégradée (courbe monotone : jamais
-   de creux inventé entre deux jours), leads en barres laiton sur leur propre
-   échelle. Info-bulle au survol, au doigt ou au clavier (flèches). Seuls
-   transform et opacity sont animés. */
+/* ── Courbe vues + leads, interactive (DESIGN.md §5.11) ──────────────────────
+   Dessinée en pixels réels (ResizeObserver) : la courbe n'est jamais étirée.
+   Vues : trait léman de 2 px sur un aplat léman à 8 % (courbe monotone, jamais
+   de creux inventé entre deux jours). Leads : barres léman clair (--chart-2)
+   sur leur propre échelle. Axes et grille en --line, étiquettes 12 px grises.
+   Info-bulle sobre au survol, au doigt ou au clavier (flèches). Aucune
+   animation d'entrée, aucune lueur, aucun point qui pulse. */
 
 const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 export const dayLabel = (d: string) => { const [, m, j] = d.split("-").map(Number); return `${j} ${MOIS[m - 1]}`; };
@@ -48,7 +49,7 @@ function niceMax(v: number, ticks = 4) {
   if (v <= ticks) return ticks;
   const raw = v / ticks;
   const pow = 10 ** Math.floor(Math.log10(raw));
-  const step = (pow >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10]).map((k) => k * pow).find((s) => s >= raw) ?? 10 * pow;
+  const step = (pow >= 10 ? [1, 2, 2.5, 3, 4, 5, 6, 8, 10] : [1, 2, 3, 4, 5, 6, 8, 10]).map((k) => k * pow).find((s) => s >= raw) ?? 10 * pow;
   return step * ticks;
 }
 
@@ -67,10 +68,9 @@ function useSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
-const PAD = { l: 34, r: 14, t: 18, b: 28 };
+const PAD = { l: 36, r: 8, t: 12, b: 28 };
 
 export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }: { series: DayPoint[]; viewsLabel?: string; leadsLabel?: string }) {
-  const uid = useId().replace(/:/g, "");
   const [ref, { w, h }] = useSize<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const n = series.length;
@@ -92,11 +92,12 @@ export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }
   const xTicks = n > 1
     ? Array.from(new Set(iw < 420 ? [0, Math.round((n - 1) * 0.5), n - 1] : [0, Math.round((n - 1) * 0.25), Math.round((n - 1) * 0.5), Math.round((n - 1) * 0.75), n - 1]))
     : [0];
-  const barW = Math.max(3, Math.min(14, (iw / Math.max(1, n)) * 0.42));
+  const barW = Math.max(3, Math.min(8, (iw / Math.max(1, n)) * 0.36));
   const idx = hover ?? n - 1;
   const last = pts[n - 1];
   const at = series[idx];
   const atPt = pts[idx];
+  const dot = hover !== null ? atPt : last;
 
   const fromPointer = (clientX: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
@@ -112,19 +113,19 @@ export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }
   };
 
   /* Info-bulle : à gauche du point dans la moitié droite, à droite sinon. */
-  const tipLeft = atPt ? (atPt.x > w * 0.6 ? atPt.x - 14 : atPt.x + 14) : 0;
+  const tipLeft = atPt ? (atPt.x > w * 0.6 ? atPt.x - 12 : atPt.x + 12) : 0;
   const tipShift = atPt && atPt.x > w * 0.6 ? "-100%" : "0%";
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px]">
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
         <span className="inline-flex items-center gap-2 text-muted-foreground">
-          <span className="h-[3px] w-5 rounded-full bg-leman shadow-[0_0_10px_var(--leman)]" aria-hidden />
+          <span className="h-0.5 w-4 rounded-full bg-chart-1" aria-hidden />
           {viewsLabel}
           <span className="font-semibold tabular-nums text-foreground">{formatNumber(totalV)}</span>
         </span>
         <span className="inline-flex items-center gap-2 text-muted-foreground">
-          <span className="h-3 w-2 rounded-[3px] bg-gradient-to-b from-laiton to-laiton/40" aria-hidden />
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-chart-2" aria-hidden />
           {leadsLabel}
           <span className="font-semibold tabular-nums text-foreground">{formatNumber(totalL)}</span>
         </span>
@@ -133,7 +134,7 @@ export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }
         ref={ref}
         data-chart="trend"
         tabIndex={0}
-        className="relative h-56 cursor-crosshair touch-pan-y select-none rounded-xl outline-offset-4 sm:h-64"
+        className="relative h-56 cursor-crosshair touch-pan-y select-none rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring sm:h-64"
         onPointerMove={(e) => fromPointer(e.clientX, e.currentTarget)}
         onPointerDown={(e) => fromPointer(e.clientX, e.currentTarget)}
         onPointerLeave={() => setHover(null)}
@@ -144,92 +145,61 @@ export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }
       >
         {w > 0 && (
           <svg width={w} height={h} className="absolute inset-0 overflow-visible" aria-hidden>
-            <defs>
-              <linearGradient id={`fill-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--leman)" stopOpacity="0.32" />
-                <stop offset="70%" stopColor="var(--leman)" stopOpacity="0.06" />
-                <stop offset="100%" stopColor="var(--leman)" stopOpacity="0" />
-              </linearGradient>
-              <linearGradient id={`bar-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--laiton)" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="var(--laiton)" stopOpacity="0.25" />
-              </linearGradient>
-              <linearGradient id={`stroke-${uid}`} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="var(--leman)" stopOpacity="0.55" />
-                <stop offset="100%" stopColor="var(--leman)" stopOpacity="1" />
-              </linearGradient>
-            </defs>
-
-            {/* Grille discrète + graduations */}
+            {/* Grille horizontale discrète + graduations */}
             {ticks.map((t, i) => (
               <g key={i}>
-                <line x1={PAD.l} x2={w - PAD.r} y1={yOf(t)} y2={yOf(t)} stroke="var(--border)" strokeOpacity={i === 0 ? 1 : 0.55} strokeDasharray={i === 0 ? undefined : "3 5"} />
-                <text x={PAD.l - 8} y={yOf(t)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[10.5px] tabular-nums">{formatNumber(t)}</text>
+                <line x1={PAD.l} x2={w - PAD.r} y1={yOf(t)} y2={yOf(t)} stroke="var(--line)" strokeWidth={1} shapeRendering="crispEdges" />
+                <text x={PAD.l - 10} y={yOf(t)} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[12px] tabular-nums">{formatNumber(t)}</text>
               </g>
             ))}
             {xTicks.map((i) => (
-              <text key={i} x={xOf(i)} y={h - 8} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="fill-muted-foreground text-[10.5px]">
+              <text key={i} x={xOf(i)} y={h - 6} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} className="fill-muted-foreground text-[12px]">
                 {i === n - 1 ? "Aujourd'hui" : dayLabel(series[i].day)}
               </text>
             ))}
 
-            {/* Leads : barres sur leur propre échelle (40 % de la hauteur) */}
+            {/* Leads : barres léman clair sur leur propre échelle (30 % de la hauteur) */}
             {series.map((s, i) => {
               if (s.leads <= 0) return null;
-              const bh = Math.max(4, (s.leads / maxL) * ih * 0.4);
+              const bh = Math.max(4, (s.leads / maxL) * ih * 0.3);
               return (
-                <rect key={s.day} x={xOf(i) - barW / 2} y={base - bh} width={barW} height={bh} rx={Math.min(4, barW / 2)}
-                  fill={`url(#bar-${uid})`} opacity={hover === null || i === idx ? 1 : 0.45} />
+                <rect key={s.day} x={xOf(i) - barW / 2} y={base - bh} width={barW} height={bh} rx={Math.min(2, barW / 2)}
+                  fill="var(--chart-2)" opacity={hover === null || i === idx ? 1 : 0.5} />
               );
             })}
 
-            <path d={area} fill={`url(#fill-${uid})`} />
-            <path d={line} fill="none" stroke="var(--leman)" strokeOpacity="0.18" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-            <path d={line} fill="none" stroke={`url(#stroke-${uid})`} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={area} fill="var(--chart-1)" fillOpacity={0.08} />
+            <path d={line} fill="none" stroke="var(--chart-1)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
 
             {hover !== null && atPt && (
-              <line x1={atPt.x} x2={atPt.x} y1={PAD.t} y2={base} stroke="var(--foreground)" strokeOpacity="0.22" strokeDasharray="3 3" />
+              <line x1={atPt.x} x2={atPt.x} y1={PAD.t} y2={base} stroke="var(--line-strong)" strokeWidth={1} shapeRendering="crispEdges" />
             )}
-            {hover !== null && atPt && hover !== n - 1 && (
-              <circle cx={atPt.x} cy={atPt.y} r="4.5" fill="var(--card)" stroke="var(--leman)" strokeWidth="2.25" />
+            {dot && !empty && (
+              <circle cx={dot.x} cy={dot.y} r={3.5} fill="var(--card)" stroke="var(--chart-1)" strokeWidth={2} />
             )}
           </svg>
         )}
 
-        {/* Point final, mis en valeur (halo qui pulse si le mouvement est permis) */}
-        {last && w > 0 && (
-          <span aria-hidden className="pointer-events-none absolute left-0 top-0" style={{ transform: `translate3d(${last.x}px, ${last.y}px, 0)` }}>
-            <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-leman/30 motion-safe:animate-ping" />
-            <span className="absolute -left-[7px] -top-[7px] h-3.5 w-3.5 rounded-full border-[2.5px] border-card bg-leman shadow-[0_0_0_4px_color-mix(in_oklab,var(--leman)_22%,transparent),0_0_18px_var(--leman)]" />
-            {hover === null && series[n - 1] && (
-              <span className={cn("absolute -top-9 whitespace-nowrap rounded-md border border-leman/30 bg-card/90 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-leman shadow-sm backdrop-blur",
-                last.x > w - 60 ? "right-0" : "-translate-x-1/2")}>
-                {formatNumber(series[n - 1].views)}
-              </span>
-            )}
-          </span>
-        )}
-
         {/* Info-bulle */}
         {hover !== null && at && atPt && (
-          <div aria-hidden className="pointer-events-none absolute left-0 top-0 z-10 transition-transform duration-150 ease-out"
-            style={{ transform: `translate3d(${tipLeft}px, ${Math.max(PAD.t, Math.min(atPt.y - 34, h - 96))}px, 0) translateX(${tipShift})` }}>
-            <div className="min-w-[148px] rounded-xl border bg-card/95 px-3 py-2.5 text-[12px] shadow-[0_18px_40px_-12px_rgb(0_0_0/0.45)] backdrop-blur-md">
-              <p className="font-medium text-muted-foreground">{hover === n - 1 ? "Aujourd'hui" : dayLabel(at.day)}</p>
+          <div aria-hidden className="pointer-events-none absolute left-0 top-0 z-10"
+            style={{ transform: `translate3d(${tipLeft}px, ${Math.max(PAD.t, Math.min(atPt.y - 30, h - 92))}px, 0) translateX(${tipShift})` }}>
+            <div className="min-w-[156px] rounded-lg border bg-card px-3 py-2.5 text-[13px] shadow-overlay">
+              <p className="text-[12px] font-medium text-muted-foreground">{hover === n - 1 ? "Aujourd'hui" : dayLabel(at.day)}</p>
               <p className="mt-1.5 flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-leman" />{viewsLabel}</span>
+                <span className="inline-flex items-center gap-2 text-secondary-text"><span className="h-0.5 w-3 rounded-full bg-chart-1" />{viewsLabel}</span>
                 <span className="font-semibold tabular-nums">{formatNumber(at.views)}</span>
               </p>
               <p className="mt-1 flex items-center justify-between gap-4">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-laiton" />{leadsLabel}</span>
-                <span className="font-semibold tabular-nums text-laiton">{formatNumber(at.leads)}</span>
+                <span className="inline-flex items-center gap-2 text-secondary-text"><span className="h-2 w-2 rounded-[2px] bg-chart-2" />{leadsLabel}</span>
+                <span className="font-semibold tabular-nums">{formatNumber(at.leads)}</span>
               </p>
             </div>
           </div>
         )}
 
         {empty && w > 0 && (
-          <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[13px] text-muted-foreground">
+          <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-6 text-center text-[13px] text-muted-foreground">
             Aucune activité sur la période : la courbe se dessine dès la première visite.
           </p>
         )}
@@ -239,36 +209,30 @@ export function TrendChart({ series, viewsLabel = "Vues", leadsLabel = "Leads" }
   );
 }
 
-/* ── Mini-courbe d'une carte chiffrée (série réelle de la période) ─────────── */
-export function Sparkline({ values, tone = "leman", bars = false, className }: { values: number[]; tone?: "leman" | "laiton"; bars?: boolean; className?: string }) {
-  const uid = useId().replace(/:/g, "");
+/* ── Mini-courbe (série réelle de la période) ────────────────────────────────
+   Trait léman de 1,5 px sur un aplat à 8 %, ou une barre par jour pour les
+   événements rares. Le laiton n'est pas une couleur de série : `tone` est
+   accepté pour compatibilité et rendu en léman. */
+export function Sparkline({ values, bars = false, className }: { values: number[]; tone?: "leman" | "laiton"; bars?: boolean; className?: string }) {
   const n = values.length;
   if (n < 2) return null;
   const max = Math.max(1, ...values);
   if (bars) {
-    /* Événements rares (leads) : une barre par jour, plutôt qu'une courbe en pics. */
     return (
       <div className={cn("flex h-9 items-end gap-[2px]", className)} aria-hidden>
         {values.map((v, i) => (
-          <span key={i} className={cn("flex-1 rounded-[2px]", v > 0 ? (tone === "laiton" ? "bg-laiton" : "bg-gradient-to-t from-laiton/50 to-laiton") : "bg-foreground/10")}
-            style={{ height: v > 0 ? `${Math.max(30, (v / max) * 100)}%` : "2px" }} />
+          <span key={i} className={cn("flex-1 rounded-[1px]", v > 0 ? "bg-chart-2" : "bg-border")}
+            style={{ height: v > 0 ? `${Math.max(30, (v / max) * 100)}%` : "1px" }} />
         ))}
       </div>
     );
   }
   const pts = values.map((v, i) => ({ x: (i / (n - 1)) * 100, y: 30 - (v / max) * 26 }));
   const line = monotonePath(pts);
-  const color = tone === "laiton" ? "var(--laiton)" : "var(--leman)";
   return (
     <svg viewBox="0 0 100 32" preserveAspectRatio="none" className={cn("block h-9 w-full overflow-visible", className)} aria-hidden>
-      <defs>
-        <linearGradient id={`sp-${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${line} L 100 32 L 0 32 Z`} fill={`url(#sp-${uid})`} />
-      <path d={line} fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={`${line} L 100 32 L 0 32 Z`} fill="var(--chart-1)" fillOpacity={0.08} />
+      <path d={line} fill="none" stroke="var(--chart-1)" strokeWidth="1.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

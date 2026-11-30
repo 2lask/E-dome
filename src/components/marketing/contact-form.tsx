@@ -2,6 +2,10 @@
 
 import { useId, useState } from "react";
 import { AlertCircle, ArrowRight, Check, Mail, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 /* ── Formulaire de contact ──────────────────────────────────────────────────
    Aucun envoi serveur n'existe encore : plutôt que de simuler un envoi (et
@@ -60,45 +64,37 @@ export function ContactForm({ email: SUPPORT_EMAIL }: { email: string }) {
 
   if (done) {
     return (
-      <div role="status" className="relative overflow-hidden rounded-3xl border border-laiton-border bg-gradient-to-br from-laiton-soft via-card to-card p-8 text-center sm:p-12">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-laiton-border bg-laiton-soft text-laiton">
-          <Check className="h-8 w-8" strokeWidth={2.5} aria-hidden />
-        </span>
-        <h2 className="mt-5 text-[24px] font-semibold tracking-[-0.02em]">Votre message est prêt</h2>
-        <p className="mx-auto mt-2 max-w-md text-[14.5px] leading-relaxed text-muted-foreground">
+      <div role="status" className="rounded-xl border bg-card p-6 sm:p-8">
+        <p className="flex items-center gap-2 text-[13px] font-medium text-success">
+          <Check className="h-4 w-4" aria-hidden /> Message préparé
+        </p>
+        <h2 className="mt-3 text-[20px] font-semibold tracking-[-0.01em]">Votre message est prêt</h2>
+        <p className="mt-2 max-w-md text-[15px] leading-relaxed text-secondary-text md:text-sm">
           Il s&apos;est ouvert dans votre messagerie, adressé à {SUPPORT_EMAIL}. Envoyez-le depuis là : nous vous répondrons par e-mail.
         </p>
-        <p className="mx-auto mt-2 max-w-md text-[13px] text-muted-foreground">
+        <p className="mt-2 max-w-md text-[13px] text-muted-foreground">
           Rien ne s&apos;est ouvert ? Écrivez directement à{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-leman underline underline-offset-2">{SUPPORT_EMAIL}</a>.
         </p>
-        <button type="button" onClick={() => setDone(false)}
-          className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl border bg-card px-5 text-[14px] font-medium hover:border-foreground/25">
+        <Button type="button" variant="outline" onClick={() => setDone(false)} className="mt-6">
           <RotateCcw className="h-4 w-4" aria-hidden /> Modifier le message
-        </button>
+        </Button>
       </div>
     );
   }
 
-  const input = (f: Field) =>
-    `w-full rounded-xl border bg-background px-4 text-[15px] outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground/70 focus:border-laiton focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--laiton)_18%,transparent)] ${
-      errors[f] ? "border-danger" : "border-input"
-    }`;
-
   return (
-    <form onSubmit={submit} noValidate className="relative overflow-hidden rounded-3xl border bg-card p-5 sm:p-8">
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--laiton)_20%,transparent),transparent)]" />
-
-      <fieldset className="relative">
-        <legend className="text-[14px] font-semibold">Sujet</legend>
+    <form onSubmit={submit} noValidate className="rounded-xl border bg-card p-5 sm:p-8">
+      <fieldset>
+        <legend className="text-[13px] font-medium text-foreground">Sujet</legend>
         <div id={`${uid}-sujet`} tabIndex={-1} role="radiogroup" aria-invalid={!!errors.sujet} aria-describedby={errors.sujet ? `${uid}-sujet-err` : undefined}
-          className="mt-3 grid grid-cols-2 gap-2 outline-none sm:grid-cols-4">
+          className="mt-2 grid grid-cols-2 gap-2 outline-none sm:grid-cols-4">
           {SUBJECTS.map((s) => {
             const on = form.sujet === s.v;
             return (
               <label key={s.v}
-                className={`relative flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border px-3 py-2 text-center text-[13px] font-medium leading-tight transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-                  on ? "border-laiton bg-laiton-soft text-foreground" : "bg-background text-muted-foreground hover:border-foreground/25 hover:text-foreground"
+                className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-center text-[13px] font-medium leading-tight transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring ${
+                  on ? "border-leman-border bg-leman-soft text-leman-text" : errors.sujet ? "border-danger/60 bg-card text-secondary-text" : "border-border bg-card text-secondary-text hover:border-border-strong hover:text-foreground"
                 }`}>
                 <input type="radio" name="sujet" value={s.v} checked={on} onChange={() => set("sujet", s.v)} className="sr-only" />
                 {s.l}
@@ -109,42 +105,40 @@ export function ContactForm({ email: SUPPORT_EMAIL }: { email: string }) {
         <Err id={`${uid}-sujet-err`} msg={errors.sujet} />
       </fieldset>
 
-      <div className="relative mt-6 grid gap-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${uid}-nom`} className="text-[14px] font-semibold">Nom complet</label>
-          <input id={`${uid}-nom`} type="text" autoComplete="name" value={form.nom} onChange={(e) => set("nom", e.target.value)}
-            placeholder="Votre nom" aria-invalid={!!errors.nom} aria-describedby={errors.nom ? `${uid}-nom-err` : undefined}
-            className={`mt-2 h-12 ${input("nom")}`} />
+      <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${uid}-nom`} className="text-[13px]">Nom complet</Label>
+          <Input id={`${uid}-nom`} type="text" autoComplete="name" value={form.nom} onChange={(e) => set("nom", e.target.value)}
+            placeholder="Votre nom" aria-invalid={!!errors.nom} aria-describedby={errors.nom ? `${uid}-nom-err` : undefined} />
           <Err id={`${uid}-nom-err`} msg={errors.nom} />
         </div>
-        <div>
-          <label htmlFor={`${uid}-email`} className="text-[14px] font-semibold">Adresse e-mail</label>
-          <input id={`${uid}-email`} type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)}
-            placeholder="vous@exemple.ch" aria-invalid={!!errors.email} aria-describedby={errors.email ? `${uid}-email-err` : undefined}
-            className={`mt-2 h-12 ${input("email")}`} />
+        <div className="space-y-1.5">
+          <Label htmlFor={`${uid}-email`} className="text-[13px]">Adresse e-mail</Label>
+          <Input id={`${uid}-email`} type="email" autoComplete="email" value={form.email} onChange={(e) => set("email", e.target.value)}
+            placeholder="vous@exemple.ch" aria-invalid={!!errors.email} aria-describedby={errors.email ? `${uid}-email-err` : undefined} />
           <Err id={`${uid}-email-err`} msg={errors.email} />
         </div>
       </div>
 
-      <div className="relative mt-5">
+      <div className="mt-5 space-y-1.5">
         <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor={`${uid}-message`} className="text-[14px] font-semibold">Message</label>
-          <span className="font-mono text-[11.5px] tabular-nums text-muted-foreground" aria-hidden>{form.message.trim().length} car.</span>
+          <Label htmlFor={`${uid}-message`} className="text-[13px]">Message</Label>
+          <span className="text-[12px] tabular-nums text-muted-foreground" aria-hidden>{form.message.trim().length} car.</span>
         </div>
-        <textarea id={`${uid}-message`} rows={6} value={form.message} onChange={(e) => set("message", e.target.value)}
+        <Textarea id={`${uid}-message`} rows={6} value={form.message} onChange={(e) => set("message", e.target.value)}
           placeholder="Décrivez votre demande (ce que vous faisiez, votre appareil, votre navigateur s'il s'agit d'un problème)."
           aria-invalid={!!errors.message} aria-describedby={errors.message ? `${uid}-message-err` : undefined}
-          className={`mt-2 resize-y py-3 leading-relaxed ${input("message")}`} />
+          className="resize-y" />
         <Err id={`${uid}-message-err`} msg={errors.message} />
       </div>
 
-      <div className="relative mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
-          <Mail className="h-4 w-4 shrink-0" aria-hidden /> Le message s&apos;ouvre dans votre messagerie, prêt à partir.
+      <div className="mt-6 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="flex items-start gap-2 text-[13px] leading-snug text-muted-foreground">
+          <Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> Le message s&apos;ouvre dans votre messagerie, prêt à partir.
         </p>
-        <button type="submit" className="cine-btn-gold inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-[15px] font-semibold">
+        <Button type="submit" size="lg" className="shrink-0">
           Envoyer le message <ArrowRight className="h-4 w-4" aria-hidden />
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -153,7 +147,7 @@ export function ContactForm({ email: SUPPORT_EMAIL }: { email: string }) {
 function Err({ id, msg }: { id: string; msg?: string }) {
   if (!msg) return null;
   return (
-    <p id={id} className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-danger">
+    <p id={id} className="mt-1.5 flex items-center gap-1.5 text-[12px] text-danger">
       <AlertCircle className="h-3.5 w-3.5" aria-hidden />{msg}
     </p>
   );

@@ -3,10 +3,13 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ImagePlus, Loader2, X, ArrowLeft, Star, Sparkles, Coins, Check, Circle, AlertCircle, Clapperboard,
+  ImagePlus, Loader2, X, ArrowLeft, Star, Sparkles, Check, Circle, AlertCircle, Clapperboard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { PageHeader } from "@/components/ui/page-header";
 import { ListingCard } from "@/components/listing/listing-card";
 import { uploadPropertyImage, uploadPropertyVideo } from "@/lib/image-upload";
 import { createMyProperty, updateMyProperty } from "@/lib/supabase/property-actions";
@@ -372,66 +375,67 @@ export function PublishForm({
   const obligations = d.reprise ? publierObligations.reprise : publierObligations[d.tx];
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <button type="button" onClick={() => router.back()} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-[13px] text-muted-foreground transition-colors hover:text-foreground">
+    <div className="mx-auto w-full max-w-6xl">
+      <Button type="button" variant="ghost" size="sm" onClick={() => router.back()} className="-ml-3 mb-3 text-muted-foreground hover:text-foreground max-md:h-11">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Retour
-      </button>
-      <header className="cine relative mt-1 overflow-hidden rounded-3xl border border-white/10 px-5 pb-6 pt-7 md:px-8 md:pb-7 md:pt-9">
-        <div aria-hidden className="cine-aurora" />
-        <div aria-hidden className="cine-grid" />
-        <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#e3b85c]/60 to-transparent" />
-        <div className="relative">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[11.5px] font-medium uppercase tracking-[0.16em] text-[#e3b85c]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#e3b85c]" aria-hidden />
-            {editing ? "Modifier" : "Publier"} · {doneCount}/5 étapes
-          </p>
-          <h1 className="mt-4 text-[30px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[40px]">
-            {editing ? "Modifier l'annonce" : <>Votre bien en ligne <span className="cine-gold">en cinq minutes.</span></>}
-          </h1>
-          <p className="mt-2.5 max-w-xl text-[14.5px] leading-relaxed text-white/65">
-            {editing ? "Les changements sont visibles dès l'enregistrement." : "Gratuit, aucun pourcentage sur votre prix. L'aperçu se met à jour pendant que vous écrivez."}
-          </p>
-          {/* Progression réelle : la part des étapes complétées. */}
-          <div className="mt-6 h-1 overflow-hidden rounded-full bg-white/10" aria-hidden>
-            <div className="h-full origin-left rounded-full bg-gradient-to-r from-[#d9a441] to-[#f6d796] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${doneCount / 5})` }} />
-          </div>
-          <ol className="mt-4 flex flex-wrap gap-2" aria-label="Étapes">
-            {SECTION_TITLES.map((t, i) => (
-              <li key={t}>
-                <a href={`#sec-${i + 1}`} className={cn("inline-flex h-11 items-center gap-2 rounded-full border pl-1.5 pr-3.5 text-[12.5px] transition-colors sm:h-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e3b85c]",
-                  sectionsDone[i] ? "border-[rgb(227_184_92/0.5)] bg-[rgb(227_184_92/0.14)] text-[#f0d79a]" : "border-white/15 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white")}>
-                  <span className={cn("flex h-6 w-6 items-center justify-center rounded-full", sectionsDone[i] ? "bg-[rgb(227_184_92/0.25)]" : "bg-white/10")}>
-                    {sectionsDone[i] ? <Check className="h-3.5 w-3.5" aria-hidden /> : <span className="font-mono text-[11px]">{i + 1}</span>}
-                  </span>
-                  {t}
-                  <span className="sr-only">{sectionsDone[i] ? " (complété)" : " (à compléter)"}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </header>
+      </Button>
+      <PageHeader
+        className="mb-6"
+        eyebrow={editing ? "Modification" : "Nouvelle annonce"}
+        title={editing ? "Modifier l'annonce" : "Publier un bien"}
+        description={editing
+          ? "Les changements sont visibles dès l'enregistrement."
+          : "Gratuit, aucun pourcentage sur votre prix. L'aperçu se met à jour pendant que vous écrivez."}
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_340px]">
-        <div className="min-w-0 space-y-6">
+      {/* Étapes : avancement réel, chaque étape mène à sa section. */}
+      <nav aria-label="Étapes" className="mb-8">
+        <div className="mb-2 flex items-baseline justify-between text-[13px]">
+          <span className="font-medium">Avancement</span>
+          <span className="tabular-nums text-muted-foreground">{doneCount}/5 étapes</span>
+        </div>
+        <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
+          {SECTION_TITLES.map((t, i) => (
+            <li key={t} className="min-w-0">
+              <a
+                href={`#sec-${i + 1}`}
+                className="group block rounded-md pb-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className={cn("block h-1 rounded-full transition-colors duration-150", sectionsDone[i] ? "bg-leman" : "bg-border")} aria-hidden />
+                <span className={cn(
+                  "mt-2 flex min-h-11 items-start gap-1.5 text-[12px] leading-tight sm:min-h-0 sm:text-[13px]",
+                  sectionsDone[i] ? "text-foreground" : "text-muted-foreground group-hover:text-foreground",
+                )}>
+                  <span className="tabular-nums">{i + 1}</span>
+                  <span className="hidden truncate sm:inline">{t}</span>
+                  <span className="sr-only">{sectionsDone[i] ? " (complété)" : " (à compléter)"}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
           {/* 1 · Le bien ────────────────────────────────────────────────── */}
           <Section n={1} title="Le bien" done={sectionsDone[0]}>
-            <div role="radiogroup" aria-label="Vente, location ou reprise de bail" className="grid grid-cols-3 rounded-xl border bg-subtle p-1">
+            <div role="radiogroup" aria-label="Vente, location ou reprise de bail" className="grid grid-cols-3 gap-1 rounded-lg bg-subtle p-1">
               {MODES.map((m) => {
                 const on = m.key === "reprise" ? d.reprise : m.key === "vente" ? d.tx === "vente" && !d.reprise : d.tx === "location-lt" && !d.reprise;
                 return (
                   <button key={m.key} type="button" role="radio" aria-checked={on}
                     onClick={() => setD((s) => ({ ...s, tx: m.key === "vente" ? "vente" : "location-lt", reprise: m.key === "reprise", commission: (m.key === "vente") === (s.tx === "vente") ? s.commission : null }))}
-                    className={cn("h-10 rounded-lg px-1 text-[13px] sm:text-[14px]", on ? "bg-card font-semibold shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+                    className={cn("min-h-10 rounded-md px-1 py-1 text-[13px] leading-tight transition-colors duration-150 md:min-h-9 sm:text-sm", on ? "bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
                     {m.label}
                   </button>
                 );
               })}
             </div>
             {d.reprise && (
-              <div className="space-y-4 rounded-xl border bg-leman-soft/40 p-4">
-                <p className="text-[13px] leading-relaxed text-muted-foreground">
-                  Vous quittez votre logement avant la fin du bail ? Présenter un <strong className="text-foreground">locataire de remplacement</strong> solvable
+              <div className="space-y-4 rounded-lg border bg-subtle/40 p-4">
+                <p className="text-[13px] leading-relaxed text-secondary-text">
+                  Vous quittez votre logement avant la fin du bail ? Présenter un <strong className="font-semibold text-foreground">locataire de remplacement</strong> solvable
                   vous libère (art. 264 CO). Publiez-le ici, partagez le lien, et offrez une prime à qui vous trouve ce remplaçant.
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -449,7 +453,8 @@ export function PublishForm({
               <div className="flex flex-wrap gap-2">
                 {TYPES.map((t) => (
                   <button key={t.v} type="button" aria-pressed={d.type === t.v} onClick={() => set("type", t.v)}
-                    className={cn("h-9 rounded-full border px-3.5 text-[13px]", d.type === t.v ? "border-leman bg-leman-soft font-medium text-leman" : "bg-card hover:border-foreground/25")}>
+                    className={cn("h-11 rounded-lg border px-3.5 text-[13px] transition-colors duration-150 md:h-9",
+                      d.type === t.v ? "border-leman-border bg-leman-soft font-medium text-leman-text" : "bg-card text-foreground hover:border-border-strong")}>
                     {t.label}
                   </button>
                 ))}
@@ -458,7 +463,7 @@ export function PublishForm({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Localité" error={shown.city}>
-                <Input value={d.city} onChange={(e) => set("city", e.target.value)} placeholder="Ex. Lausanne" autoComplete="address-level2" />
+                <Input value={d.city} onChange={(e) => set("city", e.target.value)} placeholder="Ex. Lausanne" autoComplete="address-level2" aria-invalid={!!shown.city || undefined} />
               </Field>
               <Field label="Rue" hint="Facultatif — vous pouvez rester vague (« quartier de la gare »).">
                 <Input value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Ex. Avenue de Rumine" />
@@ -468,11 +473,12 @@ export function PublishForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={d.tx === "vente" ? "Prix de vente" : "Loyer mensuel (charges comprises)"} error={shown.price}>
                 <Input value={d.price ? formatNumber(digits(d.price)) : ""} onChange={(e) => set("price", e.target.value)} inputMode="numeric" placeholder="0"
-                  trailing={<span className="pr-2 text-[12.5px] text-muted-foreground">CHF</span>} />
+                  aria-invalid={!!shown.price || undefined} className="tabular-nums"
+                  trailing={<span className="pr-2 text-[13px] text-muted-foreground">CHF</span>} />
               </Field>
               <Field label="Surface habitable">
-                <Input value={d.area} onChange={(e) => set("area", e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="0"
-                  trailing={<span className="pr-2 text-[12.5px] text-muted-foreground">m²</span>} />
+                <Input value={d.area} onChange={(e) => set("area", e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="0" className="tabular-nums"
+                  trailing={<span className="pr-2 text-[13px] text-muted-foreground">m²</span>} />
               </Field>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -492,53 +498,53 @@ export function PublishForm({
               onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
               onDrop={(e) => { e.preventDefault(); setDragging(false); void addFiles(e.dataTransfer.files); }}
-              className={cn("grid grid-cols-2 gap-3 rounded-xl transition-shadow sm:grid-cols-3", dragging && "ring-2 ring-leman ring-offset-4 ring-offset-card")}>
+              className={cn("grid grid-cols-2 gap-3 rounded-lg sm:grid-cols-3", dragging && "outline-2 outline-offset-4 outline-leman")}>
               {photos.map((ph, i) => (
-                <div key={ph.key} className="group relative aspect-[4/3] overflow-hidden rounded-xl border bg-subtle">
+                <div key={ph.key} className="group relative aspect-[4/3] overflow-hidden rounded-lg border bg-subtle">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={ph.url ?? ph.preview} alt="" className={cn("h-full w-full object-cover", ph.status === "uploading" && "opacity-50")} />
                   {ph.status === "uploading" && (
                     <span className="absolute inset-0 flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-foreground" aria-label="Envoi en cours" /></span>
                   )}
                   {ph.status === "error" && (
-                    <span className="absolute inset-x-2 bottom-2 rounded-md bg-danger-soft px-2 py-1 text-[11px] text-[var(--danger-text)]">{ph.error}</span>
+                    <span className="absolute inset-x-2 bottom-2 rounded-md bg-danger-soft px-2 py-1 text-[12px] text-[var(--danger-text)]">{ph.error}</span>
                   )}
                   {i === 0 && ph.status === "done" && (
-                    <span className="absolute left-2 top-2 rounded-md bg-white/92 px-1.5 py-0.5 text-[11px] font-medium text-[#15130f]">Couverture</span>
+                    <span className="absolute left-2 top-2 rounded-md border bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground">Couverture</span>
                   )}
-                  <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100">
+                  <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                     {i > 0 && ph.status === "done" && (
                       <button type="button" onClick={() => makeCover(ph.key)} aria-label="Utiliser comme couverture"
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-white/92 text-[#15130f] shadow-sm"><Star className="h-3.5 w-3.5" /></button>
+                        className="flex h-9 w-9 items-center justify-center rounded-md border bg-card text-foreground hover:bg-subtle sm:h-7 sm:w-7"><Star className="h-3.5 w-3.5" aria-hidden /></button>
                     )}
                     <button type="button" onClick={() => removePhoto(ph.key)} aria-label="Retirer la photo"
-                      className="flex h-7 w-7 items-center justify-center rounded-full bg-white/92 text-[#15130f] shadow-sm"><X className="h-3.5 w-3.5" /></button>
+                      className="flex h-9 w-9 items-center justify-center rounded-md border bg-card text-foreground hover:bg-subtle sm:h-7 sm:w-7"><X className="h-3.5 w-3.5" aria-hidden /></button>
                   </div>
                 </div>
               ))}
               {photos.length < MAX_PHOTOS && (
                 <button type="button" onClick={() => fileRef.current?.click()}
-                  className="flex aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-card text-[13px] text-muted-foreground hover:border-foreground/30 hover:text-foreground">
-                  <ImagePlus className="h-6 w-6" aria-hidden />
-                  {dragging ? "Déposez ici" : "Ajouter des photos"}
-                  <span className="hidden text-[11.5px] sm:block">ou glissez-les ici</span>
+                  className="flex aspect-[4/3] flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-border-strong bg-card text-[13px] text-muted-foreground transition-colors hover:bg-subtle/50 hover:text-foreground">
+                  <ImagePlus className="h-5 w-5" aria-hidden />
+                  <span className="font-medium">{dragging ? "Déposez ici" : "Ajouter des photos"}</span>
+                  <span className="hidden text-[12px] sm:block">ou glissez-les ici</span>
                 </button>
               )}
             </div>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden"
               onChange={(e) => { void addFiles(e.target.files); e.target.value = ""; }} />
 
-            <div className="rounded-xl border border-dashed p-4">
+            <div className="rounded-lg border p-4">
               <div className="flex flex-wrap items-center gap-3">
-                <Clapperboard className="h-5 w-5 text-leman" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-medium">Vidéo de visite <span className="font-normal text-muted-foreground">(recommandé)</span></p>
-                  <p className="text-[12.5px] text-muted-foreground">30 à 60 secondes filmées au téléphone, à l&apos;horizontale. Elle passe en grand en haut de l&apos;annonce. MP4 ou MOV, 50 Mo max.</p>
+                <Clapperboard className="h-4 w-4 text-muted-foreground" aria-hidden />
+                <div className="min-w-[220px] flex-1">
+                  <p className="text-sm font-medium">Vidéo de visite <span className="font-normal text-muted-foreground">(recommandé)</span></p>
+                  <p className="mt-0.5 text-[13px] text-muted-foreground">30 à 60 secondes filmées au téléphone, à l&apos;horizontale. Elle passe en grand en haut de l&apos;annonce. MP4 ou MOV, 50 Mo max.</p>
                 </div>
                 {video.status === "done" ? (
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setVideo({ status: "idle" })}><X className="h-4 w-4" aria-hidden /> Retirer</Button>
+                  <Button type="button" size="sm" variant="ghost" className="max-md:h-11" onClick={() => setVideo({ status: "idle" })}><X className="h-4 w-4" aria-hidden /> Retirer</Button>
                 ) : (
-                  <Button type="button" size="sm" variant="outline" disabled={video.status === "uploading"} onClick={() => videoRef.current?.click()}>
+                  <Button type="button" size="sm" variant="outline" className="max-md:h-11" disabled={video.status === "uploading"} onClick={() => videoRef.current?.click()}>
                     {video.status === "uploading" ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Envoi…</> : "Ajouter une vidéo"}
                   </Button>
                 )}
@@ -546,7 +552,7 @@ export function PublishForm({
               {video.status === "done" && video.url && (
                 <video src={video.url} controls muted playsInline preload="metadata" className="mt-3 aspect-video w-full rounded-lg bg-black object-contain" />
               )}
-              {video.status === "error" && <p className="mt-2 text-[12.5px] text-[var(--danger-text)]">{video.error}</p>}
+              {video.status === "error" && <p className="mt-2 text-[12px] text-danger">{video.error}</p>}
               <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
                 onChange={(e) => { void addVideo(e.target.files); e.target.value = ""; }} />
             </div>
@@ -555,16 +561,16 @@ export function PublishForm({
           {/* 3 · L'annonce ──────────────────────────────────────────────── */}
           <Section n={3} title="L'annonce" done={sectionsDone[2]}>
             <Field label="Titre" error={shown.title} hint={`${d.title.length}/90 — ce que l'on lit en premier.`}>
-              <Input value={d.title} maxLength={90} onChange={(e) => set("title", e.target.value)} placeholder="Ex. 4,5 pièces lumineux avec balcon, à 5 min de la gare" />
+              <Input value={d.title} maxLength={90} onChange={(e) => set("title", e.target.value)} aria-invalid={!!shown.title || undefined}
+                placeholder="Ex. 4,5 pièces lumineux avec balcon, à 5 min de la gare" />
             </Field>
             <Field label="Description" hint={`${d.description.trim().length} caractères${d.description.trim().length < 250 ? " — visez 250 au moins" : ""}`}>
-              <textarea value={d.description} onChange={(e) => set("description", e.target.value)} rows={7} maxLength={5000}
-                placeholder="L'agencement, la luminosité, l'état, le quartier, les transports, les charges…"
-                className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-[14px] leading-relaxed shadow-xs outline-none placeholder:text-muted-foreground hover:border-foreground/25 focus:border-leman" />
+              <Textarea value={d.description} onChange={(e) => set("description", e.target.value)} rows={7} maxLength={5000}
+                placeholder="L'agencement, la luminosité, l'état, le quartier, les transports, les charges…" />
             </Field>
-            <button type="button" onClick={askCopilot} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-leman hover:underline">
-              <Sparkles className="h-4 w-4" aria-hidden /> Rédiger avec le copilote
-            </button>
+            <Button type="button" variant="outline" size="sm" onClick={askCopilot} className="max-md:h-11">
+              <Sparkles className="h-4 w-4 text-muted-foreground" aria-hidden /> Rédiger avec le copilote
+            </Button>
             <Field label="Équipements" group>
               <div className="flex flex-wrap gap-2">
                 {AMENITIES.map((a) => {
@@ -572,7 +578,8 @@ export function PublishForm({
                   return (
                     <button key={a} type="button" aria-pressed={on}
                       onClick={() => set("amenities", on ? d.amenities.filter((x) => x !== a) : [...d.amenities, a])}
-                      className={cn("h-8 rounded-full border px-3 text-[12.5px]", on ? "border-leman bg-leman-soft font-medium text-leman" : "bg-card hover:border-foreground/25")}>
+                      className={cn("h-11 rounded-md border px-3 text-[13px] transition-colors duration-150 md:h-8",
+                        on ? "border-leman-border bg-leman-soft font-medium text-leman-text" : "bg-card text-secondary-text hover:border-border-strong")}>
                       {a}
                     </button>
                   );
@@ -581,66 +588,62 @@ export function PublishForm({
             </Field>
             {d.tx === "vente" && (
               <Field label="Charges annuelles (PPE)" hint="Facultatif. Une information que les acheteurs demandent toujours.">
-                <Input value={d.charges ? formatNumber(digits(d.charges)) : ""} onChange={(e) => set("charges", e.target.value)} inputMode="numeric" placeholder="0"
-                  trailing={<span className="pr-2 text-[12.5px] text-muted-foreground">CHF / an</span>} containerClassName="sm:max-w-xs" />
+                <Input value={d.charges ? formatNumber(digits(d.charges)) : ""} onChange={(e) => set("charges", e.target.value)} inputMode="numeric" placeholder="0" className="tabular-nums"
+                  trailing={<span className="pr-2 text-[13px] text-muted-foreground">CHF / an</span>} containerClassName="sm:max-w-xs" />
               </Field>
             )}
           </Section>
 
           {/* 4 · Commission d'apport ────────────────────────────────────── */}
-          <Section n={4} title="Commission pour les apporteurs" aside="Recommandé" prime>
-            <p className="-mt-1 text-[13.5px] leading-relaxed text-muted-foreground">
+          <Section n={4} title="Commission pour les apporteurs" aside="Recommandé" done={sectionsDone[3] && d.primeOn}>
+            <p className="-mt-1 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
               Chaque apporteur reçoit un lien personnel tracé vers votre annonce. S&apos;il vous amène l&apos;{d.reprise ? "repreneur" : d.tx === "vente" ? "acheteur" : "locataire"},
-              la commission est calculée et suivie automatiquement. <strong className="text-foreground">Sans vente, rien n&apos;est dû.</strong>
+              la commission est calculée et suivie automatiquement. <strong className="font-semibold text-foreground">Sans vente, rien n&apos;est dû.</strong>
             </p>
-            <label className="flex items-center gap-3">
-              <input type="checkbox" checked={d.primeOn} onChange={(e) => set("primeOn", e.target.checked)} className="h-4.5 w-4.5 accent-[var(--laiton)]" />
-              <span className="text-[14px] font-medium">Proposer une commission sur ce bien</span>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 md:min-h-0">
+              <input type="checkbox" checked={d.primeOn} onChange={(e) => set("primeOn", e.target.checked)} className="h-4.5 w-4.5 accent-[var(--leman)]" />
+              <span className="text-sm font-medium">Proposer une commission sur ce bien</span>
             </label>
             {d.primeOn && (
-              <div className="rounded-xl border border-laiton-border bg-laiton-soft/50 p-4">
+              <div className="rounded-lg border bg-subtle/40 p-4">
                 <CommissionEditor tx={d.tx} price={price} value={terms} onChange={(t) => set("commission", t)} accepted={termsOk} onAccept={setTermsOk} />
-                {shown.prime && <span data-field-error className="mt-2 block text-[12px] font-medium text-[var(--danger-text)]">{shown.prime}</span>}
+                {shown.prime && <span data-field-error className="mt-2 block text-[12px] font-medium text-danger">{shown.prime}</span>}
               </div>
             )}
           </Section>
 
           {/* 5 · Publication ────────────────────────────────────────────── */}
           <Section n={5} title={obligations.title} done={sectionsDone[4]}>
-            <ul className="space-y-2.5">
+            <ul className="divide-y rounded-lg border">
               {obligations.obligations.map((o) => (
-                <li key={o.label} className="rounded-xl border bg-card p-3.5">
-                  <p className="text-[13.5px] font-semibold">{o.label}</p>
-                  <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{o.body}</p>
+                <li key={o.label} className="px-4 py-3">
+                  <p className="text-sm font-medium">{o.label}</p>
+                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{o.body}</p>
                 </li>
               ))}
             </ul>
-            <label className="flex items-start gap-3">
-              <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} className="mt-0.5 h-4.5 w-4.5 accent-[var(--leman)]" />
-              <span className="text-[13.5px] leading-snug">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-[var(--leman)]" />
+              <span className="text-[13px] leading-relaxed">
                 J&apos;atteste {d.reprise ? "être le locataire actuel de ce logement" : `être en droit de ${d.tx === "vente" ? "vendre" : "louer"} ce bien`}, que les informations sont exactes, et
                 j&apos;accepte les <a href="/conditions" className="text-leman underline underline-offset-2">conditions d&apos;utilisation</a>.
               </span>
             </label>
             {tried && !attest && (
-              <span data-field-error className="block text-[12px] font-medium text-[var(--danger-text)]">
+              <span data-field-error className="block text-[12px] font-medium text-danger">
                 Cette attestation est nécessaire pour publier.
               </span>
             )}
           </Section>
 
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-[13.5px] text-[var(--danger-text)]">
+            <p role="alert" className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-[13px] text-[var(--danger-text)]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {error}
             </p>
           )}
 
-          <div className="flex flex-col gap-3 rounded-3xl border bg-card p-4 shadow-xs sm:flex-row sm:items-center sm:p-5">
-            <Button size="lg" onClick={submit} disabled={uploading || isPending} className="h-12 rounded-xl text-[15px] font-semibold sm:min-w-[240px]">
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-              {editing ? "Enregistrer les modifications" : "Publier le bien"}
-            </Button>
-            <p className="text-[12.5px] text-muted-foreground">
+          <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <p className={cn("text-[13px]", !valid && tried ? "text-[var(--danger-text)]" : "text-muted-foreground")}>
               {uploading
                 ? "Envoi des photos en cours…"
                 : !valid
@@ -649,61 +652,61 @@ export function PublishForm({
                     ? "Cochez l'attestation pour publier."
                     : editing ? "Prêt à enregistrer." : "Prêt : votre annonce sera en ligne immédiatement."}
             </p>
-          </div>
+            <Button size="lg" onClick={submit} disabled={uploading || isPending} className="shrink-0 sm:min-w-[220px]">
+              {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {editing ? "Enregistrer les modifications" : "Publier le bien"}
+            </Button>
+          </Card>
         </div>
 
         {/* ── Aperçu en direct + qualité ─────────────────────────────────── */}
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <div className="relative overflow-hidden rounded-3xl border bg-card p-4 shadow-xs">
-            <div aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-leman/50 to-transparent" />
-            <p className="eyebrow mb-3 flex items-center gap-2"><span className="live-dot h-1.5 w-1.5 rounded-full bg-leman" aria-hidden />Aperçu dans l&apos;Explorer</p>
+        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start" aria-label="Aperçu et qualité">
+          <Card className="p-4">
+            <p className="mb-3 text-[13px] font-medium text-muted-foreground">Aperçu dans l&apos;Explorer</p>
             <div className="pointer-events-none">
               <ListingCard p={preview} />
             </div>
-          </div>
-          <div className="rounded-3xl border bg-card p-4 shadow-xs sm:p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-[14px] font-semibold">Qualité de l&apos;annonce</p>
-              <span className="text-[12.5px] tabular-nums text-muted-foreground">{qualityScore}/{quality.length}</span>
+          </Card>
+          <Card className="p-4 sm:p-5">
+            <div className="flex items-baseline justify-between">
+              <p className="text-[15px] font-semibold tracking-[-0.01em]">Qualité de l&apos;annonce</p>
+              <span className="text-[13px] font-medium tabular-nums text-muted-foreground">{qualityScore}/{quality.length}</span>
             </div>
             <div className="mt-3 flex gap-1" aria-hidden>
               {quality.map((q) => (
-                <span key={q.label} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-300", q.ok ? "bg-leman" : "bg-subtle")} />
+                <span key={q.label} className={cn("h-1.5 flex-1 rounded-full transition-colors duration-150", q.ok ? "bg-leman" : "bg-subtle")} />
               ))}
             </div>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-4 space-y-2">
               {quality.map((q) => (
-                <li key={q.label} className={cn("flex items-center gap-2 text-[13px]", q.ok && "text-muted-foreground")}>
+                <li key={q.label} className={cn("flex items-center gap-2.5 text-[13px]", q.ok ? "text-muted-foreground" : "text-foreground")}>
                   {q.ok
-                    ? <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-leman text-white dark:text-[#0d1513]"><Check className="h-3 w-3" aria-hidden /></span>
-                    : <Circle className="h-4.5 w-4.5 text-muted-foreground/60" aria-hidden />}
+                    ? <Check className="h-4 w-4 shrink-0 text-leman" aria-label="Fait" />
+                    : <Circle className="h-4 w-4 shrink-0 text-border-strong" aria-hidden />}
                   {q.label}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-[12px] text-muted-foreground">Une annonce complète reçoit plus de demandes.</p>
-          </div>
+            <p className="mt-4 border-t pt-3 text-[12px] text-muted-foreground">Une annonce complète reçoit plus de demandes.</p>
+          </Card>
         </aside>
       </div>
     </div>
   );
 }
 
-function Section({ n, title, aside, prime = false, done = false, children }: { n: number; title: string; aside?: string; prime?: boolean; done?: boolean; children: React.ReactNode }) {
+function Section({ n, title, aside, done = false, children }: { n: number; title: string; aside?: string; done?: boolean; children: React.ReactNode }) {
   return (
-    <section id={`sec-${n}`} className={cn("relative scroll-mt-24 overflow-hidden rounded-3xl border bg-card p-5 shadow-xs sm:p-7", prime && "border-laiton-border")} aria-labelledby={`sec-${n}-t`}>
-      {(prime || done) && (
-        <div aria-hidden className={cn("pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent to-transparent", prime ? "via-laiton/70" : "via-leman/50")} />
-      )}
-      <div className="mb-5 flex items-center gap-3">
-        <span className={cn("flex h-8 w-8 items-center justify-center rounded-xl text-[12.5px] font-semibold transition-colors",
-          prime ? "border border-laiton-border bg-laiton-soft text-laiton" : done ? "bg-leman text-white dark:text-[#0d1513]" : "border bg-subtle")}>
-          {prime ? <Coins className="h-3.5 w-3.5" aria-hidden /> : done ? <Check className="h-3.5 w-3.5" aria-label="Complété" /> : n}
+    <section id={`sec-${n}`} className="scroll-mt-24 rounded-xl border bg-card" aria-labelledby={`sec-${n}-t`}>
+      <div className="flex items-center gap-3 border-b px-5 py-4 sm:px-6">
+        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-medium tabular-nums",
+          done ? "bg-leman text-primary-foreground" : "border text-muted-foreground")}>
+          {done ? <Check className="h-3.5 w-3.5" aria-label="Complété" /> : n}
         </span>
-        <h2 id={`sec-${n}-t`} className="flex-1 text-[17px] font-semibold tracking-[-0.015em]">{title}</h2>
-        {aside && <span className="text-[12.5px] text-muted-foreground">{aside}</span>}
+        <h2 id={`sec-${n}-t`} className="flex-1 text-[15px] font-semibold leading-snug tracking-[-0.01em]">{title}</h2>
+        {aside && <span className="text-[13px] tabular-nums text-muted-foreground">{aside}</span>}
       </div>
-      <div className="space-y-5">{children}</div>
+      <div className="space-y-5 p-5 sm:p-6">{children}</div>
     </section>
   );
 }
@@ -714,9 +717,9 @@ function Field({
   label, hint, error, group = false, children,
 }: { label: string; hint?: string; error?: string; group?: boolean; children: React.ReactNode }) {
   const note = error ? (
-    <span data-field-error className="mt-1 block text-[12px] font-medium text-[var(--danger-text)]">{error}</span>
+    <span data-field-error className="mt-1.5 block text-[12px] font-medium text-danger">{error}</span>
   ) : hint ? (
-    <span className="mt-1 block text-[12px] text-muted-foreground">{hint}</span>
+    <span className="mt-1.5 block text-[12px] text-muted-foreground">{hint}</span>
   ) : null;
   if (group) {
     return (

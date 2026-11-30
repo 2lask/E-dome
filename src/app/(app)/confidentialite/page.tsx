@@ -133,7 +133,7 @@ Vos droits : vous pouvez demander à consulter, corriger, exporter ou supprimer 
 export default function ConfidentialitePage() {
   return (
     <LegalDocument
-      title="Politique de Confidentialite"
+      title="Politique de confidentialité"
       updated="Dernière mise à jour : 1er janvier 2026"
       disclaimer="Ce document est fourni à titre indicatif dans le cadre de la maquette de démonstration E-Dome. Il ne constitue pas un document légal contraignant."
       tocTitle="Table des matières"

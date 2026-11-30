@@ -49,7 +49,7 @@ export function CommissionEditor({
               onClick={() => set(k === "fixe"
                 ? { kind: "fixe", amountChf: value.amountChf ?? 2500, ratePct: null }
                 : { kind: "pourcentage", ratePct: value.ratePct ?? 1, amountChf: null, dueOn: "conclusion" })}
-              className={cn("h-10 rounded-lg text-[13.5px]", value.kind === k ? "bg-laiton-soft font-semibold text-laiton" : "text-muted-foreground hover:text-foreground")}>
+              className={cn("h-10 rounded-lg text-[13.5px]", value.kind === k ? "bg-card font-semibold text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
               {label}
             </button>
           ))}
@@ -61,7 +61,7 @@ export function CommissionEditor({
           <div className="flex flex-wrap gap-2">
             {RATE_PRESETS.map((r) => (
               <button key={r} type="button" aria-pressed={value.ratePct === r} onClick={() => set({ ratePct: r })}
-                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.ratePct === r ? "border-laiton bg-card font-semibold text-laiton" : "border-laiton-border bg-card/60 hover:bg-card")}>
+                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.ratePct === r ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
                 {String(r).replace(".", ",")} %
               </button>
             ))}
@@ -78,7 +78,7 @@ export function CommissionEditor({
           <div className="flex flex-wrap gap-2">
             {(sale ? FIXE_PRESETS : [200, 300, 500, 800]).map((v) => (
               <button key={v} type="button" aria-pressed={value.amountChf === v} onClick={() => set({ amountChf: v })}
-                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.amountChf === v ? "border-laiton bg-card font-semibold text-laiton" : "border-laiton-border bg-card/60 hover:bg-card")}>
+                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.amountChf === v ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
                 {formatNumber(v)} CHF
               </button>
             ))}
@@ -115,7 +115,7 @@ export function CommissionEditor({
       ) : null}
 
       <label className="flex items-start gap-2.5 text-[12.5px] leading-relaxed">
-        <input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--laiton)]" />
+        <input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--leman)]" />
         <span>
           Je promets cette commission à la personne qui m&apos;amène l&apos;{sale ? "acheteur" : "locataire"} par E-Dome (courtage d&apos;indication, art. 412 ss CO),
           {value.kind === "pourcentage" || value.dueOn === "conclusion" ? " due à la signature" : " due dès que j'accepte le contact"}.

@@ -35,7 +35,7 @@ export function TocNav({
 
   return (
     <nav aria-label={label}>
-      {title && <p className="mb-3 px-3 text-[11.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</p>}
+      {title && <p className="eyebrow mb-3 pl-4">{title}</p>}
       <ul className="relative space-y-0.5 border-l border-border">
         {items.map((it, i) => {
           const on = it.id === active;
@@ -44,11 +44,11 @@ export function TocNav({
               <a
                 href={`#${it.id}`}
                 aria-current={on ? "location" : undefined}
-                className={`relative -ml-px flex min-h-[44px] items-center gap-2.5 border-l-2 py-2 pl-4 pr-3 text-[13.5px] leading-snug transition-colors ${
-                  on ? "border-laiton font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                className={`relative -ml-px flex min-h-[40px] items-center gap-2.5 border-l-2 py-2 pl-4 pr-3 text-[13px] leading-snug transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-h-11 ${
+                  on ? "border-leman font-medium text-foreground" : "border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground"
                 }`}
               >
-                {numbered && <span className={`font-mono text-[11px] tabular-nums ${on ? "text-laiton" : "text-muted-foreground/70"}`}>{String(i + 1).padStart(2, "0")}</span>}
+                {numbered && <span className={`font-mono text-[11px] tabular-nums ${on ? "text-leman" : "text-muted-foreground"}`}>{String(i + 1).padStart(2, "0")}</span>}
                 <span>{it.label}</span>
               </a>
             </li>

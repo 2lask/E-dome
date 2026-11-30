@@ -1,14 +1,14 @@
-/* ── Mouvements des pages publiques : NEUTRALISÉS (DESIGN.md §6) ────────────
-   Le système interdit les animations décoratives en boucle (particules,
-   halos qui respirent, ondes, rotations, lévitation, bordures tournantes).
-   Les noms de classes restent exportés pour ne rien casser : ils ne
-   produisent plus aucun effet. Ne pas en ajouter de nouveaux. */
+/* ── Mouvements des pages publiques : SUPPRIMÉS (DESIGN.md §6) ──────────────
+   Plus aucun composant n'importe ce module. Les noms restent exportés, sans
+   effet, au cas où un fichier hors périmètre y ferait encore référence. Ne
+   pas en ajouter. */
 
 .beamX,
 .beamY,
 .beamXTeal,
 .beamYTeal,
-.glowRing {
+.glowRing,
+.ping {
   display: none;
 }
 
@@ -16,8 +16,4 @@
 .spin,
 .float {
   animation: none;
-}
-
-.ping {
-  display: none;
 }

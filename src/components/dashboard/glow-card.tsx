@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/format";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 /* ── Ex-carte lumineuse : NEUTRALISÉE (DESIGN.md §8) ─────────────────────────
    Plus de halo qui suit le pointeur, plus de liseré lumineux : une carte
@@ -59,12 +60,12 @@ export function AnimatedNumber({ value, format = (n) => formatNumber(Math.round(
   return <span className="tabular-nums">{format(value)}</span>;
 }
 
+/* Statut de connexion au temps réel (DESIGN.md §8 : LiveBadge → StatusBadge).
+   Point plein et statique, sans pulsation. */
 export function LiveBadge({ on }: { on: boolean }) {
   return (
-    <span className={cn("inline-flex min-h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[12px] font-medium",
-      on ? "bg-leman-soft text-leman-text" : "bg-subtle text-muted-foreground")}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", on ? "bg-leman" : "bg-muted-foreground")} aria-hidden />
+    <StatusBadge tone={on ? "success" : "neutral"} dot className="shrink-0">
       {on ? "En direct" : "Hors ligne"}
-    </span>
+    </StatusBadge>
   );
 }

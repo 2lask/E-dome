@@ -92,6 +92,7 @@ try {
   const kitQr = await ap.locator('svg[aria-label="QR code de votre lien"] path').first().getAttribute("d", { timeout: 10000 }).catch(() => null);
   const kitMsg = await ap.locator("textarea").first().inputValue().catch(() => "");
   check("kit de partage : QR code et message avec le lien", !!kitQr && kitQr.length > 500 && kitMsg.includes(`ref=${code}`));
+  await ap.waitForTimeout(400);
   await ap.screenshot({ path: `${out}/real-kit-partage.png` });
   await ap.keyboard.press("Escape");
 

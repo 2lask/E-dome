@@ -26,8 +26,8 @@ export function PlatformRules({
     return (
       <ul className={`space-y-1 ${className}`}>
         {PLATFORM_RULES.map((rule) => (
-          <li key={rule.id} className="flex gap-2 text-[12.5px] leading-snug text-[var(--text-muted)]">
-            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[var(--primary)]" aria-hidden />
+          <li key={rule.id} className="flex gap-2 text-[12.5px] leading-snug text-muted-foreground">
+            <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground" aria-hidden />
             <span>{rule.short}</span>
           </li>
         ))}
@@ -36,28 +36,18 @@ export function PlatformRules({
   }
 
   return (
-    <div className={`grid gap-4 sm:grid-cols-2 ${className}`}>
+    <ol className={`grid gap-3 sm:grid-cols-2 sm:gap-4 ${className}`}>
       {PLATFORM_RULES.map((rule, i) => (
-        <div
-          key={rule.id}
-          className="group relative flex flex-col overflow-hidden rounded-3xl border bg-card p-5 transition-colors hover:border-laiton-border sm:p-6"
-        >
-          <span
-            aria-hidden
-            className="pointer-events-none absolute -right-2 -top-6 select-none font-mono text-[96px] font-semibold leading-none tracking-[-0.06em] text-foreground/[0.05] transition-colors group-hover:text-laiton/15"
-          >
+        <li key={rule.id} className="flex flex-col rounded-xl border bg-card p-5 sm:p-6">
+          <span className="text-[13px] font-semibold tabular-nums text-leman">
+            <span className="sr-only">Règle </span>
             {String(i + 1).padStart(2, "0")}
           </span>
-          <div className="relative flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-laiton-border bg-laiton-soft font-mono text-[12px] font-semibold text-laiton">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <h3 className="text-[15.5px] font-semibold leading-snug tracking-[-0.01em] text-foreground">{rule.short}</h3>
-          </div>
-          <p className="relative mt-3 flex-1 text-[14px] leading-relaxed text-muted-foreground">{rule.full}</p>
-          <p className="relative mt-4 border-t pt-3 text-[12px] italic leading-snug text-muted-foreground">{rule.basis}</p>
-        </div>
+          <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground">{rule.short}</h3>
+          <p className="mt-2 flex-1 text-[15px] leading-relaxed text-secondary-text md:text-sm">{rule.full}</p>
+          <p className="mt-4 border-t pt-3 text-[12px] leading-snug text-muted-foreground">{rule.basis}</p>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

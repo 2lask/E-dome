@@ -13,7 +13,7 @@ export function TrackedVideo({ src, propertyId, poster }: { src: string; propert
       controls
       playsInline
       preload="metadata"
-      className="aspect-video w-full rounded-2xl bg-black object-contain"
+      className="aspect-video w-full bg-ink object-contain"
       onPlay={() => { if (!counted.current) { counted.current = true; track(propertyId, "video"); } }}
     />
   );

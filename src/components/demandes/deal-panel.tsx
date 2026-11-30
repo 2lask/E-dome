@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { Check, Circle, FileSignature, Gavel, Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { useToast } from "@/components/ui/toast";
 import { addOffer, getDeal, setDealStep, setOfferStatus } from "@/lib/supabase/deal-actions";
 import {
@@ -62,7 +64,7 @@ export function DealPanel({
   if (!deal) return null;
   if (!deal.ready) {
     return (
-      <p className="rounded-2xl border bg-subtle/70 px-4 py-3 text-[12.5px] text-muted-foreground">
+      <p className="rounded-lg border bg-subtle/50 px-4 py-3 text-[13px] text-muted-foreground">
         Offres et étapes jusqu&apos;à l&apos;acte : disponibles après la mise à jour de la base (migration 010).
       </p>
     );
@@ -82,50 +84,49 @@ export function DealPanel({
     }, "Offre enregistrée.");
 
   return (
-    <section aria-label="Offres et étapes jusqu'à l'acte" className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
+    <section aria-label="Offres et étapes jusqu'à l'acte" className="divide-y rounded-lg border bg-card">
       {/* ── Offres ── */}
-      <div>
+      <div className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-[14px] font-semibold"><Gavel className="h-4 w-4 text-leman" aria-hidden /> Offres</p>
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]"><Gavel className="h-4 w-4 text-muted-foreground" aria-hidden /> Offres</h3>
           {!closed && !adding && (
-            <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Noter une offre</Button>
+            <Button size="sm" variant="outline" className="max-md:h-11" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden /> Noter une offre</Button>
           )}
         </div>
 
         {adding && (
-          <div className="mt-3 space-y-3 rounded-xl border bg-background p-3.5">
+          <div className="mt-3 space-y-4 rounded-lg bg-subtle/50 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
-                <span className="mb-1 block text-[12.5px] font-medium">Montant proposé</span>
+                <span className="mb-1.5 block text-[13px] font-medium">Montant proposé</span>
                 <Input value={form.amount ? formatNumber(amountNum) : ""} onChange={(e) => setForm({ ...form, amount: e.target.value })} inputMode="numeric" placeholder="0"
                   trailing={<span className="pr-2 text-[12.5px] text-muted-foreground">CHF</span>} />
                 {amountNum > 0 && askingPrice > 0 && (
-                  <span className="mt-1 block text-[11.5px] text-muted-foreground">{gapLabel(amountNum, askingPrice)}</span>
+                  <span className="mt-1.5 block text-[12px] text-muted-foreground">{gapLabel(amountNum, askingPrice)}</span>
                 )}
               </label>
               <label className="block">
-                <span className="mb-1 block text-[12.5px] font-medium">Valable jusqu&apos;au (facultatif)</span>
+                <span className="mb-1.5 block text-[13px] font-medium">Valable jusqu&apos;au (facultatif)</span>
                 <Input type="date" value={form.validUntil} min={today()} onChange={(e) => setForm({ ...form, validUntil: e.target.value })} />
               </label>
             </div>
             <div>
-              <span className="mb-1 block text-[12.5px] font-medium">Financement</span>
+              <span className="mb-1.5 block text-[13px] font-medium">Financement</span>
               <div className="flex flex-wrap gap-1.5">
                 {(Object.keys(FINANCING_LABEL) as Financing[]).map((f) => (
                   <button key={f} type="button" onClick={() => setForm({ ...form, financing: f })}
-                    className={cn("h-8 rounded-full border px-3 text-[12px]", form.financing === f ? "border-leman bg-leman-soft font-medium text-leman" : "bg-card text-muted-foreground hover:text-foreground")}>
+                    className={cn("h-11 rounded-md border px-3 text-[13px] transition-colors duration-150 md:h-8", form.financing === f ? "border-leman-border bg-leman-soft font-medium text-leman-text" : "bg-card text-secondary-text hover:border-border-strong")}>
                     {FINANCING_LABEL[f]}
                   </button>
                 ))}
               </div>
             </div>
             <label className="block">
-              <span className="mb-1 block text-[12.5px] font-medium">Conditions (facultatif)</span>
-              <textarea value={form.conditions} onChange={(e) => setForm({ ...form, conditions: e.target.value.slice(0, 1000) })} rows={2}
-                placeholder="Sous réserve du financement, entrée en jouissance au 1er avril…"
-                className="w-full rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3 py-2 text-[13px] outline-none focus:border-[var(--leman)]" />
+              <span className="mb-1.5 block text-[13px] font-medium">Conditions (facultatif)</span>
+              <Textarea value={form.conditions} onChange={(e) => setForm({ ...form, conditions: e.target.value.slice(0, 1000) })} rows={2}
+                placeholder="Sous réserve du financement, entrée en jouissance au 1er avril…" className="min-h-[72px]" />
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 max-md:[&_button]:h-11">
               <Button size="sm" disabled={isPending || amountNum < 1000} onClick={submitOffer}>Enregistrer l&apos;offre</Button>
               <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setForm(EMPTY); }}>Annuler</Button>
             </div>
@@ -133,7 +134,7 @@ export function DealPanel({
         )}
 
         {deal.offers.length === 0 && !adding ? (
-          <p className="mt-2 text-[12.5px] text-muted-foreground">Une offre reçue par écrit, au téléphone ou par e-mail ? Notez-la : vous gardez la trace, et l&apos;offre acceptée pré-remplit le prix final.</p>
+          <p className="mt-2 max-w-2xl text-[13px] text-muted-foreground">Une offre reçue par écrit, au téléphone ou par e-mail ? Notez-la : vous gardez la trace, et l&apos;offre acceptée pré-remplit le prix final.</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {deal.offers.map((o) => (
@@ -153,19 +154,19 @@ export function DealPanel({
         {!closed && openOffers.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <CopilotButton label={openOffers.length > 1 ? "Comparer les offres avec le copilote" : "Analyser l'offre avec le copilote"} prompt={offersAnalysisPrompt(title, askingPrice, deal.offers)} />
-            <span className="text-[11.5px] text-muted-foreground">Analyse neutre ; le nom de l&apos;acheteur n&apos;est pas transmis.</span>
+            <span className="text-[12px] text-muted-foreground">Analyse neutre ; le nom de l&apos;acheteur n&apos;est pas transmis.</span>
           </div>
         )}
       </div>
 
       {/* ── Étapes jusqu'à l'acte ── */}
-      <div className="border-t pt-4">
+      <div className="p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="flex items-center gap-2 text-[14px] font-semibold"><FileSignature className="h-4 w-4 text-leman" aria-hidden /> Jusqu&apos;à l&apos;acte</p>
-          <span className="text-[12px] tabular-nums text-muted-foreground">{done}/{DEAL_STEPS.length}</span>
+          <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]"><FileSignature className="h-4 w-4 text-muted-foreground" aria-hidden /> Jusqu&apos;à l&apos;acte</h3>
+          <span className="text-[13px] font-medium tabular-nums text-muted-foreground">{done}/{DEAL_STEPS.length} étapes</span>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden>
-          <div className="h-full rounded-full bg-leman transition-[width] duration-500" style={{ width: `${(done / DEAL_STEPS.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-leman transition-[width] duration-200" style={{ width: `${(done / DEAL_STEPS.length) * 100}%` }} />
         </div>
         <ol className="mt-3 space-y-1">
           {DEAL_STEPS.map((s) => {
@@ -174,16 +175,16 @@ export function DealPanel({
               <li key={s.key}>
                 <button type="button" disabled={closed || isPending}
                   onClick={() => run(() => setDealStep(inquiryId, s.key, !at))}
-                  className="flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-accent/50 disabled:cursor-default disabled:hover:bg-transparent">
+                  className="flex min-h-11 w-full items-start gap-2.5 rounded-md px-2 py-2 text-left transition-colors duration-150 hover:bg-subtle/60 disabled:cursor-default disabled:hover:bg-transparent">
                   {at ? (
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-leman text-white dark:text-[#0d1513]"><Check className="h-3 w-3" aria-hidden /></span>
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-leman text-primary-foreground"><Check className="h-3 w-3" aria-label="Fait" /></span>
                   ) : (
-                    <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground/60" aria-hidden />
+                    <Circle className="mt-0.5 h-5 w-5 shrink-0 text-border-strong" aria-hidden />
                   )}
                   <span className="min-w-0">
-                    <span className={cn("block text-[13.5px] font-medium", at && "text-muted-foreground line-through decoration-muted-foreground/40")}>{s.title}</span>
+                    <span className={cn("block text-sm font-medium", at && "text-muted-foreground")}>{s.title}</span>
                     {!at && <span className="block text-[12px] leading-relaxed text-muted-foreground">{s.hint}</span>}
-                    {at && <span className="block text-[11.5px] text-muted-foreground">le {new Date(at).toLocaleDateString("fr-CH")}</span>}
+                    {at && <span className="block text-[12px] text-muted-foreground">le {new Date(at).toLocaleDateString("fr-CH")}</span>}
                   </span>
                 </button>
               </li>
@@ -191,17 +192,17 @@ export function DealPanel({
           })}
         </ol>
         {!closed && deal.steps.acte && (
-          <Button size="sm" variant="accent" className="mt-2" onClick={() => onConclude(accepted)}>
+          <Button size="sm" className="mt-2 max-md:h-11" onClick={() => onConclude(accepted)}>
             Acte signé : confirmer la vente{accepted ? ` à ${chf(accepted)}` : ""}
           </Button>
         )}
-        <details className="mt-3 rounded-xl border bg-background px-3.5 py-2.5">
-          <summary className="cursor-pointer text-[13px] font-medium">Documents à réunir pour le notaire</summary>
-          <ul className="mt-2 space-y-1 pb-1 text-[12.5px] text-muted-foreground">
+        <details className="mt-3 rounded-lg border px-3.5">
+          <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium">Documents à réunir pour le notaire</summary>
+          <ul className="space-y-1 pb-3 text-[13px] text-muted-foreground">
             {SELLER_DOCUMENTS.map((d) => <li key={d} className="flex gap-2"><span aria-hidden>·</span>{d}</li>)}
           </ul>
         </details>
-        <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
           En Suisse, la vente d&apos;un bien immobilier n&apos;est valable que par acte authentique chez le notaire (art. 216 CO). E-Dome suit le parcours ; il ne détient aucun fonds et ne rédige pas l&apos;acte.
         </p>
       </div>
@@ -226,25 +227,25 @@ function OfferRow({
 }) {
   const expired = isExpired(o, today());
   const open = !closed && (o.status === "en-attente" || o.status === "contre-offre");
-  const tone = o.status === "acceptee" ? "border-leman/40 bg-leman-soft/50" : o.status === "refusee" || o.status === "retiree" ? "opacity-60" : "";
+  const tone = o.status === "acceptee" ? "border-leman-border" : o.status === "refusee" || o.status === "retiree" ? "bg-subtle/40" : "";
+  const badgeTone: StatusTone = o.status === "acceptee" ? "success" : expired || o.status === "contre-offre" ? "warning" : "neutral";
   return (
-    <li className={cn("rounded-xl border p-3.5", tone)}>
+    <li className={cn("rounded-lg border p-3.5", tone)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[16px] font-semibold tabular-nums">{chf(o.amountChf)}</p>
-        <span className={cn("rounded-md px-2 py-0.5 text-[11.5px] font-medium",
-          o.status === "acceptee" ? "bg-leman text-white dark:text-[#0d1513]" : expired ? "bg-warning-soft" : "bg-subtle text-muted-foreground")}>
+        <p className={cn("text-[15px] font-semibold tabular-nums", (o.status === "refusee" || o.status === "retiree") && "text-muted-foreground")}>{chf(o.amountChf)}</p>
+        <StatusBadge tone={badgeTone} dot={o.status === "acceptee"}>
           {expired ? "Expirée" : OFFER_STATUS_LABEL[o.status]}
           {o.status === "contre-offre" && o.counterAmountChf ? ` à ${chf(o.counterAmountChf)}` : ""}
-        </span>
+        </StatusBadge>
       </div>
-      <p className="mt-0.5 text-[12px] text-muted-foreground">
+      <p className="mt-0.5 text-[13px] text-muted-foreground">
         {gapLabel(o.amountChf, askingPrice)}{askingPrice > 0 ? " · " : ""}{FINANCING_LABEL[o.financing]}
         {o.validUntil ? ` · valable jusqu'au ${new Date(o.validUntil).toLocaleDateString("fr-CH")}` : ""}
       </p>
-      {o.conditions && <p className="mt-1.5 whitespace-pre-line text-[12.5px]">{o.conditions}</p>}
+      {o.conditions && <p className="mt-1.5 whitespace-pre-line text-[13px]">{o.conditions}</p>}
 
       {open && !counterOpen && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5 max-md:[&_button]:h-11">
           <Button size="sm" disabled={pending} onClick={() => onStatus("acceptee")}><Check className="h-4 w-4" aria-hidden /> Accepter</Button>
           <Button size="sm" variant="outline" disabled={pending} onClick={onCounterOpen}>Contre-offre</Button>
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => onStatus("refusee")}>Refuser</Button>
@@ -252,11 +253,11 @@ function OfferRow({
         </div>
       )}
       {open && counterOpen && (
-        <div className="mt-2.5 flex flex-wrap items-end gap-2">
+        <div className="mt-3 flex flex-wrap items-end gap-2 max-md:[&_button]:h-11">
           <label className="block">
-            <span className="mb-1 block text-[12px] font-medium">Votre contre-offre</span>
+            <span className="mb-1.5 block text-[13px] font-medium">Votre contre-offre</span>
             <Input value={counter ? formatNumber(counterNum) : ""} onChange={(e) => onCounterChange(e.target.value)} inputMode="numeric" placeholder="0"
-              containerClassName="w-[200px]" trailing={<span className="pr-2 text-[12px] text-muted-foreground">CHF</span>} />
+              containerClassName="w-full sm:w-[200px]" trailing={<span className="pr-2 text-[12px] text-muted-foreground">CHF</span>} />
           </label>
           <Button size="sm" disabled={pending || counterNum < 1000} onClick={() => onStatus("contre-offre")}>Noter la contre-offre</Button>
           <Button size="sm" variant="ghost" onClick={onCounterCancel}>Annuler</Button>

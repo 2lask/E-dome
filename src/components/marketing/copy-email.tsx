@@ -7,8 +7,8 @@ import { Check, Copy } from "lucide-react";
 export function CopyEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-2 rounded-xl border bg-background p-1.5 pl-4">
-      <a href={`mailto:${email}`} className="min-w-0 flex-1 truncate font-mono text-[14px] text-foreground hover:text-laiton">{email}</a>
+    <div className="flex items-center gap-2 rounded-lg border bg-card p-1 pl-3">
+      <a href={`mailto:${email}`} className="min-w-0 flex-1 truncate font-mono text-[14px] text-foreground hover:text-leman hover:underline underline-offset-2">{email}</a>
       <button
         type="button"
         onClick={async () => {
@@ -21,7 +21,7 @@ export function CopyEmail({ email }: { email: string }) {
           }
         }}
         aria-label={copied ? "Adresse copiée" : "Copier l'adresse"}
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:text-foreground"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:h-11 max-md:w-11"
       >
         {copied ? <Check className="h-4 w-4 text-leman" aria-hidden /> : <Copy className="h-4 w-4" aria-hidden />}
       </button>

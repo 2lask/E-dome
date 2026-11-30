@@ -465,9 +465,11 @@ kbd {
    (exception : indicateur de chargement).
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* Fondu seul : une animation de `transform` écraserait le centrage
+   (translate -50 %) de la boîte de dialogue et la ferait sauter. */
 [data-state="open"][data-slot="dialog-overlay"],
 [data-state="open"][data-slot="dialog-content"] {
-  animation: scale-in 180ms var(--ease-out);
+  animation: fade-in 160ms var(--ease-out);
 }
 [data-state="closed"][data-slot="dialog-overlay"],
 [data-state="closed"][data-slot="dialog-content"] {

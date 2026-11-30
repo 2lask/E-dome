@@ -4,19 +4,26 @@ import {
   ArrowRight, Coins, Inbox, ImageOff, Gift, Check, Circle, Plus, Compass, Building2, UserRound, BarChart3,
 } from "lucide-react";
 import { CopilotButton } from "@/components/home/copilot-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { apporteurNetChf, primeEligible, type MyIntroduction, type MyPrime, type MyProperty } from "@/lib/my-property";
 import type { Demande, PendingIntroduction } from "@/lib/demandes";
 import type { SessionUser } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
-import { Reveal, RevealGroup, RevealItem } from "@/components/ui/motion/reveal";
-import { SpotlightCard } from "@/components/ui/motion/spotlight";
 
 /* ── Accueil MEMBRE : « ce qui demande votre attention » (REBUILD.md §3.2) ───
 
    Inspiré de l'Inbox de Linear et des checklists d'activation de Stripe et
    Shopify : l'accueil n'est pas une vitrine, c'est la liste de ce qu'il y a à
    faire maintenant, puis l'état réel du compte. Tout est calculé à partir de
-   la base — un compte neuf voit des zéros et un chemin pour démarrer. */
+   la base — un compte neuf voit des zéros et un chemin pour démarrer.
+
+   Présentation (DESIGN.md §5.0, §5.10) : PageHeader · StatGrid · liste « À
+   faire » dans une carte ; en colonne, le démarrage et les raccourcis. */
 
 const chf = (n: number) => `${formatNumber(n)} CHF`;
 
@@ -108,179 +115,203 @@ export function MemberHome({
   ];
   const doneCount = steps.filter((s) => s.done).length;
 
+  const today = new Date().toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" });
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <Reveal as="header" y={10} className="v3-beam v3-beam--cine rounded-3xl shadow-[0_30px_90px_-30px_rgb(0_0_0/0.7)]">
-      <div className="v3-beam__inner cine v3-grain relative rounded-3xl p-6 md:p-8">
-        <div aria-hidden className="cine-aurora" />
-        <div aria-hidden className="cine-grid" />
-        <div aria-hidden className="v3-orb v3-orb--gold -left-16 -top-20 h-64 w-64" />
-        <div aria-hidden className="v3-orb v3-orb--leman -right-10 bottom-0 h-64 w-64" />
-        <div className="relative">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="v3-eyebrow v3-eyebrow--cine">
-                {new Date().toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" })}
-              </p>
-              <h1 className="mt-4 text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] sm:text-[48px]">
-                Bonjour <span className="cine-gold">{user.firstName || "à vous"}</span>
-              </h1>
-              <p className="mt-1 text-[14.5px] text-white/65">
-                {todos.length > 0
-                  ? `${todos.length} chose${todos.length > 1 ? "s" : ""} demande${todos.length > 1 ? "nt" : ""} votre attention.`
-                  : "Rien d'urgent pour l'instant."}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <CopilotButton />
-              <Link href="/publier" className="cine-btn-gold v3-sheen inline-flex h-11 items-center gap-2 rounded-xl px-5 text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c66b]">
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        className="mb-8"
+        eyebrow={today}
+        title={`Bonjour ${user.firstName || "à vous"}`}
+        description={
+          todos.length > 0
+            ? `${todos.length} chose${todos.length > 1 ? "s" : ""} demande${todos.length > 1 ? "nt" : ""} votre attention.`
+            : "Rien d'urgent pour l'instant."
+        }
+        actions={
+          <>
+            <CopilotButton />
+            <Button asChild>
+              <Link href="/publier">
                 <Plus className="h-4 w-4" aria-hidden /> Publier un bien
               </Link>
-            </div>
-          </div>
-          <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat href="/mes-biens" icon={Building2} label="Biens en ligne" value={String(online.length)} />
-            <Stat href="/demandes" icon={Inbox} label="Demandes ouvertes" value={String(openDemandes.length)} />
-            <Stat href="/mes-biens" icon={Gift} label="Commissions actives" value={String(activePrimes.length)} />
-            <Stat href="/tableau-de-bord?vue=apports" icon={Coins} label="Gains apporteur" value={chf(dueNet)} prime={dueNet > 0} sub="net, mises en relation" />
-          </div>
-        </div>
-      </div>
-      </Reveal>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <h2 className="sr-only">Chiffres clés</h2>
+      <StatGrid>
+        <StatLink href="/mes-biens" icon={Building2} label="Biens en ligne" value={String(online.length)} />
+        <StatLink href="/demandes" icon={Inbox} label="Demandes ouvertes" value={String(openDemandes.length)} />
+        <StatLink href="/mes-biens" icon={Gift} label="Commissions actives" value={String(activePrimes.length)} />
+        <StatLink
+          href="/tableau-de-bord?vue=apports"
+          icon={Coins}
+          label="Gains apporteur"
+          value={chf(dueNet)}
+          hint="Net, mises en relation acceptées"
+          commission={dueNet > 0}
+        />
+      </StatGrid>
+
+      <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* ── À faire ──────────────────────────────────────────────────── */}
-        <Reveal as="section" delay={0.08} className="min-w-0">
-          <h2 className="mb-3 flex items-center gap-2 text-[15px] font-semibold">
-            À faire
-            {todos.length > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-laiton-soft px-1.5 text-[11px] font-semibold tabular-nums text-laiton ring-1 ring-laiton-border">
-                {todos.length}
-              </span>
-            )}
-          </h2>
+        <section aria-labelledby="todo-titre" className="min-w-0">
           {todos.length === 0 ? (
-            <SpotlightCard className="v3-card--static relative px-5 py-10 text-center">
-              <div aria-hidden className="v3-dots" />
-              <span className="v3-icon relative mx-auto h-11 w-11">
-                <Check className="h-5 w-5" aria-hidden />
-              </span>
-              <p className="relative mt-4 text-[15px] font-semibold">Rien en attente</p>
-              <p className="relative mx-auto mt-1 max-w-sm text-[13px] text-muted-foreground">
-                {doneCount < steps.length
-                  ? "Pour démarrer, suivez la liste « Bien démarrer ». Les demandes et mises en relation apparaîtront ici."
-                  : "Les nouvelles demandes et les mises en relation apparaîtront ici."}
-              </p>
-            </SpotlightCard>
+            <>
+              <h2 id="todo-titre" className="mb-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">
+                À faire
+              </h2>
+              <EmptyState
+                icon={Check}
+                title="Rien en attente"
+                description={
+                  doneCount < steps.length
+                    ? "Pour démarrer, suivez la liste « Bien démarrer ». Les demandes et mises en relation apparaîtront ici."
+                    : "Les nouvelles demandes et les mises en relation apparaîtront ici."
+                }
+              />
+            </>
           ) : (
-            <SpotlightCard className="v3-card--static">
-              <RevealGroup as="ul" className="divide-y">
+            <Card>
+              <CardHeader className="border-b">
+                <CardTitle id="todo-titre" className="flex items-center gap-2">
+                  À faire
+                  <Badge shape="pill" variant="leman">{todos.length}</Badge>
+                </CardTitle>
+                <CardDescription>Par ordre d&apos;urgence.</CardDescription>
+              </CardHeader>
+              <ul className="divide-y">
                 {todos.map((t) => (
-                  <RevealItem as="li" key={t.key} className="relative">
-                    {t.prime && <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-laiton to-laiton/30" />}
-                    <Link href={t.href} className="group flex items-start gap-3.5 px-4 py-4 transition-colors hover:bg-accent/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-                      <span className={cn("v3-icon mt-0.5 h-9 w-9 rounded-xl", t.prime && "v3-icon--gold")}>
-                        <t.icon className="h-[18px] w-[18px]" />
+                  <li key={t.key}>
+                    <Link
+                      href={t.href}
+                      className="group flex items-start gap-3.5 px-5 py-4 transition-colors duration-150 hover:bg-subtle/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
+                    >
+                      <t.icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14px] font-medium text-foreground">{t.title}</span>
+                        <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{t.hint}</span>
                       </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-medium">{t.title}</span>
-                      <span className="mt-0.5 block text-[12.5px] leading-snug text-muted-foreground">{t.hint}</span>
-                    </span>
-                    <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-foreground" aria-hidden />
-                  </Link>
-                </RevealItem>
-              ))}
-              </RevealGroup>
-            </SpotlightCard>
+                      <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
           )}
-
-          {/* ── Chiffres RÉELS ───────────────────────────────────────── */}
-        </Reveal>
+        </section>
 
         {/* ── Colonne : démarrage + raccourcis ─────────────────────────── */}
-        <Reveal delay={0.16} className="space-y-4">
+        <div className="space-y-4">
           {doneCount < steps.length && (
-            <SpotlightCard as="article" className="v3-card--static p-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[14px] font-semibold">Bien démarrer</h2>
-                <span className="text-[12px] tabular-nums text-muted-foreground">{doneCount}/{steps.length}</span>
-              </div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden>
+            <Card>
+              <CardHeader className="pb-3 sm:pb-4">
+                <CardTitle>Bien démarrer</CardTitle>
+                <CardAction>
+                  <span className="text-[13px] tabular-nums text-muted-foreground">
+                    {doneCount}/{steps.length}
+                  </span>
+                </CardAction>
+              </CardHeader>
+              <div className="px-5 sm:px-6">
                 <div
-                  className="h-full origin-left rounded-full bg-gradient-to-r from-leman to-laiton shadow-[0_0_12px_var(--leman)] transition-transform duration-700"
-                  style={{ transform: `scaleX(${doneCount / steps.length})` }}
-                />
+                  className="h-1.5 overflow-hidden rounded-full bg-subtle"
+                  role="progressbar"
+                  aria-label="Progression du démarrage"
+                  aria-valuemin={0}
+                  aria-valuemax={steps.length}
+                  aria-valuenow={doneCount}
+                >
+                  <div className="h-full rounded-full bg-leman" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+                </div>
               </div>
-              <ul className="mt-3 space-y-0.5">
+              <ul className="p-3">
                 {steps.map((s) => (
                   <li key={s.label}>
                     <Link
                       href={s.href}
                       className={cn(
-                        "flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-2 text-[13.5px] transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-                        s.done && "text-muted-foreground",
+                        "flex min-h-11 items-center gap-2.5 rounded-lg px-2 py-2 text-[14px] transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                        s.done ? "text-muted-foreground" : "text-foreground",
                       )}
                     >
                       {s.done ? (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-leman text-white dark:text-[#0d1513]">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-leman text-white">
                           <Check className="h-3 w-3" aria-hidden />
                         </span>
                       ) : (
-                        <Circle className="h-5 w-5 text-muted-foreground/60" aria-hidden />
+                        <Circle className="h-5 w-5 shrink-0 text-border-strong" aria-hidden />
                       )}
-                      <span className={cn("flex-1", s.done && "line-through decoration-muted-foreground/40")}>{s.label}</span>
+                      <span className="flex-1">
+                        {s.label}
+                        {s.done && <span className="sr-only"> (fait)</span>}
+                      </span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            </SpotlightCard>
+            </Card>
           )}
 
-          <SpotlightCard as="article" className="v3-card--static p-2">
-            <h2 className="sr-only">Raccourcis</h2>
-            <Shortcut href="/tableau-de-bord" icon={BarChart3} label="Tableau de bord en direct" />
-            <Shortcut href="/explorer" icon={Compass} label="Explorer les biens" />
-            <Shortcut href="/mes-biens" icon={Building2} label="Mes biens et commissions" />
-            <Shortcut href="/apporteurs" icon={Coins} label="Recommander et gagner" prime />
-          </SpotlightCard>
-        </Reveal>
+          <Card>
+            <CardHeader className="pb-1 sm:pb-2">
+              <CardTitle>Raccourcis</CardTitle>
+            </CardHeader>
+            <ul className="p-3 pt-0">
+              <Shortcut href="/tableau-de-bord" icon={BarChart3} label="Tableau de bord en direct" />
+              <Shortcut href="/explorer" icon={Compass} label="Explorer les biens" />
+              <Shortcut href="/mes-biens" icon={Building2} label="Mes biens et commissions" />
+              <Shortcut href="/apporteurs" icon={Coins} label="Recommander et gagner" />
+            </ul>
+          </Card>
+        </div>
       </div>
     </div>
   );
 }
 
-function Stat({
-  href, icon: Icon, label, value, sub, prime = false,
-}: { href: string; icon: React.ComponentType<{ className?: string }>; label: string; value: string; sub?: string; prime?: boolean }) {
+function StatLink({
+  href, icon, label, value, hint, commission = false,
+}: {
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  hint?: string;
+  commission?: boolean;
+}) {
   return (
     <Link
       href={href}
-      className={cn(
-        "group relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05] p-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] backdrop-blur transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-[rgb(227_184_92/0.45)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c66b]",
-        prime && "border-[#d9a441]/40 bg-[#d9a441]/10",
-      )}
+      className="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
-      <span aria-hidden className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[radial-gradient(closest-side,rgb(227_184_92/0.25),transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-      <p className="flex items-center gap-1.5 text-[12px] text-white/55">
-        <Icon className={cn("h-3.5 w-3.5", prime ? "text-[#f2c66b]" : "text-white/40")} />
-        {label}
-      </p>
-      <p className={cn("mt-1.5 text-[28px] font-semibold tabular-nums tracking-[-0.03em] text-white", prime && "text-[#f7d488]")}>{value}</p>
-      {sub && <p className="text-[11.5px] text-white/50">{sub}</p>}
+      <StatCard
+        icon={icon}
+        label={label}
+        value={value}
+        hint={hint}
+        tone={commission ? "commission" : "default"}
+        className="h-full transition-colors duration-150 group-hover:border-border-strong"
+      />
     </Link>
   );
 }
 
 function Shortcut({
-  href, icon: Icon, label, prime = false,
-}: { href: string; icon: React.ComponentType<{ className?: string }>; label: string; prime?: boolean }) {
+  href, icon: Icon, label,
+}: { href: string; icon: React.ComponentType<{ className?: string }>; label: string }) {
   return (
-    <Link href={href} className="group flex min-h-11 items-center gap-3 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
-      <span className={cn("v3-icon h-8 w-8 rounded-lg", prime && "v3-icon--gold")}>
-        <Icon className="h-4 w-4" />
-      </span>
-      <span className="flex-1">{label}</span>
-      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
-    </Link>
+    <li>
+      <Link
+        href={href}
+        className="group flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 text-[14px] text-foreground transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+      >
+        <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="flex-1">{label}</span>
+        <ArrowRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
+      </Link>
+    </li>
   );
 }

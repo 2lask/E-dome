@@ -3,8 +3,7 @@ import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft, MapPin, Maximize, BedDouble, Bath, Home, ShieldCheck, Settings2, Eye, PlayCircle, Ruler, LayoutDashboard,
-  Check, Coins, CalendarDays, Building2, Sparkles, BadgeCheck, MessageSquareText,
+  ArrowLeft, MapPin, Maximize, BedDouble, Bath, Home, ShieldCheck, Settings2, Eye, LayoutDashboard, Check,
 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Gallery } from "@/components/listing/gallery";
@@ -21,6 +20,7 @@ import { initialsAvatar } from "@/lib/current-user-profile";
 import { InquiryForm } from "@/components/listing/inquiry-form";
 import { CopilotButton } from "@/components/home/copilot-button";
 import { AffordabilityCard } from "@/components/listing/affordability-card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PRICE_UNIT, TX_LABEL, chfPrice } from "@/components/listing/listing-card";
 import { ShareButton } from "@/components/listing/share-button";
@@ -29,9 +29,10 @@ import { ShareButton } from "@/components/listing/share-button";
 
    Une page de CONVERSION (Zillow, Idealista) : la galerie en tête, le titre,
    le prix une fois, les faits clés, la description — et trois actions :
-   contacter, visiter, recommander. Le module « Recommander » (laiton) est la
+   contacter, visiter, recommander. Le module « Recommander » est la
    signature d'E-Dome : sur chaque bien à commission, n'importe qui voit ce
-   qu'il toucherait en présentant le bon acheteur. Composant serveur ; seuls la
+   qu'il toucherait en présentant le bon acheteur (le montant en laiton, le
+   reste neutre : DESIGN.md §1.3). Composant serveur ; seuls la
    galerie et les formulaires sont clients. */
 
 const TYPE_LABEL: Record<string, string> = {
@@ -122,54 +123,56 @@ export default async function BienPage({
   ].filter(Boolean) as { icon: typeof Home; value: string; label: string }[];
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl">
       {/* ── Barre de tête : retour, vues, partage ─────────────────────────── */}
       <div className="flex items-center justify-between gap-3">
         <Link
           href="/explorer"
-          className="group -ml-2 inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-medium text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground"
+          className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-[14px] font-medium text-secondary-text transition-colors duration-150 hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:min-h-11"
         >
-          <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5 motion-reduce:transition-none" aria-hidden /> Explorer
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Explorer
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           {views > 0 && (
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-card px-3 text-[12.5px] tabular-nums text-muted-foreground" title="Vues de l'annonce">
-              <Eye className="h-3.5 w-3.5" aria-hidden /> {formatNumber(views)} {plural(views, "vue", "vues")}
+            <span className="inline-flex items-center gap-1.5 text-[13px] tabular-nums text-muted-foreground" title="Vues de l'annonce">
+              <Eye className="h-4 w-4" aria-hidden /> {formatNumber(views)} {plural(views, "vue", "vues")}
             </span>
           )}
           <ShareButton
             path={`/explorer/${p.id}`}
             title={p.title}
             propertyId={p.id}
-            className="h-11 rounded-full px-4"
+            className="max-md:h-11"
             text={`${kindLabel} à ${p.city} : ${p.title}`}
           />
         </div>
       </div>
 
       {isOwner && (
-        <div role={justSaved ? "status" : undefined} className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl border border-leman/25 bg-leman-soft/60 px-4 py-3 text-[13px]">
-          <ShieldCheck className="h-4 w-4 text-leman" aria-hidden />
-          <p className="flex-1">
-            {justSaved === "publie" ? (
-              <strong>Votre annonce est en ligne. </strong>
-            ) : justSaved === "modifie" ? (
-              <strong>Modifications enregistrées. </strong>
-            ) : (
-              <strong>C&apos;est votre annonce. </strong>
-            )}
-            Elle est visible de tous ; les demandes arrivent dans vos Demandes.
-            {p.commission ? ` Commission : ${commissionLabel(p.commission)}.` : " Aucune commission : les apporteurs ne la recommandent pas encore."}
-            {views > 0 ? ` ${formatNumber(views)} ${plural(views, "vue", "vues")}.` : ""}
-          </p>
+        <div role={justSaved ? "status" : undefined} className="mt-4 flex flex-col gap-3 rounded-xl border border-leman-border bg-leman-soft px-4 py-3.5 text-[14px] sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-leman" aria-hidden />
+            <p className="text-leman-text">
+              {justSaved === "publie" ? (
+                <span className="font-semibold">Votre annonce est en ligne. </span>
+              ) : justSaved === "modifie" ? (
+                <span className="font-semibold">Modifications enregistrées. </span>
+              ) : (
+                <span className="font-semibold">C&apos;est votre annonce. </span>
+              )}
+              Elle est visible de tous ; les demandes arrivent dans vos Demandes.
+              {p.commission ? ` Commission : ${commissionLabel(p.commission)}.` : " Aucune commission : les apporteurs ne la recommandent pas encore."}
+              {views > 0 ? ` ${formatNumber(views)} ${plural(views, "vue", "vues")}.` : ""}
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="max-md:h-11">
               <Link href={`/publier?edit=${p.id}`}>Modifier</Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="max-md:h-11">
               <Link href="/tableau-de-bord"><LayoutDashboard className="h-4 w-4" aria-hidden /> Statistiques</Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
+            <Button asChild size="sm" variant="outline" className="max-md:h-11">
               <Link href="/mes-biens"><Settings2 className="h-4 w-4" aria-hidden /> Mes biens</Link>
             </Button>
           </div>
@@ -179,88 +182,72 @@ export default async function BienPage({
       <TrackView propertyId={p.id} />
 
       {/* ── Titre ─────────────────────────────────────────────────────────── */}
-      <header className="hero-rise mt-4 md:mt-6">
+      <header className="mt-5 md:mt-6">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-7 items-center rounded-full border bg-card px-3 text-[12.5px] font-medium">{kindLabel}</span>
+          <Badge variant="outline">{kindLabel}</Badge>
+          <Badge variant="outline">{TYPE_LABEL[p.type] ?? p.type}</Badge>
           {hasCommission && p.commission ? (
-            <a
-              href="#recommander"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#f2c66b]/70 bg-[linear-gradient(180deg,#f7e2b0,#f2c66b)] px-3 text-[12.5px] font-semibold text-[#4a3206] shadow-[0_0_22px_-4px_rgb(242_198_107/0.75)] transition-transform duration-200 hover:-translate-y-px motion-reduce:transition-none"
-            >
-              <Coins className="h-3.5 w-3.5" aria-hidden /> Commission {commissionLabel(p.commission)}
+            <a href="#recommander" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              <Badge variant="prime">Commission {commissionLabel(p.commission)}</Badge>
             </a>
           ) : null}
-          {video && (
-            <a href="#video" className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-card px-3 text-[12.5px] font-medium hover:border-foreground/25">
-              <PlayCircle className="h-3.5 w-3.5 text-leman" aria-hidden /> Visite vidéo
-            </a>
-          )}
         </div>
-        <h1 className="mt-3 max-w-4xl text-balance text-[30px] font-semibold leading-[1.06] tracking-[-0.03em] sm:text-[40px] lg:text-[46px]">
+        <h1 className="mt-3 max-w-4xl text-balance text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground md:text-[28px]">
           {p.title}
         </h1>
         {location && (
-          <p className="mt-2.5 inline-flex items-center gap-1.5 text-[15px] text-muted-foreground">
-            <MapPin className="h-4 w-4 shrink-0 text-leman" aria-hidden />{location}
+          <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-muted-foreground">
+            <MapPin className="h-4 w-4 shrink-0" aria-hidden />{location}
           </p>
         )}
       </header>
 
       {/* ── Galerie ───────────────────────────────────────────────────────── */}
-      <section aria-label="Photos" className="mt-5 md:mt-7">
+      <section aria-label="Photos" className="mt-5 md:mt-6">
         <Gallery images={images} title={p.title} hasVideo={!!video} />
       </section>
 
-      <div className="mt-8 grid gap-10 md:mt-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-12">
         {/* ── Contenu ──────────────────────────────────────────────────── */}
         <div className="min-w-0">
           {/* Prix et chiffres clés */}
           <section aria-label="Prix et chiffres clés">
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-              <div>
-                <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-                  {p.transactionType === "vente" ? "Prix de vente" : p.transactionType === "location-ct" ? "Prix par nuit" : "Loyer mensuel"}
-                </p>
-                <p className="mt-1 text-[38px] font-semibold leading-none tabular-nums tracking-[-0.035em] sm:text-[46px]">
-                  {chfPrice(p.price)}
-                  <span className="ml-1 text-[17px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
-                </p>
-              </div>
-              <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 pb-1 text-[13px] text-muted-foreground">
-                {pricePerM2 ? (
-                  <span className="inline-flex items-center gap-1.5 tabular-nums"><Ruler className="h-4 w-4" aria-hidden /> {chfPrice(pricePerM2)} / m²</span>
-                ) : null}
-                <span className="inline-flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-leman" aria-hidden /> Proposé par son propriétaire · sans commission d&apos;agence</span>
-              </p>
-            </div>
+            <p className="text-[13px] font-medium text-muted-foreground">
+              {p.transactionType === "vente" ? "Prix de vente" : p.transactionType === "location-ct" ? "Prix par nuit" : "Loyer mensuel"}
+            </p>
+            <p className="mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground md:text-[32px]">
+              {chfPrice(p.price)}
+              <span className="ml-1 text-[16px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
+            </p>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+              {pricePerM2 ? <span className="tabular-nums">{chfPrice(pricePerM2)} / m² · </span> : null}
+              Proposé par son propriétaire, sans commission d&apos;agence
+            </p>
 
-            <dl className={`mt-6 grid gap-px overflow-hidden rounded-2xl border bg-border ${FACT_COLS[keyFacts.length] ?? FACT_COLS[4]}`}>
+            <dl className={`mt-6 grid gap-px overflow-hidden rounded-xl border bg-border ${FACT_COLS[keyFacts.length] ?? FACT_COLS[4]}`}>
               {keyFacts.map((f) => (
-                <div key={f.label} className="flex min-w-0 flex-col gap-3 bg-card p-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-foreground/80">
-                    <f.icon className="h-[17px] w-[17px]" aria-hidden />
-                  </span>
-                  <div className="flex min-w-0 flex-col-reverse">
-                    <dt className="text-[12.5px] text-muted-foreground">{f.label}</dt>
-                    <dd className="hyphens-auto break-words text-[16px] font-semibold leading-tight tabular-nums tracking-[-0.01em]">{f.value}</dd>
-                  </div>
+                <div key={f.label} className="flex min-w-0 flex-col-reverse gap-1 bg-card p-4 sm:p-5">
+                  <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <f.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />{f.label}
+                  </dt>
+                  <dd className="hyphens-auto break-words text-[18px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-foreground">{f.value}</dd>
                 </div>
               ))}
             </dl>
           </section>
 
           {reprise && (
-            <Section title="Reprise de bail" icon={CalendarDays}>
-              <div className="rounded-2xl border border-leman/25 bg-leman-soft/50 p-5">
-                <div className="flex flex-wrap gap-x-8 gap-y-3 text-[14.5px]">
+            <Section title="Reprise de bail">
+              <div className="rounded-xl border bg-card p-5">
+                <dl className="flex flex-wrap gap-x-10 gap-y-3">
                   {reprise.availableFrom && (
-                    <p><span className="block text-[12.5px] text-muted-foreground">Libre dès le</span><strong className="text-[16px]">{frDay(reprise.availableFrom)}</strong></p>
+                    <div><dt className="text-[13px] text-muted-foreground">Libre dès le</dt><dd className="mt-0.5 text-[15px] font-semibold">{frDay(reprise.availableFrom)}</dd></div>
                   )}
                   {reprise.regie && (
-                    <p><span className="block text-[12.5px] text-muted-foreground">Régie</span><strong className="text-[16px]">{reprise.regie}</strong></p>
+                    <div><dt className="text-[13px] text-muted-foreground">Régie</dt><dd className="mt-0.5 text-[15px] font-semibold">{reprise.regie}</dd></div>
                   )}
-                </div>
-                <p className="mt-3 text-[13.5px] leading-relaxed text-muted-foreground">
+                </dl>
+                <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-secondary-text">
                   Le locataire actuel part et cherche un remplaçant. Si votre dossier convient, le bail se conclut ensuite
                   directement avec la régie, aux mêmes conditions. Écrivez-lui pour visiter.
                 </p>
@@ -270,18 +257,16 @@ export default async function BienPage({
 
           {p.description && (
             <Section title="À propos de ce bien">
-              <p className="max-w-[68ch] whitespace-pre-line text-[15.5px] leading-[1.75] text-foreground/85">{p.description}</p>
+              <p className="max-w-2xl whitespace-pre-line text-[15px] leading-[1.7] text-secondary-text">{p.description}</p>
             </Section>
           )}
 
           {p.amenities.length > 0 && (
             <Section title="Équipements" aside={`${p.amenities.length} ${plural(p.amenities.length, "équipement", "équipements")}`}>
-              <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+              <ul className="grid gap-x-8 sm:grid-cols-2">
                 {p.amenities.map((a) => (
-                  <li key={a} className="flex items-center gap-3 border-b border-dashed py-3 text-[14.5px] last:border-b-0">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-leman-soft text-leman">
-                      <Check className="h-3.5 w-3.5" aria-hidden />
-                    </span>
+                  <li key={a} className="flex items-center gap-3 border-b py-3 text-[15px] text-foreground md:text-sm">
+                    <Check className="h-4 w-4 shrink-0 text-leman" aria-hidden />
                     {a}
                   </li>
                 ))}
@@ -290,51 +275,45 @@ export default async function BienPage({
           )}
 
           {video && (
-            <Section id="video" title="Visite en vidéo" icon={PlayCircle}>
-              <div className="overflow-hidden rounded-2xl border bg-black">
+            <Section id="video" title="Visite en vidéo">
+              <div className="overflow-hidden rounded-xl border bg-ink">
                 <TrackedVideo src={video} poster={cover} propertyId={p.id} />
               </div>
             </Section>
           )}
 
           {declared.length > 0 && (
-            <Section title="Chiffres déclarés" icon={Building2}>
+            <Section title="Chiffres déclarés">
               <dl className="grid gap-3 sm:grid-cols-3">
                 {declared.map((d) => (
-                  <div key={d.key} className="rounded-2xl border bg-card p-4">
-                    <dt className="text-[12.5px] text-muted-foreground">{d.label}</dt>
-                    <dd className="mt-1 text-[19px] font-semibold tabular-nums tracking-[-0.01em]">{d.fmt(d.v)}</dd>
+                  <div key={d.key} className="rounded-xl border bg-card p-4">
+                    <dt className="text-[13px] text-muted-foreground">{d.label}</dt>
+                    <dd className="mt-1 text-[18px] font-semibold tracking-[-0.01em] tabular-nums">{d.fmt(d.v)}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="mt-3 text-[12.5px] text-muted-foreground">Chiffres déclarés par le propriétaire, non vérifiés par E-Dome.</p>
+              <p className="mt-3 text-[12px] text-muted-foreground">Chiffres déclarés par le propriétaire, non vérifiés par E-Dome.</p>
             </Section>
           )}
 
           {p.transactionType === "vente" && p.price > 0 && !isOwner && (
-            <div className="mt-10 border-t pt-10">
+            <Section title="Puis-je me l'offrir ?" aside="Calcul indicatif">
               <AffordabilityCard price={p.price} />
-            </div>
+            </Section>
           )}
 
-          <section className="relative mt-10 overflow-hidden rounded-2xl border bg-card p-5">
-            <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--leman)_22%,transparent),transparent_70%)]" />
-            <div className="relative flex flex-wrap items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-leman-soft text-leman">
-                <Sparkles className="h-5 w-5" aria-hidden />
-              </span>
-              <div className="min-w-[200px] flex-1">
-                <h2 className="text-[15px] font-semibold">Une question sur ce bien ?</h2>
-                <p className="mt-0.5 text-[13.5px] text-muted-foreground">Prix, quartier, financement : le copilote analyse ce bien avec vous.</p>
-              </div>
-              <CopilotButton
-                label="Analyser avec le copilote"
-                prompt={`Analyse ce bien : « ${p.title} », ${TX_LABEL[p.transactionType].toLowerCase()} à ${p.city}, ${chfPrice(p.price)}${PRICE_UNIT[p.transactionType]}${p.area ? `, ${p.area} m²` : ""}${p.bedrooms ? `, ${p.bedrooms} ${plural(p.bedrooms, "chambre", "chambres")}` : ""}. Le prix est-il cohérent pour la région, et quelles questions poser au propriétaire ?`}
-              />
+          <section className="mt-10 flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Une question sur ce bien ?</h2>
+              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">Prix, quartier, financement : le copilote analyse ce bien avec vous.</p>
             </div>
+            <CopilotButton
+              label="Analyser avec le copilote"
+              prompt={`Analyse ce bien : « ${p.title} », ${TX_LABEL[p.transactionType].toLowerCase()} à ${p.city}, ${chfPrice(p.price)}${PRICE_UNIT[p.transactionType]}${p.area ? `, ${p.area} m²` : ""}${p.bedrooms ? `, ${p.bedrooms} ${plural(p.bedrooms, "chambre", "chambres")}` : ""}. Le prix est-il cohérent pour la région, et quelles questions poser au propriétaire ?`}
+            />
           </section>
 
-          <p className="mt-6 text-[12px] leading-relaxed text-muted-foreground">
+          <p className="mt-6 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
             Annonce publiée par son propriétaire. E-Dome ne négocie aucun prix, ne signe aucun mandat et ne représente
             aucune partie.
           </p>
@@ -342,34 +321,38 @@ export default async function BienPage({
 
         {/* ── Colonne d'action ─────────────────────────────────────────── */}
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <div id="contact" className="relative scroll-mt-6 overflow-hidden rounded-[22px] border bg-card p-5 shadow-[0_30px_80px_-45px_rgb(0_0_0/0.6)]">
-            <div aria-hidden className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-leman/60 to-transparent" />
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="flex items-center gap-2 text-[15px] font-semibold">
-                  <MessageSquareText className="h-4 w-4 text-leman" aria-hidden /> Contacter le propriétaire
-                </h2>
-                <p className="mt-2 text-[24px] font-semibold leading-none tabular-nums tracking-[-0.025em]">
-                  {chfPrice(p.price)}
-                  <span className="text-[14px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
+          <div id="contact" className="scroll-mt-6 rounded-xl border bg-card">
+            <div className="border-b p-5">
+              <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Contacter le propriétaire</h2>
+              <p className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums">
+                {chfPrice(p.price)}
+                <span className="text-[14px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
+              </p>
+              <p className="mt-1.5 text-[13px] text-muted-foreground">{pricePerM2 ? `${chfPrice(pricePerM2)} / m² · ` : ""}Sans commission d&apos;agence</p>
+            </div>
+            <div className="p-5">
+              {isOwner ? (
+                <p className="text-[14px] text-muted-foreground">
+                  Les visiteurs vous écrivent d&apos;ici. Retrouvez leurs messages dans{" "}
+                  <Link href="/demandes" className="font-medium text-leman hover:underline">Demandes</Link>.
                 </p>
-                <p className="mt-1.5 text-[12.5px] text-muted-foreground">{pricePerM2 ? `${chfPrice(pricePerM2)} / m² · ` : ""}Sans commission d&apos;agence</p>
+              ) : (
+                <InquiryForm
+                  propertyId={p.id}
+                  propertyTitle={p.title}
+                  defaults={user ? { name: `${user.firstName} ${user.lastName}`.trim(), email: user.email ?? "" } : null}
+                  dossierPct={dossierPct}
+                />
+              )}
+            </div>
+            <div className="flex items-center gap-3 border-t px-5 py-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={sellerAvatar} alt="" className="h-10 w-10 shrink-0 rounded-full border object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[14px] font-medium">{sellerName}</p>
+                <p className="text-[12px] text-muted-foreground">Propriétaire · vend sans agence</p>
               </div>
             </div>
-            <div className="my-4 h-px bg-border" />
-            {isOwner ? (
-              <p className="text-[13px] text-muted-foreground">
-                Les visiteurs vous écrivent d&apos;ici. Retrouvez leurs messages dans{" "}
-                <Link href="/demandes" className="font-medium text-leman hover:underline">Demandes</Link>.
-              </p>
-            ) : (
-              <InquiryForm
-                propertyId={p.id}
-                propertyTitle={p.title}
-                defaults={user ? { name: `${user.firstName} ${user.lastName}`.trim(), email: user.email ?? "" } : null}
-                dossierPct={dossierPct}
-              />
-            )}
           </div>
 
           {hasCommission && p.commission && p.activePrimeChf && !isOwner ? (
@@ -377,16 +360,6 @@ export default async function BienPage({
               <ApporteurCard propertyId={p.id} title={p.title} city={p.city} terms={p.commission} estimateChf={p.activePrimeChf} member={!!user} transactionType={p.transactionType} />
             </div>
           ) : null}
-
-          <div className="flex items-center gap-3.5 rounded-[22px] border bg-card p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={sellerAvatar} alt="" className="h-12 w-12 rounded-full object-cover ring-2 ring-border" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[11.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Propriétaire</p>
-              <p className="truncate text-[15px] font-semibold">{sellerName}</p>
-              <p className="text-[12.5px] text-muted-foreground">Vend sans agence, en direct</p>
-            </div>
-          </div>
         </aside>
       </div>
 
@@ -398,24 +371,24 @@ export default async function BienPage({
         <>
           <div aria-hidden className="h-24 md:hidden" />
           <div
-            className="fixed inset-x-0 z-30 border-t bg-card/90 px-4 py-2.5 shadow-[0_-12px_40px_-20px_rgb(0_0_0/0.6)] backdrop-blur-xl md:hidden"
+            className="fixed inset-x-0 z-30 border-t bg-card px-4 py-2.5 md:hidden"
             style={{ bottom: "calc(62px + env(safe-area-inset-bottom))" }}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[17px] font-semibold tabular-nums leading-tight tracking-[-0.01em]">
-                  {chfPrice(p.price)}<span className="text-[12.5px] font-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
+                <p className="truncate text-[16px] font-semibold leading-tight tracking-[-0.01em] tabular-nums">
+                  {chfPrice(p.price)}<span className="text-[13px] font-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
                 </p>
-                <p className="truncate text-[11.5px] text-muted-foreground">{p.city} · sans commission d&apos;agence</p>
+                <p className="truncate text-[12px] text-muted-foreground">{p.city} · sans frais d&apos;agence</p>
               </div>
               {hasCommission ? (
-                <a href="#recommander" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-laiton-border bg-laiton-soft px-3 text-[13px] font-semibold text-laiton">
-                  <Coins className="h-4 w-4" aria-hidden /> Recommander
-                </a>
+                <Button asChild variant="outline" className="h-11 shrink-0 px-3">
+                  <a href="#recommander">Recommander</a>
+                </Button>
               ) : null}
-              <a href="#contact" className="inline-flex h-11 shrink-0 items-center rounded-xl bg-leman px-4 text-[13.5px] font-semibold text-white shadow-sm dark:text-[#0d1513]">
-                Contacter
-              </a>
+              <Button asChild className="h-11 shrink-0 px-4">
+                <a href="#contact">Contacter</a>
+              </Button>
             </div>
           </div>
         </>
@@ -426,22 +399,20 @@ export default async function BienPage({
 
 const slug = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/* Une section de la fiche : séparateur, titre, contenu. */
+/* Une section de la fiche : séparateur, titre (h2), contenu. */
 function Section({
-  title, icon: Icon, aside, id, children,
+  title, aside, id, children,
 }: {
   title: string;
-  icon?: typeof Home;
   aside?: string;
   id?: string;
   children: React.ReactNode;
 }) {
   const headingId = `${id ?? slug(title)}-titre`;
   return (
-    <section id={id} aria-labelledby={headingId} className="mt-10 scroll-mt-6 border-t pt-10">
-      <div className="mb-5 flex items-baseline justify-between gap-3">
-        <h2 id={headingId} className="flex items-center gap-2.5 text-[21px] font-semibold tracking-[-0.02em]">
-          {Icon && <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />}
+    <section id={id} aria-labelledby={headingId} className="mt-10 scroll-mt-6 border-t pt-8">
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 id={headingId} className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-foreground md:text-[20px]">
           {title}
         </h2>
         {aside && <span className="text-[13px] text-muted-foreground">{aside}</span>}

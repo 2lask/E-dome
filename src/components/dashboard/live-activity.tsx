@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Share2, PlayCircle, Inbox, Handshake, Radio } from "lucide-react";
+import { Eye, Share2, PlayCircle, Inbox, Handshake, Activity } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { LiveBadge } from "./glow-card";
 
@@ -10,7 +10,10 @@ import { LiveBadge } from "./glow-card";
    Écoute les nouveaux événements de suivi et les leads. La RLS s'applique au
    temps réel : on ne reçoit que ce qui concerne SES biens ou SES liens. Chaque
    arrivée s'affiche aussitôt ; les indicateurs sont recalculés côté serveur
-   (rafraîchissement regroupé, au plus toutes les 4 secondes). */
+   (rafraîchissement regroupé, au plus toutes les 4 secondes).
+   Présentation : en-tête de carte (titre + statut de connexion) puis une
+   simple liste chronologique, la plus récente en haut. Pas de radar, pas de
+   pastille colorée : une icône grise de 16 px par ligne. */
 
 type Item = { id: string; kind: string; title: string; at: number };
 
@@ -78,49 +81,37 @@ export function LiveActivity({ titles, linkIds }: { titles: Record<string, strin
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="min-w-0 text-[15px] font-semibold tracking-[-0.01em]">Activité en direct</h2>
+      <div className="flex items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
+        <h2 className="min-w-0 text-[15px] font-semibold leading-snug tracking-[-0.01em]">Activité en direct</h2>
         <LiveBadge on={connected} />
       </div>
       {items.length === 0 ? (
-        <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-2xl border border-dashed px-4 py-8 text-center">
-          <div aria-hidden className="v3-dots" />
-          {/* Radar décoratif : ondes qui s'éloignent (transform + opacity). */}
-          <span aria-hidden className="relative flex h-16 w-16 items-center justify-center">
-            <span className="absolute inset-0 rounded-full border border-leman/40 motion-safe:animate-ping [animation-duration:2.4s]" />
-            <span className="absolute inset-2 rounded-full border border-leman/25" />
-            <span className="absolute inset-4 rounded-full bg-leman-soft" />
-            <Radio className="relative h-5 w-5 text-leman" />
-          </span>
-          <p className="relative mt-4 text-[13.5px] font-medium">À l&apos;écoute</p>
-          <p className="relative mt-1 max-w-[30ch] text-[12.5px] leading-relaxed text-muted-foreground">
-            Les visites, partages et leads s&apos;affichent ici à l&apos;instant où ils arrivent. Partagez une annonce pour voir le premier.
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
+          <Activity className="h-5 w-5 text-muted-foreground" aria-hidden />
+          <p className="mt-3 text-[14px] font-medium">Aucun événement pour l&apos;instant</p>
+          <p className="mt-1 max-w-[32ch] text-[13px] leading-relaxed text-muted-foreground">
+            Les visites, partages et leads s&apos;affichent ici à l&apos;instant où ils arrivent.
           </p>
         </div>
       ) : (
-        <div className="relative">
-        <span aria-hidden className="absolute bottom-3 left-[22px] top-3 w-px bg-gradient-to-b from-border via-border to-transparent" />
-        <ul className="relative space-y-1" aria-live="polite">
+        <ul className="divide-y" aria-live="polite">
           {items.map((it) => {
             const Icon = ICON[it.kind] ?? Eye;
-            const gold = it.kind === "lead" || it.kind === "vente";
+            const strong = it.kind === "lead" || it.kind === "vente";
             return (
-              <li key={it.id} className="live-in relative flex items-center gap-3 rounded-xl px-2 py-2 text-[13px] transition-colors hover:bg-subtle">
-                <span className={gold
-                  ? "relative z-10 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-laiton-soft text-laiton ring-4 ring-card"
-                  : "relative z-10 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-leman-soft text-leman ring-4 ring-card"}>
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                </span>
+              <li key={it.id} className="live-in flex items-start gap-3 px-5 py-3 text-[13px] sm:px-6">
+                <Icon className={strong ? "mt-0.5 h-4 w-4 shrink-0 text-leman" : "mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className={gold ? "block font-semibold text-laiton" : "block font-medium"}>{LABEL[it.kind] ?? it.kind}</span>
+                  <span className={strong ? "block font-semibold text-foreground" : "block font-medium text-foreground"}>{LABEL[it.kind] ?? it.kind}</span>
                   <span className="block truncate text-[12px] text-muted-foreground">{it.title}</span>
                 </span>
-                <span className="shrink-0 text-[11px] text-muted-foreground">à l&apos;instant</span>
+                <time dateTime={new Date(it.at).toISOString()} className="shrink-0 pt-px text-[12px] tabular-nums text-muted-foreground">
+                  {new Date(it.at).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" })}
+                </time>
               </li>
             );
           })}
         </ul>
-        </div>
       )}
     </div>
   );

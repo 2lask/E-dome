@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Wallet, ShieldCheck, ArrowDownLeft, ArrowUpRight, Coins } from "lucide-react";
+import { Wallet, ArrowDownLeft, AlertTriangle } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { getMyPayout, listMySettlements } from "@/lib/supabase/settlement-actions";
 import { SettlementCard } from "@/components/reglements/settlement-card";
 import { PayoutForm } from "@/components/reglements/payout-form";
-import { MemberHero } from "@/components/demandes/member-hero";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Règlements", robots: { index: false, follow: false } };
@@ -13,7 +17,8 @@ export const metadata: Metadata = { title: "Règlements", robots: { index: false
 /* ── /reglements — à payer, à recevoir ───────────────────────────────────────
    Le dernier maillon du moteur : une prime acceptée doit être PAYÉE. Pilote
    sans intermédiaire financier (TWINT, virement) ; la confirmation des deux
-   côtés laisse une trace. */
+   côtés laisse une trace. Présentation : DESIGN.md (en-tête, chiffres clés,
+   listes, cartes). */
 
 export default async function ReglementsPage() {
   const user = await getCurrentUser();
@@ -24,12 +29,13 @@ export default async function ReglementsPage() {
   const dueOut = toPay.filter((s) => s.status === "due").reduce((t, s) => t + s.netChf, 0);
   const pendingIn = toReceive.filter((s) => s.status === "due" || s.status === "declared").reduce((t, s) => t + s.netChf, 0);
   const received = toReceive.filter((s) => s.status === "confirmed").reduce((t, s) => t + s.netChf, 0);
+  const openOut = toPay.filter((s) => s.status === "due").length;
+  const openIn = toReceive.filter((s) => s.status === "due" || s.status === "declared").length;
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <MemberHero
-        eyebrow="Argent"
-        icon={Coins}
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        className="mb-8"
         title="Règlements"
         description={
           <>
@@ -37,92 +43,91 @@ export default async function ReglementsPage() {
             l&apos;apporteur (TWINT ou virement), puis chacun confirme. E-Dome ne détient jamais votre argent.
           </>
         }
-        stats={[
-          { label: "À payer", value: `${formatNumber(dueOut)} CHF` },
-          { label: "À recevoir", value: `${formatNumber(pendingIn)} CHF`, prime: true },
-          { label: "Déjà reçu", value: `${formatNumber(received)} CHF` },
-        ]}
       />
 
-      {!ready && <p role="status" className="mt-6 rounded-xl border bg-warning-soft px-4 py-3 text-[13px]">Les règlements arrivent bientôt (base à mettre à jour, migration 008).</p>}
+      <StatGrid cols={3} className="mb-10 grid-cols-1 sm:grid-cols-3">
+        <StatCard label="À payer" value={`${formatNumber(dueOut)} CHF`} hint={openOut > 0 ? `${openOut} règlement${openOut > 1 ? "s" : ""} en attente` : undefined} />
+        <StatCard label="À recevoir" value={`${formatNumber(pendingIn)} CHF`} tone={pendingIn > 0 ? "commission" : "default"} hint={openIn > 0 ? `${openIn} règlement${openIn > 1 ? "s" : ""} en cours` : undefined} />
+        <StatCard label="Déjà reçu" value={`${formatNumber(received)} CHF`} />
+      </StatGrid>
 
-      {!payout && toReceive.length > 0 && (
-        <p className="mt-5 flex items-start gap-3 rounded-2xl border border-laiton-border bg-gradient-to-r from-laiton-soft to-laiton-soft/30 px-4 py-3.5 text-[13.5px]">
-          <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-laiton" aria-hidden />
-          <span><strong>Indiquez où vous payer</strong> (TWINT ou IBAN) : sans cela, on ne peut pas vous verser vos gains.</span>
+      {!ready && (
+        <p role="status" className="mb-6 flex items-start gap-3 rounded-lg border bg-card px-4 py-3 text-[13px]">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+          Les règlements arrivent bientôt (base à mettre à jour, migration 008).
         </p>
       )}
 
-      {toPay.length > 0 && (
-        <section className="mt-8">
-          <SectionTitle icon={ArrowUpRight} title="À payer" count={toPay.length} />
-          <ul className="mt-3 space-y-3">{toPay.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
-        </section>
+      {!payout && toReceive.length > 0 && (
+        <p className="mb-6 flex items-start gap-3 rounded-lg border border-[var(--warning-soft)] bg-warning-soft px-4 py-3 text-[13px] text-[var(--warning-text)]">
+          <Wallet className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <span><strong className="font-semibold">Indiquez où vous payer</strong> (TWINT ou IBAN) : sans cela, on ne peut pas vous verser vos gains.</span>
+        </p>
       )}
 
-      <section className="mt-8">
-        <SectionTitle icon={ArrowDownLeft} title="À recevoir" count={toReceive.length} />
-        {toReceive.length === 0 ? (
-          <div className="mt-3 flex items-start gap-4 rounded-3xl border border-dashed bg-card px-5 py-6">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border bg-subtle">
-              <ArrowDownLeft className="h-5 w-5 text-muted-foreground" aria-hidden />
-            </span>
-            <p className="pt-0.5 text-[13.5px] leading-relaxed text-muted-foreground">
-              <span className="block text-[14.5px] font-semibold text-foreground">Rien pour l&apos;instant</span>
-              Présentez un contact sur un bien à prime ou répondez à une recherche : chaque acceptation apparaît ici.
-            </p>
-          </div>
-        ) : (
-          <ul className="mt-3 space-y-3">{toReceive.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
+      <div className="space-y-10">
+        {toPay.length > 0 && (
+          <section aria-labelledby="a-payer-t">
+            <SectionTitle id="a-payer-t" title="À payer" count={toPay.length} />
+            <ul className="space-y-3">{toPay.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
+          </section>
         )}
-      </section>
 
-      <section className="mt-10 grid gap-5 lg:grid-cols-[1fr_340px]">
-        <div className="relative overflow-hidden rounded-3xl border bg-card p-5 sm:p-6">
-          <div aria-hidden className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-leman/50 to-transparent" />
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-leman/25 bg-leman-soft">
-              <Wallet className="h-[18px] w-[18px] text-leman" aria-hidden />
-            </span>
-            <div>
-              <p className="text-[16px] font-semibold tracking-[-0.01em]">Où vous payer</p>
-              <p className="text-[12.5px] text-muted-foreground">TWINT ou IBAN, au choix.</p>
-            </div>
-          </div>
-          <div className="mt-5"><PayoutForm initial={payout} /></div>
-        </div>
-        <aside className="rounded-3xl border bg-card p-5 text-[13px] leading-relaxed text-muted-foreground sm:p-6">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl border bg-subtle">
-            <ShieldCheck className="h-[18px] w-[18px] text-leman" aria-hidden />
-          </span>
-          <p className="mt-3 text-[15px] font-semibold text-foreground">Comment c&apos;est calculé</p>
-          {/* La répartition réelle de chaque commission : 88 % / 12 %. */}
-          <div className="mt-3" aria-hidden>
-            <div className="flex h-2 overflow-hidden rounded-full bg-subtle">
-              <span className="h-full w-[88%] bg-gradient-to-r from-laiton/70 to-laiton" />
-              <span className="h-full w-[12%] bg-muted-foreground/40" />
-            </div>
-            <div className="mt-1.5 flex justify-between text-[11.5px]">
-              <span><strong className="font-semibold text-laiton">88 %</strong> apporteur</span>
-              <span><strong className="font-semibold text-foreground">12 %</strong> E-Dome</span>
-            </div>
-          </div>
-          <p className="mt-3">Montant fixe annoncé, dû à l&apos;acceptation. La part E-Dome (12 %, 3 CHF minimum) est comprise dans ce montant : l&apos;apporteur reçoit le net, le payeur ne paie jamais plus que l&apos;annonce.</p>
-          <p className="mt-2">Phase pilote : la part E-Dome est enregistrée mais pas encore encaissée ; elle le sera avec le paiement intégré.</p>
-        </aside>
-      </section>
+        <section aria-labelledby="a-recevoir-t">
+          <SectionTitle id="a-recevoir-t" title="À recevoir" count={toReceive.length} />
+          {toReceive.length === 0 ? (
+            <EmptyState
+              icon={ArrowDownLeft}
+              title="Rien pour l'instant"
+              description="Présentez un contact sur un bien à prime ou répondez à une recherche : chaque acceptation apparaît ici."
+            />
+          ) : (
+            <ul className="space-y-3">{toReceive.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
+          )}
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" aria-label="Coordonnées et calcul">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Où vous payer</CardTitle>
+              <CardDescription>TWINT ou IBAN, au choix.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-5 sm:pt-6">
+              <PayoutForm initial={payout} />
+            </CardContent>
+          </Card>
+          <Card className="h-fit">
+            <CardHeader className="border-b">
+              <CardTitle>Comment c&apos;est calculé</CardTitle>
+              <CardDescription>La répartition de chaque commission.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-5 text-[13px] leading-relaxed text-muted-foreground sm:pt-6">
+              {/* La répartition réelle de chaque commission : 88 % / 12 %. */}
+              <div aria-hidden>
+                <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+                  <span className="h-full w-[88%] bg-leman" />
+                  <span className="h-full w-[12%] bg-chart-5" />
+                </div>
+                <div className="mt-2 flex justify-between text-[12px]">
+                  <span><strong className="font-semibold tabular-nums text-foreground">88 %</strong> apporteur</span>
+                  <span><strong className="font-semibold tabular-nums text-foreground">12 %</strong> E-Dome</span>
+                </div>
+              </div>
+              <p>Montant fixe annoncé, dû à l&apos;acceptation. La part E-Dome (12 %, 3 CHF minimum) est comprise dans ce montant : l&apos;apporteur reçoit le net, le payeur ne paie jamais plus que l&apos;annonce.</p>
+              <p>Phase pilote : la part E-Dome est enregistrée mais pas encore encaissée ; elle le sera avec le paiement intégré.</p>
+            </CardContent>
+          </Card>
+        </section>
+      </div>
     </div>
   );
 }
 
-function SectionTitle({ icon: Icon, title, count }: { icon: typeof Wallet; title: string; count: number }) {
+function SectionTitle({ id, title, count }: { id: string; title: string; count: number }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg border bg-subtle">
-        <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-      </span>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{title}</h2>
-      {count > 0 && <span className="rounded-full bg-subtle px-2 py-0.5 text-[11.5px] font-medium tabular-nums text-muted-foreground">{count}</span>}
+    <div className="mb-4 flex items-center gap-2">
+      <h2 id={id} className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{title}</h2>
+      {count > 0 && <Badge variant="secondary">{count}</Badge>}
     </div>
   );
 }
