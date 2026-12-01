@@ -51,9 +51,9 @@ export function LinksSection({
                   href={l.url}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--card-border)] text-sm font-medium text-[var(--foreground)] hover:bg-[var(--hover-bg)] transition-colors"
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-subtle transition-colors"
                 >
-                  <Icon size={15} className="text-[var(--text-muted)]" />
+                  <Icon size={15} className="text-muted-foreground" />
                   {l.label || LINK_TYPE_LABELS[l.type]}
                 </a>
               </li>

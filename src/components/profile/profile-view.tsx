@@ -80,7 +80,7 @@ export function ProfileView({
   );
 
   return (
-    <div className="max-w-4xl mx-auto pb-12 space-y-4 animate-fade-in">
+    <div className="mx-auto w-full max-w-4xl space-y-6 pb-12">
       <ProfileHeader
         profile={profile}
         isOwn={isOwn}

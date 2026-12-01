@@ -1,13 +1,15 @@
 import Link from "next/link";
-import { CalendarDays, Wallet, BedDouble, Building2, Home } from "lucide-react";
+import { ArrowRight, CalendarDays, Wallet, BedDouble, Building2, Home } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { initialsAvatar } from "@/lib/current-user-profile";
 import { frDay } from "@/lib/my-property";
 import { formatNumber } from "@/lib/format";
 import { KIND_LABEL, searchTitle, type Search } from "@/lib/recherches";
 
 /* ── Carte d'une recherche à récompense ──────────────────────────────────────
-   La récompense d'abord, en laiton : c'est ce qui fait agir. Puis ce qui est
-   cherché, en une ligne, et les critères. Sans état : serveur ou client. */
+   La récompense d'abord, dans le badge laiton (un montant : seul usage du
+   laiton). Puis ce qui est cherché, en une ligne, et les critères. Sans
+   état : serveur ou client. */
 
 export function SearchCard({ s }: { s: Search }) {
   const [first, ...rest] = s.author.name.split(" ");
@@ -16,20 +18,20 @@ export function SearchCard({ s }: { s: Search }) {
   return (
     <Link
       href={`/recherches/${s.id}`}
-      className="group flex h-full flex-col rounded-2xl border bg-card p-5 shadow-xs transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-md"
+      className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-leman/30"
     >
       <div className="flex items-start justify-between gap-3">
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-subtle px-2 py-0.5 text-[11.5px] font-medium">
-          <Icon className="h-3.5 w-3.5" aria-hidden /> {KIND_LABEL[s.kind]}
-        </span>
-        <span className="chip-prime rounded-lg px-2.5 py-1 text-[13px] font-semibold tabular-nums">
+        <Badge>
+          <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {KIND_LABEL[s.kind]}
+        </Badge>
+        <Badge variant="prime" className="text-[13px] font-semibold">
           {formatNumber(s.rewardChf)} CHF
-        </span>
+        </Badge>
       </div>
-      <h3 className="mt-3 text-[16px] font-semibold leading-snug tracking-[-0.01em] group-hover:underline">{searchTitle(s)}</h3>
-      {s.area && <p className="text-[13px] text-muted-foreground">{s.area}</p>}
-      <p className="mt-2 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-foreground/80">{s.description}</p>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
+      <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-[-0.01em] group-hover:underline">{searchTitle(s)}</h3>
+      {s.area && <p className="mt-0.5 text-[13px] text-muted-foreground">{s.area}</p>}
+      <p className="mt-2 line-clamp-3 flex-1 text-[13px] leading-relaxed text-secondary-text">{s.description}</p>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
         {s.budgetMax ? (
           <li className="inline-flex items-center gap-1"><Wallet className="h-3.5 w-3.5" aria-hidden />
             {s.kind === "vendeurs" ? "" : "max "}CHF {formatNumber(s.budgetMax)}{s.transaction === "location" && s.kind === "logement" ? " / mois" : ""}
@@ -41,8 +43,10 @@ export function SearchCard({ s }: { s: Search }) {
       <div className="mt-4 flex items-center gap-2 border-t pt-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={avatar} alt="" className="h-6 w-6 rounded-full object-cover" />
-        <span className="truncate text-[12.5px] text-muted-foreground">{s.author.name}</span>
-        <span className="ml-auto text-[12.5px] font-medium text-leman">Proposer →</span>
+        <span className="truncate text-[12px] text-muted-foreground">{s.author.name}</span>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-leman">
+          Proposer <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </span>
       </div>
     </Link>
   );

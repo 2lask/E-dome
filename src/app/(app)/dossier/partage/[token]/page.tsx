@@ -4,6 +4,7 @@ import { getSharedDossier } from "@/lib/supabase/dossier-actions";
 import { DOC_KINDS, PERMITS, SITUATIONS } from "@/lib/dossier";
 import { frDay } from "@/lib/my-property";
 import { formatNumber } from "@/lib/format";
+import { PageHeader } from "@/components/ui/page-header";
 
 /* ── Dossier de location partagé (lien personnel, 30 jours) ──────────────────
    Ouvert par le propriétaire qui a reçu la demande. Jamais indexé. Les pièces
@@ -17,10 +18,12 @@ export default async function SharedDossierPage({ params }: { params: Promise<{ 
   const s = await getSharedDossier(token);
   if (!s) {
     return (
-      <div className="mx-auto max-w-md py-20 text-center">
-        <Clock className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
-        <h1 className="mt-4 text-[20px] font-semibold">Lien expiré ou révoqué</h1>
-        <p className="mt-2 text-[14px] text-muted-foreground">Ce dossier n&apos;est plus partagé. Demandez au candidat de vous le renvoyer.</p>
+      <div className="mx-auto w-full max-w-md py-16">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-strong bg-card px-6 py-10 text-center">
+          <Clock className="h-6 w-6 text-muted-foreground" aria-hidden />
+          <h1 className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em]">Lien expiré ou révoqué</h1>
+          <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">Ce dossier n&apos;est plus partagé. Demandez au candidat de vous le renvoyer.</p>
+        </div>
       </div>
     );
   }
@@ -36,31 +39,36 @@ export default async function SharedDossierPage({ params }: { params: Promise<{ 
     ["Fumeur·se", d.smoker ? "Oui" : "Non"],
   ];
   return (
-    <div className="mx-auto max-w-3xl">
-      <p className="eyebrow">Dossier de location</p>
-      <h1 className="page-heading mt-2 text-[30px]">{s.ownerName}</h1>
-      <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-        <ShieldCheck className="h-4 w-4 text-leman" aria-hidden /> Partagé avec vous seul · valable jusqu&apos;au {frDay(s.expiresAt)}
-      </p>
-      {d.intro && <p className="mt-6 whitespace-pre-line rounded-2xl bg-subtle px-5 py-4 text-[15px] leading-relaxed">{d.intro}</p>}
-      <dl className="mt-6 divide-y rounded-2xl border bg-card">
+    <div className="mx-auto w-full max-w-3xl">
+      <PageHeader
+        className="mb-8"
+        eyebrow="Dossier de location"
+        title={s.ownerName}
+        description={
+          <span className="inline-flex items-center gap-1.5 text-[13px]">
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden /> Partagé avec vous seul · valable jusqu&apos;au {frDay(s.expiresAt)}
+          </span>
+        }
+      />
+      {d.intro && <p className="mb-6 whitespace-pre-line rounded-xl bg-subtle px-5 py-4 text-[15px] leading-relaxed text-secondary-text md:text-sm">{d.intro}</p>}
+      <dl className="divide-y rounded-xl border bg-card">
         {rows.map(([k, v]) => (
-          <div key={k} className="grid gap-1 px-5 py-3 sm:grid-cols-[240px_1fr]"><dt className="text-[13.5px] text-muted-foreground">{k}</dt><dd className="text-[14px] font-medium">{v}</dd></div>
+          <div key={k} className="grid gap-1 px-5 py-3 sm:grid-cols-[240px_1fr]"><dt className="text-[13px] text-muted-foreground">{k}</dt><dd className="text-sm font-medium tabular-nums">{v}</dd></div>
         ))}
       </dl>
-      <h2 className="mt-8 text-[17px] font-semibold">Pièces</h2>
+      <h2 className="mb-4 mt-10 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Pièces</h2>
       {s.docs.length === 0 ? (
-        <p className="mt-2 text-[14px] text-muted-foreground">Aucune pièce jointe pour l&apos;instant.</p>
+        <p className="rounded-xl border border-dashed border-border-strong bg-card px-5 py-6 text-center text-[13px] text-muted-foreground">Aucune pièce jointe pour l&apos;instant.</p>
       ) : (
-        <ul className="mt-3 divide-y rounded-2xl border bg-card">
+        <ul className="divide-y rounded-xl border bg-card">
           {s.docs.map((doc) => (
             <li key={doc.id} className="flex items-center gap-3 px-5 py-3">
-              <FileText className="h-4 w-4 text-muted-foreground" aria-hidden />
+              <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-medium">{DOC_KINDS.find((k) => k.kind === doc.kind)?.label ?? "Document"}</p>
-                <p className="truncate text-[12.5px] text-muted-foreground">{doc.name}</p>
+                <p className="text-sm font-medium">{DOC_KINDS.find((k) => k.kind === doc.kind)?.label ?? "Document"}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{doc.name}</p>
               </div>
-              {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium text-leman hover:underline">Ouvrir</a>}
+              {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-1 text-[13px] font-medium text-leman hover:underline md:min-h-0">Ouvrir</a>}
             </li>
           ))}
         </ul>

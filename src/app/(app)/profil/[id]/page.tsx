@@ -9,6 +9,8 @@ import { ProfileView } from "@/components/profile/profile-view";
 import type { ProfileData } from "@/components/profile/profile-showcase";
 import { getPublicPosts, profileToAuthor } from "@/lib/profile-posts";
 import { BackButton } from "@/components/ui/back-button";
+import { Button } from "@/components/ui/button";
+import { UserRound } from "lucide-react";
 import type { Profile } from "@/lib/profile-types";
 import { gmvVolume } from "@/lib/demo/derive";
 import { DEMO_TODAY } from "@/lib/demo/clock";
@@ -46,18 +48,17 @@ export default function ProfilByIdPage({ params }: { params: Promise<{ id: strin
 
   if (!profile) {
     return (
-      <div className="max-w-md mx-auto py-20 text-center animate-fade-in">
-        <h1 className="text-xl font-semibold text-[var(--foreground)]">Profil introuvable</h1>
-        <p className="text-sm mt-2 text-[var(--text-muted)]">
-          Ce profil n&apos;existe pas ou n&apos;est plus public.
-        </p>
-        <button
-          onClick={() => router.push("/explorer")}
-          className="mt-6 px-4 py-2 text-sm font-medium rounded-xl transition-colors"
-          style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
-        >
-          Explorer les biens
-        </button>
+      <div className="mx-auto w-full max-w-md py-16">
+        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border-strong bg-card px-6 py-10 text-center">
+          <UserRound className="h-6 w-6 text-muted-foreground" aria-hidden />
+          <h1 className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em]">Profil introuvable</h1>
+          <p className="max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+            Ce profil n&apos;existe pas ou n&apos;est plus public.
+          </p>
+          <Button variant="outline" size="sm" className="mt-1" onClick={() => router.push("/explorer")}>
+            Explorer les biens
+          </Button>
+        </div>
       </div>
     );
   }
@@ -98,8 +99,8 @@ export default function ProfilByIdPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <div className="md:hidden mb-2 -mt-2">
-        <BackButton fallbackHref="/feed" />
+      <div className="-mt-2 mb-2 md:hidden">
+        <BackButton fallbackHref="/explorer" />
       </div>
       {primeAccess && !primeAccess.eligible && (
         <div className="mb-3">

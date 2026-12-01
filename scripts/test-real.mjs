@@ -197,6 +197,7 @@ try {
 
   /* 6. Paiement : l'apporteur indique son TWINT, le vendeur paie, l'apporteur confirme. */
   await ap.goto(`${APP}/reglements`);
+  await ap.waitForLoadState("networkidle");
   await ap.getByLabel("Numéro TWINT").fill("079 123 45 67");
   await ap.getByRole("button", { name: "Enregistrer" }).click();
   await ap.getByText("Enregistré.").waitFor({ timeout: 10000 });

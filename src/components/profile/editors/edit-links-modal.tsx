@@ -44,7 +44,7 @@ export function EditLinksModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       onSubmit={save}
     >
-      <div className="rounded-xl border border-[var(--input-border)] bg-[var(--input-bg)] p-3 space-y-3">
+      <div className="rounded-xl border border-input bg-card p-3 space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <Field label="Type">
             <SelectInput value={type} onChange={(e) => setType(e.target.value as LinkType)}>
@@ -69,23 +69,23 @@ export function EditLinksModal({ onClose }: { onClose: () => void }) {
         <button
           type="button"
           onClick={add}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition-opacity"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border-strong bg-card text-foreground text-sm font-medium hover:bg-subtle transition-colors max-md:min-h-11"
         >
           <Plus size={16} /> Ajouter le lien
         </button>
       </div>
 
       {links.length === 0 ? (
-        <p className="text-sm text-[var(--text-muted)] py-2 text-center">Aucun lien pour l'instant.</p>
+        <p className="text-sm text-muted-foreground py-2 text-center">Aucun lien pour l'instant.</p>
       ) : (
         <ul className="space-y-1.5">
           {links.map((l) => (
-            <li key={l.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--card-border)]">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] w-20 shrink-0">
+            <li key={l.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card border border-border">
+              <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground w-20 shrink-0">
                 {LINK_TYPE_LABELS[l.type]}
               </span>
-              <span className="text-sm text-[var(--foreground)] flex-1 truncate">{l.label || l.url}</span>
-              <button type="button" onClick={() => remove(l.id)} aria-label="Supprimer" className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] transition-colors">
+              <span className="text-sm text-foreground flex-1 truncate">{l.label || l.url}</span>
+              <button type="button" onClick={() => remove(l.id)} aria-label="Supprimer" className="h-11 w-11 md:h-8 md:w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-danger-soft hover:text-danger transition-colors">
                 <X size={14} />
               </button>
             </li>

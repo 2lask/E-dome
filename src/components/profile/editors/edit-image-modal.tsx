@@ -82,7 +82,7 @@ export function EditImageModal({
       onSubmit={save}
     >
       {/* Aperçu */}
-      <div className="rounded-xl overflow-hidden border border-[var(--card-border)] bg-[var(--hover-bg)]">
+      <div className="rounded-xl overflow-hidden border border-border bg-subtle">
         {value ? (
           isBanner ? (
             <img src={value} alt="" className="w-full h-32 object-cover" />
@@ -92,7 +92,7 @@ export function EditImageModal({
             </div>
           )
         ) : (
-          <div className={`flex items-center justify-center text-xs text-[var(--text-muted)] ${isBanner ? "h-32" : "h-36"}`}>
+          <div className={`flex items-center justify-center text-[12px] text-muted-foreground ${isBanner ? "h-32" : "h-36"}`}>
             Aucune image
           </div>
         )}
@@ -108,14 +108,14 @@ export function EditImageModal({
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[var(--card-border)] text-sm font-medium text-[var(--foreground)] hover:bg-[var(--hover-bg)] transition-colors"
+        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-subtle transition-colors"
       >
         <Upload size={16} /> Téléverser une image
       </button>
 
       <Field label="… ou coller une URL d'image" error={error}>
         <div className="relative">
-          <LinkIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <LinkIcon size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <TextInput
             value={value.startsWith("data:") ? "" : value}
             onChange={(e) => { setValue(e.target.value); setError(undefined); }}
@@ -126,7 +126,7 @@ export function EditImageModal({
         </div>
       </Field>
       {value.startsWith("data:") && (
-        <p className="text-[11px] text-[var(--text-muted)]">Image importée depuis votre appareil.</p>
+        <p className="text-[11px] text-muted-foreground">Image importée depuis votre appareil.</p>
       )}
     </ModalShell>
   );

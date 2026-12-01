@@ -5,15 +5,13 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { saveMyAgency } from "@/lib/supabase/agency-actions";
 import { isValidSlug, slugify, type Agency } from "@/lib/agences";
 
 /* ── La fiche d'une agence (création et modification) ───────────────────────
    Deux minutes : le nom, l'adresse de la page, la ville. Le reste est
    facultatif. L'adresse se déduit du nom tant qu'on ne la touche pas. */
-
-const FIELD =
-  "w-full rounded-lg border border-input bg-card px-3 py-2.5 text-[14px] leading-relaxed shadow-xs outline-none placeholder:text-muted-foreground hover:border-foreground/25 focus:border-leman";
 
 export function AgencyForm({ initial }: { initial?: Agency | null }) {
   const router = useRouter();
@@ -46,7 +44,7 @@ export function AgencyForm({ initial }: { initial?: Agency | null }) {
   };
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-medium">Nom de l&apos;agence</span>
@@ -60,19 +58,19 @@ export function AgencyForm({ initial }: { initial?: Agency | null }) {
 
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-medium">Adresse de votre page</span>
-        <div className="flex items-center rounded-lg border border-input bg-subtle/60 shadow-xs focus-within:border-leman">
+        <div className="flex h-10 items-center rounded-lg border border-input bg-card transition-[border-color,box-shadow] duration-150 hover:border-foreground/45 focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15 max-md:min-h-11">
           <span className="shrink-0 pl-3 text-[13px] text-muted-foreground">e-dome · /agences/</span>
           <input
             value={effectiveSlug}
             onChange={(e) => { setSlugTouched(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); }}
-            className="min-w-0 flex-1 bg-transparent px-1 py-2.5 text-[14px] outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent px-1 font-mono text-[15px] outline-none md:text-sm"
             aria-label="Adresse de votre page"
             maxLength={40}
             data-focus-ring="none"
           />
         </div>
         {effectiveSlug && !isValidSlug(effectiveSlug) && (
-          <span className="mt-1 block text-[12px] text-[var(--danger-text)]">3 à 40 caractères : lettres, chiffres et tirets (pas au début ni à la fin).</span>
+          <span className="mt-1.5 block text-[12px] text-danger">3 à 40 caractères : lettres, chiffres et tirets (pas au début ni à la fin).</span>
         )}
       </label>
 
@@ -83,7 +81,7 @@ export function AgencyForm({ initial }: { initial?: Agency | null }) {
 
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-medium">Présentation <span className="font-normal text-muted-foreground">(facultatif)</span></span>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={1500} className={FIELD}
+        <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} maxLength={1500}
           placeholder="Qui vous êtes, ce que vous vendez, comment vous traitez les apporteurs." />
       </label>
 
@@ -105,13 +103,13 @@ export function AgencyForm({ initial }: { initial?: Agency | null }) {
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-medium">Numéro IDE <span className="font-normal text-muted-foreground">(pour le badge « agence vérifiée »)</span></span>
         <Input value={uidNumber} onChange={(e) => setUidNumber(e.target.value)} placeholder="CHE-123.456.789" maxLength={20} />
-        <span className="mt-1 block text-[12px] text-muted-foreground">E-Dome contrôle le numéro au registre du commerce avant d&apos;afficher le badge. Le modifier retire le badge.</span>
+        <span className="mt-1.5 block text-[12px] text-muted-foreground">E-Dome contrôle le numéro au registre du commerce avant d&apos;afficher le badge. Le modifier retire le badge.</span>
       </label>
 
-      {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-[13px] text-[var(--danger-text)]">{error}</p>}
-      {saved && <p role="status" className="rounded-lg bg-leman-soft px-3 py-2 text-[13px] text-leman">Fiche enregistrée.</p>}
+      {error && <p role="alert" className="rounded-lg chip-danger-soft px-3 py-2 text-[13px]">{error}</p>}
+      {saved && <p role="status" className="rounded-lg chip-success-soft px-3 py-2 text-[13px]">Fiche enregistrée.</p>}
 
-      <Button type="submit" variant="accent" disabled={isPending}>
+      <Button type="submit" disabled={isPending}>
         {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
         {initial ? "Enregistrer" : "Créer le programme de mon agence"}
       </Button>

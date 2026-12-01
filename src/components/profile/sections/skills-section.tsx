@@ -33,7 +33,7 @@ export function SkillsSection({
           {list.map((s) => (
             <li
               key={s.id}
-              className="px-3 py-1.5 rounded-full text-sm font-medium bg-[var(--hover-bg)] text-[var(--foreground)]"
+              className="rounded-md bg-subtle px-2.5 py-1 text-[13px] font-medium text-foreground"
             >
               {s.name}
             </li>

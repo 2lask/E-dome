@@ -3,6 +3,9 @@ import Link from "next/link";
 import { BadgeCheck, MapPin, ArrowRight, Building2 } from "lucide-react";
 import { listAgencies } from "@/lib/supabase/agency-actions";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = {
   title: "Agences partenaires",
@@ -16,33 +19,37 @@ export const metadata: Metadata = {
 export default async function AgencesPage() {
   const { agencies, ready } = await listAgencies();
   return (
-    <div className="mx-auto max-w-6xl">
-      <p className="eyebrow">Programmes d&apos;apporteurs</p>
-      <h1 className="page-heading mt-1.5 text-[30px] sm:text-[34px]">Les agences qui récompensent votre réseau</h1>
-      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-        Présentez-leur un propriétaire qui vend, un acheteur ou un locataire : chacune affiche ses montants, fixes et
-        dus à l&apos;acceptation du contact.
-      </p>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        className="mb-8"
+        eyebrow="Programmes d'apporteurs"
+        title="Les agences qui récompensent votre réseau"
+        description="Présentez-leur un propriétaire qui vend, un acheteur ou un locataire : chacune affiche ses montants, fixes et dus à l'acceptation du contact."
+      />
 
       {!ready ? (
-        <p role="status" className="mt-8 rounded-lg bg-warning-soft px-4 py-3 text-[13px]">Les agences arrivent bientôt (base à mettre à jour).</p>
+        <p role="status" className="rounded-lg chip-warning-soft px-4 py-3 text-[13px]">Les agences arrivent bientôt (base à mettre à jour).</p>
       ) : agencies.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-dashed p-8 text-center">
-          <Building2 className="mx-auto h-7 w-7 text-muted-foreground" aria-hidden />
-          <p className="mt-3 text-[15px] font-medium">Aucune agence inscrite pour l&apos;instant</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">Les premières agences pilotes de Neuchâtel et Lausanne apparaîtront ici.</p>
-        </div>
+        <EmptyState
+          icon={Building2}
+          title="Aucune agence inscrite pour l'instant"
+          description="Les agences qui publient leur programme d'apporteurs apparaîtront ici."
+          className="py-14"
+        />
       ) : (
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {agencies.map((a) => (
             <li key={a.id}>
-              <Link href={`/agences/${a.slug}`} className="group flex h-full flex-col rounded-2xl border bg-card p-5 shadow-xs hover:border-foreground/20 hover:shadow-md">
+              <Link
+                href={`/agences/${a.slug}`}
+                className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-leman/30"
+              >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[16px] font-semibold leading-snug group-hover:underline">{a.name}</p>
-                  {a.verified && <BadgeCheck className="h-5 w-5 shrink-0 text-leman" aria-label="Agence vérifiée" />}
+                  <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em] group-hover:underline">{a.name}</h2>
+                  {a.verified && <BadgeCheck className="h-4 w-4 shrink-0 text-leman" aria-label="Agence vérifiée" />}
                 </div>
                 <p className="mt-1 inline-flex items-center gap-1 text-[13px] text-muted-foreground"><MapPin className="h-3.5 w-3.5" aria-hidden />{a.zone || a.city}</p>
-                {a.description && <p className="mt-3 line-clamp-3 flex-1 text-[13.5px] leading-relaxed text-foreground/80">{a.description}</p>}
+                {a.description && <p className="mt-3 line-clamp-3 flex-1 text-[13px] leading-relaxed text-secondary-text">{a.description}</p>}
                 <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-leman">Voir le programme <ArrowRight className="h-3.5 w-3.5" aria-hidden /></span>
               </Link>
             </li>
@@ -50,13 +57,15 @@ export default async function AgencesPage() {
         </ul>
       )}
 
-      <section className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card p-6">
+      <Card className="mt-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <p className="text-[16px] font-semibold">Vous êtes une agence ou une régie ?</p>
-          <p className="mt-1 text-[13.5px] text-muted-foreground">Votre programme d&apos;apporteurs en deux minutes. Formule pilote gratuite.</p>
+          <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Vous êtes une agence ou une régie ?</h2>
+          <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">Votre programme d&apos;apporteurs en deux minutes. Formule pilote gratuite.</p>
         </div>
-        <Button asChild variant="accent"><Link href="/agence">Créer le programme de mon agence</Link></Button>
-      </section>
+        <Button asChild className="shrink-0">
+          <Link href="/agence">Créer le programme de mon agence <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+        </Button>
+      </Card>
     </div>
   );
 }

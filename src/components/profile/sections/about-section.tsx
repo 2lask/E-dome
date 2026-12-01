@@ -17,7 +17,7 @@ export function AboutSection({
   return (
     <SectionShell title="À propos" isOwn={isOwn} onEdit={has ? () => open({ type: "about" }) : undefined}>
       {has ? (
-        <p className="text-sm leading-relaxed text-[var(--text-secondary)] whitespace-pre-wrap">
+        <p className="text-sm leading-relaxed text-secondary-text whitespace-pre-wrap">
           {profile.about}
         </p>
       ) : (

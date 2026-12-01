@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { X, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /* Coquille de modale d'édition réutilisée par toutes les sections du profil
    (À propos, Expériences, Formation, Compétences, Liens…). Overlay + panneau
@@ -46,57 +47,45 @@ export function ModalShell({
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-fade-in" onClick={onClose} />
-      <div className="relative w-full sm:max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-t-2xl sm:rounded-2xl bg-[var(--card)] border border-[var(--card-border)] shadow-2xl animate-scale-in overflow-hidden">
+      <div className="absolute inset-0 bg-ink/40 animate-fade-in" onClick={onClose} />
+      <div className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl border bg-card shadow-overlay animate-scale-in sm:max-h-[88vh] sm:max-w-lg sm:rounded-xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[var(--card-border)] shrink-0">
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-[var(--foreground)] truncate">{title}</h2>
-            {subtitle && <p className="text-xs text-[var(--text-muted)] mt-0.5">{subtitle}</p>}
+            <h2 className="truncate text-[15px] font-semibold leading-snug tracking-[-0.01em]">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p>}
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)] transition-colors"
+            className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground md:h-9 md:w-9"
           >
-            <X size={18} />
+            <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto px-5 py-4 space-y-4">{children}</div>
+        <div className="space-y-5 overflow-y-auto px-5 py-5">{children}</div>
 
         {/* Footer */}
-        <div className="flex items-center gap-3 px-5 py-4 border-t border-[var(--card-border)] shrink-0">
+        <div className="flex shrink-0 items-center gap-2 border-t px-5 py-4">
           {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--destructive)] hover:opacity-80 transition-opacity mr-auto"
-            >
-              <Trash2 size={15} /> Supprimer
-            </button>
+            <Button type="button" variant="ghost" onClick={onDelete} className="mr-auto text-danger hover:bg-danger-soft hover:text-danger">
+              <Trash2 className="h-4 w-4" aria-hidden /> Supprimer
+            </Button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            className={`px-4 py-2 text-sm font-medium rounded-full border border-[var(--card-border)] text-[var(--foreground)] hover:bg-[var(--hover-bg)] transition-colors ${onDelete ? "" : "ml-auto"}`}
-          >
+          <Button type="button" variant="outline" onClick={onClose} className={onDelete ? undefined : "ml-auto"}>
             Annuler
-          </button>
-          <button
-            type="button"
-            onClick={onSubmit}
-            disabled={submitDisabled}
-            className="px-5 py-2 text-sm font-semibold rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-          >
+          </Button>
+          <Button type="button" onClick={onSubmit} disabled={submitDisabled}>
             {submitLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

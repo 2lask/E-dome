@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { FileText, Upload, Trash2, Eye, Loader2, ShieldCheck, Check, Circle, Database, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -20,7 +23,8 @@ import { cn } from "@/lib/utils";
    écrit (lien temporaire, 30 jours, révocable) peuvent les ouvrir. */
 
 const MAX_BYTES = 10 * 1024 * 1024;
-const selectCls = "h-10 w-full rounded-lg border border-input bg-card px-3 text-[14px] shadow-xs outline-none focus:border-leman";
+const selectCls = "h-10 w-full rounded-lg border border-input bg-card px-3 text-[15px] transition-[border-color,box-shadow] duration-150 hover:border-foreground/45 focus-visible:outline-none focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15 max-md:min-h-11 md:text-sm";
+const LABEL = "mb-1.5 block text-[13px] font-medium";
 
 export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs: DossierDoc[]; ready: boolean }) {
   const router = useRouter();
@@ -81,76 +85,76 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
     });
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="page-heading text-[30px]">Mon dossier de location</h1>
-          <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">
-            Remplissez-le une fois. Joignez-le ensuite en un clic à chaque demande de location : le propriétaire reçoit un dossier
-            complet, vous ne refaites plus jamais les mêmes copies.
-          </p>
-        </div>
-      </header>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        className="mb-8"
+        title="Mon dossier de location"
+        description="Remplissez-le une fois. Joignez-le ensuite en un clic à chaque demande de location : le propriétaire reçoit un dossier complet, vous ne refaites plus jamais les mêmes copies."
+      />
 
       {!ready && (
-        <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border bg-card p-4 text-[13px]">
+        <div role="status" className="mb-6 flex items-start gap-3 rounded-xl border bg-card p-4 text-[13px]">
           <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <p><strong>Base à mettre à jour.</strong> Le dossier attend la migration <code className="rounded bg-subtle px-1">supabase/migrations/005_dossier.sql</code>.</p>
+          <p><span className="font-medium">Base à mettre à jour.</span> Le dossier attend la migration <code className="rounded bg-subtle px-1 font-mono">supabase/migrations/005_dossier.sql</code>.</p>
         </div>
       )}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
-          <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
-            <h2 className="text-[16px] font-semibold">Votre situation</h2>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Situation</span>
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle>Votre situation</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-5 pt-5 sm:pt-6">
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+              <label className="block"><span className={LABEL}>Situation</span>
                 <select className={selectCls} value={d.situation} onChange={(e) => set("situation", e.target.value)}>
                   <option value="">Choisir…</option>{SITUATIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select></label>
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Employeur ou école</span>
+              <label className="block"><span className={LABEL}>Employeur ou école</span>
                 <Input value={d.employer} onChange={(e) => set("employer", e.target.value)} placeholder="Ex. HE-Arc, Migros, indépendant" /></label>
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Revenu mensuel net (ménage)</span>
+              <label className="block"><span className={LABEL}>Revenu mensuel net (ménage)</span>
                 <Input value={d.monthlyIncome ? formatNumber(d.monthlyIncome) : ""} onChange={(e) => set("monthlyIncome", Number(e.target.value.replace(/[^\d]/g, "")) || null)}
-                  inputMode="numeric" placeholder="0" trailing={<span className="pr-2 text-[12px] text-muted-foreground">CHF</span>} /></label>
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Nationalité ou permis</span>
+                  inputMode="numeric" placeholder="0" trailing={<span className="pr-2 text-[13px] text-muted-foreground">CHF</span>} /></label>
+              <label className="block"><span className={LABEL}>Nationalité ou permis</span>
                 <select className={selectCls} value={d.permit} onChange={(e) => set("permit", e.target.value)}>
                   <option value="">Choisir…</option>{PERMITS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                 </select></label>
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Adultes</span>
+              <label className="block"><span className={LABEL}>Adultes</span>
                 <Input value={String(d.occupants)} onChange={(e) => set("occupants", Number(e.target.value.replace(/[^\d]/g, "")) || 1)} inputMode="numeric" /></label>
-              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Enfants</span>
+              <label className="block"><span className={LABEL}>Enfants</span>
                 <Input value={String(d.children)} onChange={(e) => set("children", Number(e.target.value.replace(/[^\d]/g, "")) || 0)} inputMode="numeric" /></label>
             </div>
-            <div className="flex flex-wrap gap-5 text-[14px]">
-              <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-[var(--leman)]" checked={d.pets} onChange={(e) => set("pets", e.target.checked)} /> Animaux</label>
-              <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-[var(--leman)]" checked={d.smoker} onChange={(e) => set("smoker", e.target.checked)} /> Fumeur·se</label>
+            <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 md:min-h-0"><input type="checkbox" className="h-4 w-4 accent-[var(--leman)]" checked={d.pets} onChange={(e) => set("pets", e.target.checked)} /> Animaux</label>
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 md:min-h-0"><input type="checkbox" className="h-4 w-4 accent-[var(--leman)]" checked={d.smoker} onChange={(e) => set("smoker", e.target.checked)} /> Fumeur·se</label>
             </div>
-            <label className="block"><span className="mb-1.5 block text-[13px] font-medium">Présentation</span>
-              <textarea value={d.intro} onChange={(e) => set("intro", e.target.value)} rows={4} maxLength={2000}
-                placeholder="Qui vous êtes, pourquoi vous déménagez, ce qui fait de vous un bon locataire."
-                className="w-full rounded-lg border border-input bg-card px-3 py-2.5 text-[14px] leading-relaxed shadow-xs outline-none placeholder:text-muted-foreground focus:border-leman" /></label>
-            <Button onClick={save} disabled={isPending}>{isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Enregistrer</Button>
-          </section>
+            <label className="block"><span className={LABEL}>Présentation</span>
+              <Textarea value={d.intro} onChange={(e) => set("intro", e.target.value)} rows={4} maxLength={2000}
+                placeholder="Qui vous êtes, pourquoi vous déménagez, ce qui fait de vous un bon locataire." /></label>
+            <div className="flex justify-end border-t pt-5">
+              <Button onClick={save} disabled={isPending} className="w-full sm:w-auto">{isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Enregistrer</Button>
+            </div>
+            </CardContent>
+          </Card>
 
-          <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
-            <div className="flex items-center gap-2">
-              <Lock className="h-4 w-4 text-muted-foreground" aria-hidden />
-              <h2 className="text-[16px] font-semibold">Pièces justificatives</h2>
-            </div>
-            <p className="text-[13px] text-muted-foreground">PDF ou photo, 10 Mo au plus. Stockées en privé ; jamais visibles publiquement.</p>
-            <ul className="divide-y rounded-xl border">
+          <Card>
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2"><Lock className="h-4 w-4 text-muted-foreground" aria-hidden />Pièces justificatives</CardTitle>
+              <CardDescription>PDF ou photo, 10 Mo au plus. Stockées en privé ; jamais visibles publiquement.</CardDescription>
+            </CardHeader>
+            <ul className="divide-y">
               {DOC_KINDS.map((k) => {
                 const mine = docs.filter((x) => x.kind === k.kind);
                 return (
-                  <li key={k.kind} className="p-3.5">
+                  <li key={k.kind} className="px-5 py-4 sm:px-6">
                     <div className="flex flex-wrap items-start gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2 text-[14px] font-medium">
-                          {mine.length ? <Check className="h-4 w-4 text-leman" aria-hidden /> : <Circle className="h-4 w-4 text-muted-foreground/50" aria-hidden />}
+                        <p className="flex items-center gap-2 text-sm font-medium">
+                          {mine.length ? <Check className="h-4 w-4 shrink-0 text-success" aria-label="Fournie" /> : <Circle className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
                           {k.label}{k.required ? "" : <span className="text-[12px] font-normal text-muted-foreground"> · facultatif</span>}
                         </p>
-                        <p className="ml-6 text-[12.5px] text-muted-foreground">{k.hint}</p>
+                        <p className="ml-6 mt-0.5 text-[13px] leading-snug text-muted-foreground">{k.hint}</p>
                       </div>
                       <Button size="sm" variant="outline" disabled={uploading !== null || !ready} onClick={() => pick(k.kind)}>
                         {uploading === k.kind ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Upload className="h-4 w-4" aria-hidden />} Ajouter
@@ -159,11 +163,11 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
                     {mine.length > 0 && (
                       <ul className="ml-6 mt-2 space-y-1">
                         {mine.map((doc) => (
-                          <li key={doc.id} className="flex items-center gap-2 text-[13px]">
-                            <FileText className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                          <li key={doc.id} className="flex items-center gap-1 text-[13px]">
+                            <FileText className="mr-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
                             <span className="min-w-0 flex-1 truncate">{doc.name || "Document"}</span>
-                            <button type="button" onClick={() => void open(doc.id)} className="text-muted-foreground hover:text-foreground" aria-label="Ouvrir"><Eye className="h-4 w-4" /></button>
-                            <button type="button" onClick={() => remove(doc.id)} className="text-muted-foreground hover:text-foreground" aria-label="Supprimer"><Trash2 className="h-4 w-4" /></button>
+                            <button type="button" onClick={() => void open(doc.id)} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground md:h-8 md:w-8" aria-label={`Ouvrir ${doc.name || "le document"}`}><Eye className="h-4 w-4" aria-hidden /></button>
+                            <button type="button" onClick={() => remove(doc.id)} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-danger-soft hover:text-danger md:h-8 md:w-8" aria-label={`Supprimer ${doc.name || "le document"}`}><Trash2 className="h-4 w-4" aria-hidden /></button>
                           </li>
                         ))}
                       </ul>
@@ -174,31 +178,32 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
             </ul>
             <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden"
               onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
-          </section>
+          </Card>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded-2xl border bg-card p-5 shadow-xs">
-            <div className="flex items-center justify-between">
-              <p className="text-[14px] font-semibold">Dossier complet à</p>
-              <span className={cn("text-[22px] font-semibold tabular-nums", score.pct === 100 ? "text-leman" : "")}>{score.pct} %</span>
-            </div>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden>
-              <div className="h-full rounded-full bg-leman transition-[width]" style={{ width: `${score.pct}%` }} />
+          <Card className="p-5">
+            <p className="text-[13px] text-muted-foreground">Dossier complet à</p>
+            <p className={cn("mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums", score.pct === 100 ? "text-leman" : "text-foreground")}>{score.pct} %</p>
+            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-subtle" role="progressbar" aria-valuenow={score.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Complétude du dossier">
+              <div className="h-full rounded-full bg-leman transition-[width] duration-200" style={{ width: `${score.pct}%` }} />
             </div>
             {score.missing.length > 0 ? (
-              <ul className="mt-3 space-y-1 text-[13px] text-muted-foreground">
-                {score.missing.map((m) => <li key={m} className="flex items-center gap-2"><Circle className="h-3.5 w-3.5" aria-hidden />{m}</li>)}
-              </ul>
+              <>
+                <p className="mt-4 text-[12px] font-medium text-muted-foreground">À compléter</p>
+                <ul className="mt-1.5 space-y-1.5 text-[13px] text-secondary-text">
+                  {score.missing.map((m) => <li key={m} className="flex items-center gap-2"><Circle className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />{m}</li>)}
+                </ul>
+              </>
             ) : (
-              <p className="mt-3 text-[13px] text-muted-foreground">Prêt à être joint à vos demandes de location.</p>
+              <p className="mt-4 text-[13px] text-muted-foreground">Prêt à être joint à vos demandes de location.</p>
             )}
-          </div>
-          <div className="rounded-2xl border bg-card p-5 text-[13px] leading-relaxed text-muted-foreground">
-            <p className="flex items-center gap-2 font-medium text-foreground"><ShieldCheck className="h-4 w-4 text-leman" aria-hidden /> Qui voit votre dossier ?</p>
+          </Card>
+          <Card className="p-5 text-[13px] leading-relaxed text-muted-foreground">
+            <p className="flex items-center gap-2 text-[15px] font-semibold text-foreground"><ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden /> Qui voit votre dossier ?</p>
             <p className="mt-1.5">Seulement les propriétaires à qui vous écrivez en cochant « Joindre mon dossier », via un lien personnel valable 30 jours. Vous pouvez tout révoquer à tout moment.</p>
-            <Button size="sm" variant="outline" className="mt-3" onClick={revoke} disabled={isPending}>Révoquer tous mes liens</Button>
-          </div>
+            <Button size="sm" variant="outline" className="mt-4 max-md:min-h-11" onClick={revoke} disabled={isPending}>Révoquer tous mes liens</Button>
+          </Card>
         </aside>
       </div>
     </div>

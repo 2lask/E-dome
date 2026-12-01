@@ -69,7 +69,7 @@ export function EditSkillsModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={add}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition-opacity"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border-strong bg-card text-foreground text-sm font-medium hover:bg-subtle transition-colors max-md:min-h-11"
           >
             <Plus size={16} /> Ajouter
           </button>
@@ -77,20 +77,20 @@ export function EditSkillsModal({ onClose }: { onClose: () => void }) {
       </Field>
 
       {skills.length === 0 ? (
-        <p className="text-sm text-[var(--text-muted)] py-4 text-center">Aucune compétence pour l'instant.</p>
+        <p className="text-sm text-muted-foreground py-4 text-center">Aucune compétence pour l'instant.</p>
       ) : (
         <ul className="space-y-1.5">
           {skills.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--input-bg)] border border-[var(--input-border)]">
-              <span className="text-xs tabular-nums text-[var(--text-muted)] w-4">{i + 1}</span>
-              <span className="text-sm text-[var(--foreground)] flex-1 truncate">{s.name}</span>
-              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Monter" className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors">
+            <li key={s.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-card border border-input">
+              <span className="w-4 text-[12px] tabular-nums text-muted-foreground">{i + 1}</span>
+              <span className="text-sm text-foreground flex-1 truncate">{s.name}</span>
+              <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Monter" className="h-11 w-11 md:h-8 md:w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-subtle hover:text-foreground disabled:opacity-30 transition-colors">
                 <ArrowUp size={14} />
               </button>
-              <button type="button" onClick={() => move(i, 1)} disabled={i === skills.length - 1} aria-label="Descendre" className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)] disabled:opacity-30 transition-colors">
+              <button type="button" onClick={() => move(i, 1)} disabled={i === skills.length - 1} aria-label="Descendre" className="h-11 w-11 md:h-8 md:w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-subtle hover:text-foreground disabled:opacity-30 transition-colors">
                 <ArrowDown size={14} />
               </button>
-              <button type="button" onClick={() => remove(s.id)} aria-label="Supprimer" className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--destructive)]/10 hover:text-[var(--destructive)] transition-colors">
+              <button type="button" onClick={() => remove(s.id)} aria-label="Supprimer" className="h-11 w-11 md:h-8 md:w-8 shrink-0 rounded-md flex items-center justify-center text-muted-foreground hover:bg-danger-soft hover:text-danger transition-colors">
                 <X size={14} />
               </button>
             </li>

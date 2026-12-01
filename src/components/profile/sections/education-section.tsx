@@ -29,20 +29,20 @@ export function EducationSection({
         <ul className="space-y-5">
           {list.map((edu) => (
             <li key={edu.id} className="flex gap-3.5">
-              <div className="shrink-0 w-11 h-11 rounded-lg bg-[var(--hover-bg)] flex items-center justify-center text-[var(--text-muted)]">
+              <div className="shrink-0 w-11 h-11 rounded-lg bg-subtle flex items-center justify-center text-muted-foreground">
                 <GraduationCap size={18} />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--foreground)]">{edu.school}</h3>
+                    <h3 className="text-sm font-semibold text-foreground">{edu.school}</h3>
                     {(edu.degree || edu.field) && (
-                      <p className="text-sm text-[var(--text-secondary)]">
+                      <p className="text-sm text-secondary-text">
                         {[edu.degree, edu.field].filter(Boolean).join(" · ")}
                       </p>
                     )}
                     {(edu.startYear || edu.endYear) && (
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                      <p className="text-[12px] text-muted-foreground mt-0.5">
                         {edu.startYear ?? "?"} – {edu.endYear ?? "?"}
                       </p>
                     )}
@@ -51,14 +51,14 @@ export function EducationSection({
                     <button
                       onClick={() => open({ type: "education", item: edu })}
                       aria-label="Modifier la formation"
-                      className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--hover-bg)] hover:text-[var(--foreground)] transition-colors"
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg md:h-8 md:w-8 text-muted-foreground hover:bg-subtle hover:text-foreground transition-colors"
                     >
                       <Pencil size={15} />
                     </button>
                   )}
                 </div>
                 {edu.description && (
-                  <p className="text-sm leading-relaxed text-[var(--text-secondary)] mt-2 whitespace-pre-wrap">
+                  <p className="text-sm leading-relaxed text-secondary-text mt-2 whitespace-pre-wrap">
                     {edu.description}
                   </p>
                 )}

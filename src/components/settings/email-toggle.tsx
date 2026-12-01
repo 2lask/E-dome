@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { Switch } from "@/components/ui/switch";
 import { setEmailNotifications } from "@/lib/supabase/notification-actions";
 import { cn } from "@/lib/utils";
 
 /* Interrupteur des e-mails de notification (enregistré immédiatement). */
-export function EmailToggle({ initial }: { initial: boolean }) {
+export function EmailToggle({ initial, id }: { initial: boolean; id?: string }) {
   const [on, setOn] = useState(initial);
   const [error, setError] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -21,19 +22,17 @@ export function EmailToggle({ initial }: { initial: boolean }) {
   };
 
   return (
-    <div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label="Recevoir les e-mails de notification"
-        onClick={toggle}
+    <div className="flex flex-col items-end">
+      <Switch
+        id={id}
+        checked={on}
+        onCheckedChange={toggle}
         disabled={isPending}
-        className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors", on ? "bg-leman" : "bg-foreground/20")}
-      >
-        <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow transition-transform", on ? "translate-x-5.5" : "translate-x-0.5")} />
-      </button>
-      {error && <p role="alert" className="mt-1 text-[12px] text-[var(--danger-text)]">Non enregistré. Réessayez.</p>}
+        aria-label="Recevoir les e-mails de notification"
+        /* Bord AA (3:1) quand l'interrupteur est éteint. */
+        className={cn(!on && "bg-input")}
+      />
+      {error && <p role="alert" className="mt-1.5 text-[12px] text-danger">Non enregistré. Réessayez.</p>}
     </div>
   );
 }

@@ -3,6 +3,9 @@ import { Sparkles, Truck, ShieldCheck, Clock3 } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyMoveRequests } from "@/lib/supabase/move-actions";
 import { MoveForm } from "@/components/demenagement/move-form";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { frDay } from "@/lib/my-property";
 import { MOVE_STATUS_LABEL, SERVICE_LABEL, isMoveService, type MoveService } from "@/lib/demenagement";
 
@@ -27,62 +30,71 @@ export default async function DemenagementPage({
   const service = (sp.service ?? "").split(",").filter(isMoveService) as MoveService[];
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <p className="eyebrow">Déménagement</p>
-      <h1 className="page-heading mt-1.5 text-[30px] sm:text-[36px]">Un déménagement, une seule demande</h1>
-      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-        Nettoyage de fin de bail, déménageurs, débarras : décrivez votre besoin une fois, recevez
-        jusqu&apos;à trois devis d&apos;artisans de votre région. Gratuit et sans engagement.
-      </p>
+    <div className="mx-auto w-full max-w-6xl">
+      <PageHeader
+        className="mb-8"
+        eyebrow="Déménagement"
+        title="Un déménagement, une seule demande"
+        description="Nettoyage de fin de bail, déménageurs, débarras : décrivez votre besoin une fois, recevez jusqu'à trois devis d'artisans de votre région. Gratuit et sans engagement."
+      />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_300px]">
-        <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-          {ready ? (
-            <MoveForm
-              defaults={{
-                name: user ? `${user.firstName} ${user.lastName}`.trim() : "",
-                email: user?.email ?? "",
-                fromCity: (sp.depuis ?? "").slice(0, 80),
-                services: service,
-                propertyId: /^[0-9a-f-]{36}$/i.test(sp.bien ?? "") ? sp.bien! : "",
-              }}
-            />
-          ) : (
-            <p role="status" className="rounded-lg bg-warning-soft px-3 py-2.5 text-[13px]">Le service ouvre bientôt (base à mettre à jour).</p>
-          )}
-        </section>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
+        <Card>
+          <CardHeader className="border-b">
+            <CardTitle>Votre demande de devis</CardTitle>
+          </CardHeader>
+          <CardContent className="pt-5 sm:pt-6">
+            {ready ? (
+              <MoveForm
+                defaults={{
+                  name: user ? `${user.firstName} ${user.lastName}`.trim() : "",
+                  email: user?.email ?? "",
+                  fromCity: (sp.depuis ?? "").slice(0, 80),
+                  services: service,
+                  propertyId: /^[0-9a-f-]{36}$/i.test(sp.bien ?? "") ? sp.bien! : "",
+                }}
+              />
+            ) : (
+              <p role="status" className="rounded-lg chip-warning-soft px-3 py-2.5 text-[13px]">Le service ouvre bientôt (base à mettre à jour).</p>
+            )}
+          </CardContent>
+        </Card>
 
-        <aside className="space-y-3">
-          {[
-            { icon: Sparkles, t: "Garantie de remise", d: "Le nettoyage de fin de bail est refait si la régie le refuse à l'état des lieux (selon l'artisan, précisé dans son devis)." },
-            { icon: Truck, t: "Tout en une fois", d: "Nettoyage, transport, débarras, peinture, garde-meubles." },
-            { icon: Clock3, t: "Devis rapides", d: "Les artisans vous contactent directement." },
-            { icon: ShieldCheck, t: "Vos coordonnées protégées", d: "Transmises à trois artisans au plus, jamais revendues ailleurs." },
-          ].map(({ icon: Icon, t, d }) => (
-            <div key={t} className="rounded-2xl border bg-card p-4">
-              <Icon className="h-5 w-5 text-leman" aria-hidden />
-              <p className="mt-2 text-[14px] font-semibold">{t}</p>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{d}</p>
-            </div>
-          ))}
+        <aside aria-label="Ce qui est inclus" className="lg:self-start">
+          <ul className="divide-y rounded-xl border bg-card">
+            {[
+              { icon: Sparkles, t: "Garantie de remise", d: "Le nettoyage de fin de bail est refait si la régie le refuse à l'état des lieux (selon l'artisan, précisé dans son devis)." },
+              { icon: Truck, t: "Tout en une fois", d: "Nettoyage, transport, débarras, peinture, garde-meubles." },
+              { icon: Clock3, t: "Devis rapides", d: "Les artisans vous contactent directement." },
+              { icon: ShieldCheck, t: "Vos coordonnées protégées", d: "Transmises à trois artisans au plus, jamais revendues ailleurs." },
+            ].map(({ icon: Icon, t, d }) => (
+              <li key={t} className="flex gap-3 p-4">
+                <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{t}</span>
+                  <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </aside>
       </div>
 
       {requests.length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-[18px] font-semibold">Vos demandes</h2>
-          <ul className="mt-3 divide-y rounded-2xl border bg-card">
+        <section className="mt-10" aria-labelledby="mes-demenagements">
+          <h2 id="mes-demenagements" className="mb-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Vos demandes</h2>
+          <ul className="divide-y rounded-xl border bg-card">
             {requests.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3.5 text-[13.5px]">
-                <span className="flex-1">{r.services.map((s) => SERVICE_LABEL[s]).join(", ")} · {r.fromCity}{r.moveDate ? ` · ${frDay(r.moveDate)}` : ""}</span>
-                <span className="rounded-md bg-subtle px-2 py-0.5 text-[12px]">{MOVE_STATUS_LABEL[r.status]}</span>
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                <span className="min-w-0 flex-1">{r.services.map((s) => SERVICE_LABEL[s]).join(", ")} · {r.fromCity}{r.moveDate ? ` · ${frDay(r.moveDate)}` : ""}</span>
+                <StatusBadge tone="neutral">{MOVE_STATUS_LABEL[r.status]}</StatusBadge>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <p className="mt-10 text-[12px] leading-relaxed text-muted-foreground">
+      <p className="mt-10 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
         E-Dome transmet votre demande ; le contrat se conclut directement entre vous et l&apos;artisan choisi. Vous pouvez
         demander l&apos;effacement de votre demande à tout moment (page Contact).
       </p>
