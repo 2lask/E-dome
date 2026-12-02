@@ -1,0 +1,19 @@
+{
+  "_doc": "Plafonds du labo. Les valeurs « max » sont des plafonds durs : une option plus grande est ramenée au plafond.",
+  "agents": { "default": 12, "max": 200 },
+  "concurrency": { "default": 5, "max": 10 },
+  "minutes": { "default": 5, "max": 30 },
+  "maxStepsPerSession": 40,
+  "minSessionMs": 30000,
+  "maxSessionMs": 180000,
+  "navTimeoutMs": 20000,
+  "actionTimeoutMs": 5000,
+  "slowPageMs": { "bureau": 3000, "tablette": 4000, "mobile": 5000 },
+  "stallMs": 8000,
+  "stopPollMs": 1000,
+  "maxScreenshots": 20,
+  "maxRps": 5,
+  "humanDelayScale": 0.3,
+  "errorBreaker": { "windowMs": 60000, "rate": 0.2, "minSamples": 20 },
+  "deadLinkCheckMax": 150
+}

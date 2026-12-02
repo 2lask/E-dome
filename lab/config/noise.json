@@ -1,0 +1,10 @@
+{
+  "_doc": "Bruit toléré (expressions régulières, insensibles à la casse). ERR_BLOCKED_BY_CLIENT est la trace des requêtes bloquées par le labo lui-même : elles sont journalisées en blocked_request et jamais comptées comme problème. ERR_ABORTED : requêtes annulées par une navigation (vidéo, préchargement).",
+  "console": [
+    "net::ERR_BLOCKED_BY_CLIENT",
+    "Download the React DevTools"
+  ],
+  "requestFailed": [
+    "net::ERR_ABORTED"
+  ]
+}

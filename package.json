@@ -15,7 +15,10 @@
     "icons": "node scripts/generate-icons.mjs",
     "db:build": "node scripts/build-migrations.mjs",
     "db:check": "node scripts/db-check.mjs",
-    "test:real": "node scripts/test-real.mjs"
+    "test:real": "node scripts/test-real.mjs",
+    "lab:test": "node --test \"lab/test/*.test.mjs\"",
+    "lab:run": "node lab/runner/campaign.mjs",
+    "lab:report": "node lab/report/build.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",

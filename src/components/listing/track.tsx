@@ -15,7 +15,7 @@ export function track(propertyId: string, kind: TrackKind, ref?: string | null, 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ p: propertyId, k: kind, ...(ref ? { ref } : {}), ...(origin?.s ? { s: origin.s } : {}), ...(origin?.r ? { r: origin.r } : {}) }),
       keepalive: true,
-    });
+    }).catch(() => { /* réseau coupé ou bloqueur : le suivi ne doit jamais lever d'erreur */ });
   } catch {
     /* le suivi ne doit jamais gêner la page */
   }

@@ -80,3 +80,8 @@ out/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Laboratoire d'utilisateurs IA : sorties de campagne, environnement local, arrêt d'urgence
+lab/runs/
+lab/.env.lab
+lab/STOP

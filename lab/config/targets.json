@@ -1,0 +1,12 @@
+{
+  "_doc": "Liste blanche du labo (docs/LABO-IA.md §7.2). Seuls localhost et 127.0.0.1 sont des cibles. Tout hôte de production est refusé.",
+  "defaultTarget": "http://localhost:3002",
+  "appHosts": ["localhost", "127.0.0.1"],
+  "forbiddenHostSuffixes": [".vercel.app", ".vercel.com", ".netlify.app", ".pages.dev"],
+  "forbiddenHosts": [],
+  "forbiddenFromEnv": ["NEXT_PUBLIC_SITE_URL"],
+  "readOnlyAssetHosts": ["cdnjs.cloudflare.com"],
+  "supabaseReadPaths": ["/storage/v1/object/public/", "/rest/v1/"],
+  "blockedAppPaths": ["/api/", "/auth/callback", "/auth/deconnexion", "/auth/signout", "/admin"],
+  "testTargets": []
+}
