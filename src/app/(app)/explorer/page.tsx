@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { listPublicProperties } from "@/lib/supabase/property-actions";
+import { explorerFacets, searchPublicProperties } from "@/lib/supabase/property-actions";
+import { parseExplorerParams } from "@/lib/explorer-params";
 import { ExplorerView } from "@/components/listing/explorer-view";
 import { ExplorerSkeleton } from "@/components/listing/explorer-skeleton";
 
@@ -9,25 +10,27 @@ export const metadata: Metadata = {
   description: "Biens à vendre et à louer en Suisse romande, proposés directement par leurs propriétaires.",
 };
 
-/* ── /explorer (REBUILD.md §3) ───────────────────────────────────────────────
-   Composant serveur : lit les biens RÉELS (tous vendeurs, hors vendus) et
-   passe la main au client pour la recherche et les filtres. `?q=` pré-remplit
-   la recherche (menu ⌘K, ancienne page /recherche). Le squelette s'affiche
-   pendant la lecture (rendu en flux). */
+/* ── /explorer (REBUILD.md §3, PLAN-PRODUIT.md action 4) ─────────────────────
+   Composant serveur. Les filtres vivent dans l'adresse (`parseExplorerParams`,
+   schéma dans src/lib/explorer-params.ts) : Postgres filtre, trie et pagine
+   (24 par page, compte exact), et le client ne fait que réécrire l'URL.
+   `?q=` reste compatible (menu ⌘K, ancienne page /recherche), comme
+   `?prime=1`. Le squelette s'affiche au premier chargement ; ensuite, la
+   page reste en place et s'atténue pendant la mise à jour. */
 export default async function ExplorerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; prime?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { q, prime } = await searchParams;
+  const filters = parseExplorerParams(await searchParams);
   return (
     <Suspense fallback={<ExplorerSkeleton />}>
-      <Catalogue initialQuery={typeof q === "string" ? q.slice(0, 120) : ""} initialPrimeOnly={prime === "1"} />
+      <Catalogue filters={filters} />
     </Suspense>
   );
 }
 
-async function Catalogue({ initialQuery, initialPrimeOnly }: { initialQuery: string; initialPrimeOnly: boolean }) {
-  const biens = await listPublicProperties(200);
-  return <ExplorerView biens={biens} initialQuery={initialQuery} initialPrimeOnly={initialPrimeOnly} />;
+async function Catalogue({ filters }: { filters: ReturnType<typeof parseExplorerParams> }) {
+  const [result, facets] = await Promise.all([searchPublicProperties(filters), explorerFacets()]);
+  return <ExplorerView filters={{ ...filters, page: result.page }} result={result} facets={facets} />;
 }

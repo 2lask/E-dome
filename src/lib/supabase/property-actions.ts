@@ -6,6 +6,8 @@ import { createAdminClient } from "./admin";
 import type { MyProperty, NewPropertyInput } from "../my-property";
 import { estimateChf, type CommissionTerms } from "../commission";
 import type { PropertyType, TransactionType, Currency } from "../types";
+import { isIsoDate, isListingStatus, isValidFloor, isValidNpa, parseRooms, type ListingStatus } from "../swiss-listing";
+import { EXPLORER_PAGE_SIZE, textPattern, type ExplorerFilters } from "../explorer-params";
 
 /* ── Actions serveur : les biens EN BASE (chantier C4) ───────────────────────
 
@@ -16,21 +18,64 @@ import type { PropertyType, TransactionType, Currency } from "../types";
    Sans Supabase (mode démo) ou sans session : échec explicite / liste vide —
    l'appelant retombe sur la mémoire de session (aucune régression). */
 
-/* Les colonnes lues, partagées par les deux lectures. */
+/* Les colonnes lues, partagées par toutes les lectures. */
 const COLS =
   "id, host_id, title, description, type, transaction_type, price, currency, city, country, address, lat, lng, images, videos, bedrooms, bathrooms, area, amenities, featured, sold_to, analytics, created_at";
 
-/* La même chose + l'hôte joint (fiche publique). Deux FK vers profiles
-   (host_id, sold_to) → on désambiguïse par la colonne. */
-const COLS_WITH_HOST = `${COLS}, host:profiles!host_id (id, first_name, last_name, avatar, city, country, roles, active_role), primes ( amount_chf, active )`;
-/* Commission v2 (migration 009). Sans elle, on retombe sur la lecture v1. */
-const COLS_WITH_HOST_V2 = `${COLS}, host:profiles!host_id (id, first_name, last_name, avatar, city, country, roles, active_role), primes ( amount_chf, active, commission_kind, rate_pct, due_on )`;
+/* Format suisse (migration 013). La base de production peut ne pas l'avoir
+   encore : chaque lecture essaie d'abord AVEC ces colonnes, puis SANS
+   (erreurs PostgREST 42703 / PGRST204). Sans elles, les valeurs saisies sont
+   rangées dans `analytics.suisse` (relues ici, recopiées par la migration). */
+const SWISS_COLS = "rooms, postal_code, floor, available_from, monthly_charges, listing_status";
 
-type Res<T> = { data: T | null; error: { code?: string; message?: string } | null };
-async function withHost<T>(run: (cols: string) => PromiseLike<Res<T>>): Promise<Res<T>> {
-  const r = await run(COLS_WITH_HOST_V2);
-  if (r.error && ["42703", "PGRST200", "PGRST204"].includes(r.error.code ?? "")) return run(COLS_WITH_HOST);
-  return r;
+/* L'hôte joint (fiche publique). Deux FK vers profiles (host_id, sold_to) →
+   on désambiguïse par la colonne. Commission v2 (migration 009), sinon v1.
+   `inner` : seulement les biens qui ont une commission ACTIVE (filtre
+   « avec commission » de l'Explorer, jointure faite par Postgres). */
+const HOST = "host:profiles!host_id (id, first_name, last_name, avatar, city, country, roles, active_role)";
+const primesEmbed = (v2: boolean, inner: boolean) =>
+  `primes${inner ? "!inner" : ""} ( amount_chf, active${v2 ? ", commission_kind, rate_pct, due_on" : ""} )`;
+
+type DbError = { code?: string; message?: string } | null;
+type Res<T> = { data: T | null; error: DbError; count?: number | null };
+
+const MISSING_CODES = ["42703", "PGRST200", "PGRST204"];
+const isMissing = (e: DbError) => !!e && MISSING_CODES.includes(e.code ?? "");
+const SWISS_RE = /\b(rooms|postal_code|floor|available_from|monthly_charges|listing_status)\b/;
+
+/* Colonnes suisses absentes : on s'en souvient une minute, pour ne pas payer
+   une requête en échec à chaque lecture. Après la migration, tout revient
+   au plus tard 60 s plus tard (ou au redémarrage). */
+let swissMissingUntil = 0;
+const swissKnownMissing = () => Date.now() < swissMissingUntil;
+function noteSwiss(error: DbError) {
+  if (error && isMissing(error) && SWISS_RE.test(error.message ?? "")) swissMissingUntil = Date.now() + 60_000;
+}
+
+/** Lit en essayant, dans l'ordre : colonnes suisses + commission v2, suisses +
+    v1, sans suisses + v2, sans suisses + v1. `swiss` dit ce qui a servi. */
+async function readProps<T>(
+  opts: { host: boolean; inner?: boolean },
+  run: (cols: string, swiss: boolean) => PromiseLike<Res<T>>,
+): Promise<Res<T> & { swiss: boolean }> {
+  const variants: [boolean, boolean][] = [];
+  for (const swiss of [true, false]) for (const v2 of opts.host ? [true, false] : [true]) variants.push([swiss, v2]);
+  let last: Res<T> & { swiss: boolean } = { data: null, error: { message: "aucune lecture" }, swiss: false };
+  for (const [swiss, v2] of variants) {
+    if (swiss && swissKnownMissing()) continue;
+    const cols = [COLS, swiss ? SWISS_COLS : "", opts.host ? `${HOST}, ${primesEmbed(v2, !!opts.inner)}` : ""].filter(Boolean).join(", ");
+    const r = await run(cols, swiss);
+    last = { ...r, swiss };
+    if (!r.error) return last;
+    if (!isMissing(r.error)) return last;
+    if (swiss) noteSwiss(r.error);
+  }
+  return last;
+}
+
+/* Compatibilité : lecture d'un ou plusieurs biens avec hôte. */
+function withHost<T>(run: (cols: string) => PromiseLike<Res<T>>) {
+  return readProps<T>({ host: true }, (cols) => run(cols));
 }
 
 type Row = {
@@ -57,6 +102,12 @@ type Row = {
   sold_to: string | null;
   analytics: Record<string, unknown> | null;
   created_at: string;
+  rooms?: number | string | null;
+  postal_code?: string | null;
+  floor?: number | null;
+  available_from?: string | null;
+  monthly_charges?: number | string | null;
+  listing_status?: string | null;
   host?: {
     id: string;
     first_name: string;
@@ -70,7 +121,28 @@ type Row = {
   primes?: { amount_chf: number | null; active: boolean; commission_kind?: string | null; rate_pct?: number | null; due_on?: string | null }[] | null;
 };
 
+/* Les champs suisses d'une ligne : la colonne si elle existe, sinon la valeur
+   rangée dans `analytics.suisse` avant la migration. */
+function swissOf(r: Row) {
+  const raw = (r.analytics ?? {}) as Record<string, unknown>;
+  const sw = (raw.suisse && typeof raw.suisse === "object" ? raw.suisse : {}) as Record<string, unknown>;
+  const num = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+  const charges = r.monthly_charges != null ? num(r.monthly_charges) : num(sw.monthlyCharges);
+  const rest: Record<string, unknown> = { ...raw };
+  delete rest.suisse;
+  return {
+    rooms: parseRooms(r.rooms != null ? Number(r.rooms) : sw.rooms),
+    postalCode: isValidNpa(r.postal_code) ? r.postal_code : isValidNpa(sw.postalCode) ? sw.postalCode : null,
+    floor: isValidFloor(r.floor) ? r.floor : isValidFloor(sw.floor) ? sw.floor : null,
+    availableFrom: isIsoDate(r.available_from?.slice(0, 10)) ? r.available_from!.slice(0, 10) : isIsoDate(sw.availableFrom) ? sw.availableFrom : null,
+    monthlyCharges: charges != null && charges >= 0 ? charges : null,
+    listingStatus: (isListingStatus(r.listing_status) ? r.listing_status : isListingStatus(sw.listingStatus) ? sw.listingStatus : "disponible") as ListingStatus,
+    analytics: r.analytics ? (Object.keys(rest).length ? rest : null) : null,
+  };
+}
+
 function mapRow(r: Row): MyProperty {
+  const sw = swissOf(r);
   return {
     id: r.id,
     title: r.title,
@@ -93,7 +165,13 @@ function mapRow(r: Row): MyProperty {
     featured: r.featured ?? false,
     soldTo: r.sold_to,
     createdAt: r.created_at,
-    analytics: r.analytics ?? null,
+    analytics: sw.analytics,
+    rooms: sw.rooms,
+    postalCode: sw.postalCode,
+    floor: sw.floor,
+    availableFrom: sw.availableFrom,
+    monthlyCharges: sw.monthlyCharges,
+    listingStatus: sw.listingStatus,
     hostId: r.host_id,
     ...(() => {
       const active = (r.primes ?? []).filter((p) => p.active);
@@ -122,6 +200,70 @@ function mapRow(r: Row): MyProperty {
   };
 }
 
+/* ── Écriture des champs suisses ─────────────────────────────────────────────
+   Valeurs normalisées une seule fois ; puis deux formes : les colonnes (après
+   la migration 013) ou `analytics.suisse` (avant). */
+type SwissValues = {
+  rooms: number | null;
+  postalCode: string | null;
+  floor: number | null;
+  availableFrom: string | null;
+  monthlyCharges: number | null;
+  listingStatus?: ListingStatus;
+};
+
+function swissValues(input: NewPropertyInput): SwissValues {
+  const npa = (input.postalCode ?? "").trim();
+  return {
+    rooms: input.rooms ?? null,
+    postalCode: npa || null,
+    floor: input.floor ?? null,
+    availableFrom: input.availableFrom || null,
+    /* Les charges mensuelles n'ont de sens que pour une location. */
+    monthlyCharges: input.transactionType === "location-lt" && input.monthlyCharges != null ? Math.max(0, Math.round(input.monthlyCharges)) : null,
+    ...(input.listingStatus ? { listingStatus: input.listingStatus } : {}),
+  };
+}
+
+/** Refus rédigé pour l'utilisateur (commence par « Vérifiez »), ou null. */
+function checkInput(input: NewPropertyInput): string | null {
+  const sw = swissValues(input);
+  const insane = propertySanity({
+    tx: input.transactionType, price: input.price, area: input.area, bedrooms: input.bedrooms, bathrooms: input.bathrooms,
+    rooms: sw.rooms, postalCode: sw.postalCode, floor: sw.floor, monthlyCharges: sw.monthlyCharges,
+  });
+  if (insane) return insane.message;
+  if (sw.availableFrom && !isIsoDate(sw.availableFrom)) return "Vérifiez la date de disponibilité.";
+  if (input.listingStatus && !isListingStatus(input.listingStatus)) return "Vérifiez le statut de l'annonce.";
+  return null;
+}
+
+const swissColumns = (sw: SwissValues) => ({
+  rooms: sw.rooms,
+  postal_code: sw.postalCode,
+  floor: sw.floor,
+  available_from: sw.availableFrom,
+  monthly_charges: sw.monthlyCharges,
+  ...(sw.listingStatus ? { listing_status: sw.listingStatus } : {}),
+});
+
+/** Avant la migration : les valeurs renseignées vont dans `analytics.suisse`. */
+function analyticsWithSwiss(analytics: Record<string, unknown> | null | undefined, sw: SwissValues): Record<string, unknown> | null {
+  const base: Record<string, unknown> = { ...(analytics ?? {}) };
+  delete base.suisse;
+  const suisse = Object.fromEntries(Object.entries(sw).filter(([, v]) => v !== null && v !== undefined && !(v === "disponible")));
+  if (Object.keys(suisse).length) base.suisse = suisse;
+  return Object.keys(base).length ? base : null;
+}
+
+/** Après la migration : `analytics` sans `suisse` (les colonnes font foi). */
+function analyticsWithoutSwiss(analytics: Record<string, unknown> | null | undefined): Record<string, unknown> | null {
+  if (!analytics) return null;
+  const base: Record<string, unknown> = { ...analytics };
+  delete base.suisse;
+  return Object.keys(base).length ? base : null;
+}
+
 /** Publie un bien : insère une ligne `properties` pour la personne connectée. */
 export async function createMyProperty(
   input: NewPropertyInput,
@@ -134,8 +276,9 @@ export async function createMyProperty(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "non-connecte" };
 
-  const insane = propertySanity({ tx: input.transactionType, price: input.price, area: input.area, bedrooms: input.bedrooms, bathrooms: input.bathrooms });
-  if (insane) return { ok: false, error: insane.message };
+  const refusal = checkInput(input);
+  if (refusal) return { ok: false, error: refusal };
+  const sw = swissValues(input);
 
   const row = {
     host_id: user.id,
@@ -154,12 +297,25 @@ export async function createMyProperty(
     bathrooms: Math.max(0, Math.round(input.bathrooms)),
     area: Math.max(0, Math.round(input.area)),
     amenities: input.amenities ?? [],
-    analytics: input.analytics ?? null,
   };
 
-  const { data, error } = await supabase.from("properties").insert(row).select("id").single();
-  if (error) return { ok: false, error: error.message };
-  return { ok: true, id: data.id };
+  /* Avec les colonnes suisses ; sans elles (base antérieure à 013), on
+     réessaie avec ces valeurs rangées dans `analytics.suisse`. */
+  const insert = (withSwiss: boolean) =>
+    supabase
+      .from("properties")
+      .insert(withSwiss
+        ? { ...row, ...swissColumns(sw), analytics: analyticsWithoutSwiss(input.analytics) }
+        : { ...row, analytics: analyticsWithSwiss(input.analytics, sw) })
+      .select("id")
+      .single();
+  let res = swissKnownMissing() ? await insert(false) : await insert(true);
+  if (res.error && isMissing(res.error)) {
+    noteSwiss(res.error);
+    res = await insert(false);
+  }
+  if (res.error || !res.data) return { ok: false, error: res.error?.message ?? "echec" };
+  return { ok: true, id: res.data.id as string };
 }
 
 /** Modifie un de MES biens (RLS : `host_id = auth.uid()`). */
@@ -174,33 +330,43 @@ export async function updateMyProperty(
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "non-connecte" };
 
-  const insane = propertySanity({ tx: input.transactionType, price: input.price, area: input.area, bedrooms: input.bedrooms, bathrooms: input.bathrooms });
-  if (insane) return { ok: false, error: insane.message };
+  const refusal = checkInput(input);
+  if (refusal) return { ok: false, error: refusal };
+  const sw = swissValues(input);
 
-  const { data, error } = await supabase
-    .from("properties")
-    .update({
-      title: input.title,
-      description: input.description ?? "",
-      type: input.type,
-      transaction_type: input.transactionType,
-      price: Math.max(0, Math.round(input.price)),
-      city: input.city,
-      address: input.address || null,
-      images: input.images ?? [],
-      ...(input.videos ? { videos: input.videos.slice(0, 3) } : {}),
-      bedrooms: Math.max(0, Math.round(input.bedrooms)),
-      bathrooms: Math.max(0, Math.round(input.bathrooms)),
-      area: Math.max(0, Math.round(input.area)),
-      amenities: input.amenities ?? [],
-      analytics: input.analytics ?? null,
-    })
-    .eq("id", id)
-    .eq("host_id", user.id)
-    .select("id")
-    .maybeSingle();
-  if (error) return { ok: false, error: error.message };
-  if (!data) return { ok: false, error: "introuvable" };
+  const patch = {
+    title: input.title,
+    description: input.description ?? "",
+    type: input.type,
+    transaction_type: input.transactionType,
+    price: Math.max(0, Math.round(input.price)),
+    city: input.city,
+    address: input.address || null,
+    images: input.images ?? [],
+    ...(input.videos ? { videos: input.videos.slice(0, 3) } : {}),
+    bedrooms: Math.max(0, Math.round(input.bedrooms)),
+    bathrooms: Math.max(0, Math.round(input.bathrooms)),
+    area: Math.max(0, Math.round(input.area)),
+    amenities: input.amenities ?? [],
+  };
+
+  const update = (withSwiss: boolean) =>
+    supabase
+      .from("properties")
+      .update(withSwiss
+        ? { ...patch, ...swissColumns(sw), analytics: analyticsWithoutSwiss(input.analytics) }
+        : { ...patch, analytics: analyticsWithSwiss(input.analytics, sw) })
+      .eq("id", id)
+      .eq("host_id", user.id)
+      .select("id")
+      .maybeSingle();
+  let res = swissKnownMissing() ? await update(false) : await update(true);
+  if (res.error && isMissing(res.error)) {
+    noteSwiss(res.error);
+    res = await update(false);
+  }
+  if (res.error) return { ok: false, error: res.error.message };
+  if (!res.data) return { ok: false, error: "introuvable" };
   return { ok: true };
 }
 
@@ -214,28 +380,35 @@ export async function listMyProperties(): Promise<MyProperty[]> {
   } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const { data, error } = await supabase
-    .from("properties")
-    .select(COLS)
-    .eq("host_id", user.id)
-    .order("created_at", { ascending: false });
-  if (error || !data) return [];
-  return (data as Row[]).map(mapRow);
-}
-
-/** Les biens publics RÉELS (tous vendeurs, hors vendus), récents d'abord, hôte
-    joint. Lecture publique (RLS `properties_read_all`) : visiteurs compris. */
-export async function listPublicProperties(limit = 60): Promise<MyProperty[]> {
-  const supabase = await createClient();
-  if (!supabase) return [];
-  const { data, error } = await withHost((cols) =>
-    supabase.from("properties").select(cols).is("sold_to", null).order("created_at", { ascending: false }).limit(Math.min(Math.max(limit, 1), 200)),
+  const { data, error } = await readProps<unknown[]>({ host: false }, (cols) =>
+    supabase.from("properties").select(cols).eq("host_id", user.id).order("created_at", { ascending: false }),
   );
   if (error || !data) return [];
   return (data as unknown as Row[]).map(mapRow);
 }
 
-/** Les biens publics d'UN hôte (page publique d'une agence). */
+/* Les biens « en ligne » : sans acheteur enregistré (`sold_to`) et, par
+   défaut, au statut « disponible ». Avant la migration 013, le statut vit
+   dans `analytics.suisse.listingStatus` (absent = disponible). */
+const AVAILABLE_LEGACY_OR = "analytics->suisse->>listingStatus.is.null,analytics->suisse->>listingStatus.eq.disponible";
+
+/** Les biens publics RÉELS (tous vendeurs, disponibles), récents d'abord, hôte
+    joint. Lecture publique (RLS `properties_read_all`) : visiteurs compris. */
+export async function listPublicProperties(limit = 60): Promise<MyProperty[]> {
+  const supabase = await createClient();
+  if (!supabase) return [];
+  const { data, error } = await readProps<unknown[]>({ host: true }, (cols, swiss) => {
+    const q = supabase.from("properties").select(cols).is("sold_to", null);
+    return (swiss ? q.eq("listing_status", "disponible") : q.or(AVAILABLE_LEGACY_OR))
+      .order("created_at", { ascending: false })
+      .limit(Math.min(Math.max(limit, 1), 200));
+  });
+  if (error || !data) return [];
+  return (data as unknown as Row[]).map(mapRow);
+}
+
+/** Les biens publics d'UN hôte (page publique d'une agence). Les biens
+    réservés restent visibles, avec leur badge. */
 export async function listPublicPropertiesByHost(hostId: string): Promise<MyProperty[]> {
   if (!/^[0-9a-f-]{36}$/i.test(hostId)) return [];
   const supabase = await createClient();
@@ -258,6 +431,150 @@ export async function getPublicProperty(id: string): Promise<MyProperty | null> 
   /* PostgREST infère l'hôte joint comme un tableau ; à l'exécution, une
      relation « plusieurs-à-un » renvoie bien un objet unique. */
   return mapRow(data as unknown as Row);
+}
+
+/* ── Recherche côté serveur (Explorer) ───────────────────────────────────────
+   Filtres, tri et pagination faits par Postgres : plus de plafond à 200
+   biens, et un compte total exact. Les filtres viennent de l'URL
+   (`parseExplorerParams`), déjà validés ; on les retraduit ici en filtres
+   PostgREST. Les groupes « ou » (texte, location hors reprise, statut avant
+   la migration) sont combinés par un `and(...)` explicite. */
+
+export type ExplorerSearch = {
+  items: MyProperty[];
+  total: number;
+  page: number;
+  pageCount: number;
+  /** Les colonnes suisses existent (filtre « pièces min. » disponible). */
+  swiss: boolean;
+  /** La base a refusé la lecture : on ne dit pas « aucun bien ». */
+  failed: boolean;
+};
+
+export async function searchPublicProperties(filters: ExplorerFilters): Promise<ExplorerSearch> {
+  const supabase = await createClient();
+  const empty: ExplorerSearch = { items: [], total: 0, page: 1, pageCount: 0, swiss: false, failed: false };
+  if (!supabase) return empty;
+
+  const run = (page: number) =>
+    readProps<unknown[]>({ host: true, inner: filters.commission }, (cols, swiss) => {
+      const groups: string[] = [];
+      let q = supabase.from("properties").select(cols, { count: "exact" }).is("sold_to", null);
+
+      /* Statut : réservés, vendus et loués exclus, sauf `statut=tous`. */
+      if (!filters.tous) {
+        if (swiss) q = q.eq("listing_status", "disponible");
+        else groups.push(AVAILABLE_LEGACY_OR);
+      }
+      /* Texte : localité ou titre (et NPA quand la colonne existe). */
+      const pattern = textPattern(filters.q);
+      if (pattern) {
+        const npa = swiss && /^\d{2,4}$/.test(filters.q.trim()) ? `,postal_code.like.${filters.q.trim()}*` : "";
+        /* Valeurs entre guillemets : les espaces restent du texte. */
+        groups.push(`city.ilike."${pattern}",title.ilike."${pattern}"${npa}`);
+      }
+      /* Type de transaction ; la reprise de bail est une location marquée. */
+      if (filters.tx === "vente") q = q.eq("transaction_type", "vente");
+      else if (filters.tx === "courte") q = q.eq("transaction_type", "location-ct");
+      else if (filters.tx === "reprise") q = q.eq("transaction_type", "location-lt").eq("analytics->>reprise", "true");
+      else if (filters.tx === "location") {
+        q = q.eq("transaction_type", "location-lt");
+        groups.push("analytics->>reprise.is.null,analytics->>reprise.neq.true");
+      }
+      /* Ville exacte, sans tenir compte de la casse (jokers retirés). */
+      if (filters.ville) q = q.ilike("city", filters.ville.replace(/[*%_\\]/g, ""));
+      if (filters.type) q = q.eq("type", filters.type);
+      if (filters.max > 0) q = q.lte("price", filters.max);
+      if (filters.ch > 0) q = q.gte("bedrooms", filters.ch);
+      if (filters.pieces > 0 && swiss) q = q.gte("rooms", filters.pieces);
+      /* « Avec commission » : jointure interne sur les commissions actives. */
+      if (filters.commission) q = q.eq("primes.active", true);
+
+      if (groups.length === 1) q = q.or(groups[0]);
+      else if (groups.length > 1) q = q.or(`and(${groups.map((g) => `or(${g})`).join(",")})`);
+
+      if (filters.tri === "prix-asc") q = q.order("price", { ascending: true }).order("created_at", { ascending: false });
+      else if (filters.tri === "prix-desc") q = q.order("price", { ascending: false }).order("created_at", { ascending: false });
+      else q = q.order("created_at", { ascending: false });
+
+      const from = (page - 1) * EXPLORER_PAGE_SIZE;
+      return q.range(from, from + EXPLORER_PAGE_SIZE - 1);
+    });
+
+  let page = filters.page;
+  let res = await run(page);
+  /* Page au-delà de la dernière (lien ancien) : PostgREST répond 416
+     (PGRST103). On revient à la première page plutôt que d'afficher une erreur. */
+  if (res.error?.code === "PGRST103" && page > 1) {
+    page = 1;
+    res = await run(page);
+  }
+  if (res.error || !res.data) return { ...empty, swiss: res.swiss, failed: true };
+  const total = res.count ?? res.data.length;
+  return {
+    items: (res.data as unknown as Row[]).map(mapRow),
+    total,
+    page,
+    pageCount: Math.ceil(total / EXPLORER_PAGE_SIZE),
+    swiss: res.swiss,
+    failed: false,
+  };
+}
+
+/* Les « facettes » de l'Explorer : ce qui existe réellement au catalogue, pour
+   ne proposer que des filtres utiles (villes, types, genres) et le nombre de
+   biens en ligne. Colonnes légères, plafond de 2'000 lignes. */
+export type ExplorerFacets = {
+  total: number;
+  primed: number;
+  cities: string[];
+  types: PropertyType[];
+  kinds: ("vente" | "location" | "reprise" | "courte")[];
+  swiss: boolean;
+};
+
+export async function explorerFacets(): Promise<ExplorerFacets> {
+  const none: ExplorerFacets = { total: 0, primed: 0, cities: [], types: [], kinds: [], swiss: false };
+  const supabase = await createClient();
+  if (!supabase) return none;
+
+  const light = async (swiss: boolean) => {
+    const q = supabase.from("properties").select("city, type, transaction_type, reprise:analytics->reprise", { count: "exact" }).is("sold_to", null);
+    return (swiss ? q.eq("listing_status", "disponible") : q.or(AVAILABLE_LEGACY_OR)).limit(2000);
+  };
+  const primedCount = async (swiss: boolean) => {
+    const q = supabase.from("properties").select("id, primes!inner(active)", { count: "exact", head: true }).is("sold_to", null).eq("primes.active", true);
+    return swiss ? q.eq("listing_status", "disponible") : q.or(AVAILABLE_LEGACY_OR);
+  };
+
+  let swiss = !swissKnownMissing();
+  let [rows, primed] = await Promise.all([light(swiss), primedCount(swiss)]);
+  if (swiss && (isMissing(rows.error) || isMissing(primed.error))) {
+    noteSwiss(rows.error ?? primed.error);
+    swiss = false;
+    [rows, primed] = await Promise.all([light(false), primedCount(false)]);
+  }
+  if (rows.error || !rows.data) return none;
+
+  const list = rows.data as unknown as { city: string; type: string; transaction_type: string; reprise: unknown }[];
+  /* Villes dédoublonnées sans tenir compte de la casse ; la première graphie
+     rencontrée l'emporte. */
+  const seen = new Map<string, string>();
+  for (const r of list) {
+    const c = (r.city ?? "").trim();
+    if (c && !seen.has(c.toLocaleLowerCase("fr"))) seen.set(c.toLocaleLowerCase("fr"), c);
+  }
+  const kindOf = (r: (typeof list)[number]) =>
+    r.transaction_type === "vente" ? "vente" : r.transaction_type === "location-ct" ? "courte" : r.reprise === true ? "reprise" : "location";
+  const kinds = (["vente", "location", "reprise", "courte"] as const).filter((k) => list.some((r) => kindOf(r) === k));
+  return {
+    total: rows.count ?? list.length,
+    primed: primed.error ? 0 : primed.count ?? 0,
+    cities: [...seen.values()],
+    types: [...new Set(list.map((r) => r.type as PropertyType))],
+    kinds,
+    swiss,
+  };
 }
 
 /** Supprime un de MES biens (RLS : seulement le mien). */

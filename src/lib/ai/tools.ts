@@ -63,8 +63,19 @@ function summarize(p: MyProperty, prime?: PrimedProperty) {
     transaction: p.transactionType,
     prix: p.price,
     devise: p.currency,
-    unitePrix: p.transactionType === "vente" ? "prix de vente" : p.transactionType === "location-lt" ? "loyer mensuel" : "prix par nuit",
+    unitePrix:
+      p.transactionType === "vente"
+        ? "prix de vente"
+        : p.transactionType === "location-lt"
+          ? p.monthlyCharges != null ? "loyer mensuel net (hors charges)" : "loyer mensuel"
+          : "prix par nuit",
+    chargesMensuelles: p.transactionType === "location-lt" ? p.monthlyCharges ?? null : null,
     ville: p.city,
+    npa: p.postalCode ?? null,
+    pieces: p.rooms ?? null,
+    etage: p.floor ?? null,
+    disponibleDes: p.availableFrom ?? null,
+    statut: p.listingStatus ?? "disponible",
     chambres: p.bedrooms,
     sallesDeau: p.bathrooms,
     surfaceM2: p.area || null,
@@ -92,11 +103,12 @@ export const TOOLS: AiTool[] = [
         type: "object",
         additionalProperties: false,
         properties: {
-          city: { type: "string", description: "Localité (ex : Neuchâtel, Lausanne)" },
+          city: { type: "string", description: "Localité ou NPA (ex : Neuchâtel, Lausanne, 2000)" },
           type: { type: "string", description: "Type de bien (appartement, maison, villa, attique, studio, chalet, terrain…)" },
           transactionType: { type: "string", enum: [...TX], description: "vente, location-lt (longue durée) ou location-ct (courte durée)" },
           maxPrice: { type: "number", description: "Prix ou loyer maximum en CHF" },
           minBedrooms: { type: "number", description: "Nombre minimum de chambres" },
+          minRooms: { type: "number", description: "Nombre minimum de pièces à la suisse (ex : 3.5). Les annonces sans nombre de pièces sont alors exclues." },
           withCommission: { type: "boolean", description: "Seulement les biens avec une commission d'apport" },
           limit: { type: "number", description: "Nombre maximum de résultats (défaut 8, max 20)" },
         },
@@ -109,13 +121,15 @@ export const TOOLS: AiTool[] = [
       const tx = str(input.transactionType);
       const maxPrice = input.maxPrice != null ? num(input.maxPrice) : undefined;
       const minBedrooms = input.minBedrooms != null ? num(input.minBedrooms) : undefined;
+      const minRooms = input.minRooms != null ? num(input.minRooms) : undefined;
       const limit = Math.max(1, Math.min(20, num(input.limit, 8)));
       let r = all;
-      if (city) r = r.filter((p) => norm(p.city).includes(norm(city)));
+      if (city) r = r.filter((p) => norm(p.city).includes(norm(city)) || (!!p.postalCode && p.postalCode === city.trim()));
       if (type) r = r.filter((p) => norm(p.type) === norm(type));
       if (tx) r = r.filter((p) => p.transactionType === tx);
       if (maxPrice != null) r = r.filter((p) => p.price <= maxPrice);
       if (minBedrooms != null) r = r.filter((p) => p.bedrooms >= minBedrooms);
+      if (minRooms != null) r = r.filter((p) => p.rooms != null && p.rooms >= minRooms);
       if (input.withCommission === true) r = r.filter((p) => primes.has(p.id));
       return {
         source: "Annonces publiées sur E-Dome",

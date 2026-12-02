@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ImageOff, MapPin, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { formatNumber } from "@/lib/format";
 import { coverOf, frDay, repriseOf, type MyProperty } from "@/lib/my-property";
+import { STATUS_LABEL, chargesLabel, formatFloor, formatLocality, formatRooms, type ListingStatus } from "@/lib/swiss-listing";
 import type { TransactionType } from "@/lib/types";
 
 /* ── La carte d'un bien (REBUILD.md §3, DESIGN.md §5.1 et §5.8) ─────────────
@@ -11,7 +13,20 @@ import type { TransactionType } from "@/lib/types";
    (c'est ce qu'on lit en premier), le titre, la localité et les faits, tous
    alignés sur la même marge. Si le vendeur a posé une commission, elle
    apparaît dans un petit badge laiton à droite du prix : le seul doré de la
-   carte. Composant sans état, utilisable côté serveur comme côté client. */
+   carte. Format suisse (migration 013) : « 3,5 pièces », « 2000 Neuchâtel »,
+   l'étage, les charges d'une location et le statut (réservé, vendu, loué),
+   quand le vendeur les a renseignés. Composant sans état, utilisable côté
+   serveur comme côté client. */
+
+/** Le badge d'un bien qui n'est plus disponible (réservé, vendu, loué). */
+export function ListingStatusBadge({ status, className }: { status?: ListingStatus; className?: string }) {
+  if (!status || status === "disponible") return null;
+  return (
+    <StatusBadge tone={status === "reserve" ? "warning" : "neutral"} dot className={className}>
+      {STATUS_LABEL[status]}
+    </StatusBadge>
+  );
+}
 
 export const TX_LABEL: Record<TransactionType, string> = {
   vente: "À vendre",
@@ -33,11 +48,16 @@ export function chfPrice(n: number): string {
 export function ListingCard({ p, priority = false }: { p: MyProperty; priority?: boolean }) {
   const reprise = repriseOf(p);
   const cover = coverOf(p);
+  /* Les pièces d'abord (norme suisse) ; sans elles, chambres et salles d'eau. */
   const facts = [
+    p.rooms ? { label: formatRooms(p.rooms) } : null,
     p.area > 0 ? { label: `${formatNumber(p.area)} m²` } : null,
-    p.bedrooms > 0 ? { label: `${p.bedrooms} ch.`, title: `${p.bedrooms} chambre${p.bedrooms > 1 ? "s" : ""}` } : null,
-    p.bathrooms > 0 ? { label: `${p.bathrooms} s. d'eau`, title: `${p.bathrooms} salle${p.bathrooms > 1 ? "s" : ""} d'eau` } : null,
+    !p.rooms && p.bedrooms > 0 ? { label: `${p.bedrooms} ch.`, title: `${p.bedrooms} chambre${p.bedrooms > 1 ? "s" : ""}` } : null,
+    !p.rooms && p.bathrooms > 0 ? { label: `${p.bathrooms} s. d'eau`, title: `${p.bathrooms} salle${p.bathrooms > 1 ? "s" : ""} d'eau` } : null,
+    p.floor != null ? { label: formatFloor(p.floor) } : null,
   ].filter(Boolean) as { label: string; title?: string }[];
+  const charges = p.transactionType === "location-lt" ? chargesLabel(p.monthlyCharges) : null;
+  const available = reprise?.availableFrom ?? p.availableFrom ?? null;
   const prime = p.activePrimeChf
     ? p.commission?.kind === "pourcentage"
       ? `${String(p.commission.ratePct).replace(".", ",")} % · ≈ ${formatNumber(Math.round(p.activePrimeChf))} CHF`
@@ -79,6 +99,7 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
             {chfPrice(p.price)}
             <span className="text-[13px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
           </p>
+          <ListingStatusBadge status={p.listingStatus} />
           {prime ? (
             <Badge variant="prime">
               <span className="sr-only">Commission d&apos;apport : </span>
@@ -86,11 +107,12 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
             </Badge>
           ) : null}
         </div>
+        {charges && <p className="mt-0.5 text-[13px] tabular-nums text-muted-foreground">{charges}</p>}
         <p className="mt-2 truncate text-[15px] font-medium leading-snug text-foreground">{p.title}</p>
         <p className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-muted-foreground">
-          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /> {p.city}
+          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden /> {formatLocality(p.postalCode, p.city)}
         </p>
-        {(facts.length > 0 || reprise?.availableFrom) && (
+        {(facts.length > 0 || available) && (
           <div className="mt-auto pt-3">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-3 text-[13px] text-secondary-text">
               {facts.map((f, i) => (
@@ -99,8 +121,8 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
                   {f.label}{f.title ? <span className="sr-only"> ({f.title})</span> : null}
                 </span>
               ))}
-              {reprise?.availableFrom && (
-                <span className="font-medium text-leman-text sm:ml-auto">Libre dès le {frDay(reprise.availableFrom)}</span>
+              {available && (
+                <span className="font-medium text-leman-text sm:ml-auto">{reprise ? "Libre" : "Disponible"} dès le {frDay(available)}</span>
               )}
             </div>
           </div>

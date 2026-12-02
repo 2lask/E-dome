@@ -4,6 +4,7 @@ import type { SessionUser } from "./session-user";
 import { initialsAvatar } from "./current-user-profile";
 import { EDOME_PRIME_SHARE, PRIME_FLOOR } from "./pricing/catalog";
 import type { CommissionTerms } from "./commission";
+import type { ListingStatus } from "./swiss-listing";
 
 /* ── Biens EN BASE (chantier C4) ─────────────────────────────────────────────
 
@@ -35,6 +36,20 @@ export interface MyProperty {
   featured: boolean;
   soldTo?: string | null;
   createdAt: string;
+  /* ── Format suisse (migration 013). Absents (null) avant la migration ou
+     quand le vendeur ne les a pas renseignés : rien n'est inventé. */
+  /** Pièces à la suisse : 1 à 10, au demi près (3.5 = « 3,5 pièces »). */
+  rooms?: number | null;
+  /** NPA (4 chiffres). */
+  postalCode?: string | null;
+  /** Étage : 0 = rez-de-chaussée, négatif = sous-sol. */
+  floor?: number | null;
+  /** Disponible dès (AAAA-MM-JJ). */
+  availableFrom?: string | null;
+  /** Location : charges mensuelles. Renseignées, le prix est le loyer NET. */
+  monthlyCharges?: number | null;
+  /** Statut de l'annonce (défaut « disponible »). */
+  listingStatus?: ListingStatus;
   /** Commission active, en CHF (fixe, ou estimation au prix demandé si %). */
   activePrimeChf?: number | null;
   /** Les conditions complètes de la commission active (v2), si jointes. */
@@ -131,6 +146,14 @@ export interface NewPropertyInput {
   area: number;
   amenities: string[];
   analytics?: Record<string, unknown> | null;
+  /* Format suisse (migration 013), facultatifs. */
+  rooms?: number | null;
+  postalCode?: string | null;
+  floor?: number | null;
+  availableFrom?: string | null;
+  monthlyCharges?: number | null;
+  /** Modification seulement : le statut de l'annonce. */
+  listingStatus?: ListingStatus;
 }
 
 /* Image de repli par type de bien, quand l'annonce n'a pas de photo — mêmes

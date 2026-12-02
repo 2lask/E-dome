@@ -1,3 +1,4 @@
+import type * as React from "react";
 import Link from "next/link";
 import { type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,8 @@ interface EmptyStateProps {
     | { label: string; onClick: () => void; href?: undefined }
     | { label: string; href: string; onClick?: undefined };
   className?: string;
+  /** Contenu complémentaire sous l'action (ex. filtres à retirer). */
+  children?: React.ReactNode;
 }
 
 export function EmptyState({
@@ -23,6 +26,7 @@ export function EmptyState({
   description,
   action,
   className,
+  children,
 }: EmptyStateProps) {
   return (
     <div
@@ -47,6 +51,7 @@ export function EmptyState({
           {action.label}
         </Button>
       ) : null}
+      {children}
     </div>
   );
 }

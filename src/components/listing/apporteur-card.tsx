@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Copy, Check, Loader2, Share2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,10 +15,16 @@ import { track } from "./track";
    bouton qui donne un lien personnel tracé (et le partage WhatsApp). Tout
    lead arrivé par ce lien est attribué à l'apporteur pendant 60 jours.
    Carte neutre : seul le montant est en laiton (DESIGN.md §1.3). Le bouton
-   est secondaire, l'action principale de la colonne restant le contact. */
+   est secondaire, l'action principale de la colonne restant le contact.
+
+   Visiteur non connecté (relevé par le laboratoire d'utilisateurs : envoyé
+   droit à l'inscription, il abandonnait) : deux lignes expliquent d'abord ce
+   qu'est le lien et ce qu'il rapporte (montant net), puis « Créer mon compte
+   gratuit » ou « J'ai déjà un compte », avec retour sur ce bien. Au retour
+   (`?lien=1`), le lien est créé tout seul. */
 
 export function ApporteurCard({
-  propertyId, title, city, terms, estimateChf, member, transactionType,
+  propertyId, title, city, terms, estimateChf, member, transactionType, autoLink = false,
 }: {
   propertyId: string;
   title: string;
@@ -27,6 +33,8 @@ export function ApporteurCard({
   estimateChf: number;
   member: boolean;
   transactionType?: TransactionType;
+  /** Retour d'inscription ou de connexion : créer le lien sans clic de plus. */
+  autoLink?: boolean;
 }) {
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -34,6 +42,12 @@ export function ApporteurCard({
   const [isPending, startTransition] = useTransition();
   const net = Math.round(netForApporteur(estimateChf));
   const message = `${title} à ${city} — je pense que ça peut t'intéresser :`;
+  /* Après l'inscription ou la connexion, retour ici avec le lien créé. */
+  const back = `/explorer/${propertyId}?lien=1#recommander`;
+  const outcome =
+    terms.dueOn === "acceptation"
+      ? "dès que le vendeur accepte le contact que vous lui amenez"
+      : `si la personne que vous amenez ${terms.kind === "pourcentage" || transactionType === "vente" ? "achète" : "signe"}`;
 
   const getLink = () =>
     startTransition(async () => {
@@ -42,6 +56,15 @@ export function ApporteurCard({
       if (!res.ok) { setError(res.error); return; }
       setUrl(`${window.location.origin}/explorer/${propertyId}?ref=${res.code}`);
     });
+
+  /* Retour d'inscription (`?lien=1`) : une seule création automatique. */
+  const autoDone = useRef(false);
+  useEffect(() => {
+    if (!autoLink || !member || autoDone.current) return;
+    autoDone.current = true;
+    getLink();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoLink, member]);
 
   const copy = async () => {
     if (!url) return;
@@ -59,17 +82,25 @@ export function ApporteurCard({
   return (
     <div className="rounded-xl border bg-card p-5">
       <h2 className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground">Recommandez ce bien</h2>
-      <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-        {terms.dueOn === "acceptation" ? "Vous touchez, dès que le vendeur accepte le contact que vous lui amenez :" : `Vous touchez, si la personne que vous amenez ${terms.kind === "pourcentage" ? "achète" : "signe"} :`}
-      </p>
+      {member ? (
+        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+          {terms.dueOn === "acceptation" ? "Vous touchez, dès que le vendeur accepte le contact que vous lui amenez :" : `Vous touchez, si la personne que vous amenez ${terms.kind === "pourcentage" ? "achète" : "signe"} :`}
+        </p>
+      ) : (
+        /* Visiteur : d'abord ce qu'est le lien, puis ce qu'il rapporte. */
+        <div className="mt-1.5 space-y-1 text-[13px] leading-relaxed text-secondary-text">
+          <p>Votre lien d&apos;apporteur est une adresse personnelle vers cette annonce, à partager à qui cherche un bien.</p>
+          <p>Vous touchez, net, {outcome} :</p>
+        </div>
+      )}
       <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-laiton">
-        {terms.kind === "pourcentage" ? "≈ " : ""}{formatNumber(net)} CHF
+        {terms.kind === "pourcentage" ? "≈ " : ""}{formatNumber(net)} CHF{member ? "" : <span className="ml-1 text-[15px] font-medium tracking-normal">net</span>}
       </p>
       <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
         Commission {commissionLabel(terms)}, {dueLabel(terms, transactionType)} · net après la part E-Dome (12 %)
       </p>
 
-      {!url && (
+      {member && !url && (
         <ol className="mt-4 space-y-2 border-t pt-4 text-[13px] text-secondary-text">
           {["Obtenez votre lien personnel", "Partagez-le à qui cherche", terms.dueOn === "acceptation" ? "Contact accepté : vous touchez la commission" : "Vente conclue : vous touchez la commission"].map((s, i) => (
             <li key={s} className="flex items-start gap-2.5">
@@ -81,9 +112,15 @@ export function ApporteurCard({
       )}
 
       {!member ? (
-        <Button asChild variant="outline" className="mt-4 h-11 w-full">
-          <Link href={`/auth/inscription?redirect=${encodeURIComponent(`/explorer/${propertyId}#recommander`)}`}>Obtenir mon lien d&apos;apporteur</Link>
-        </Button>
+        <div className="mt-4 space-y-2">
+          <Button asChild variant="outline" className="h-11 w-full">
+            <Link href={`/auth/inscription?redirect=${encodeURIComponent(back)}`}>Créer mon compte gratuit</Link>
+          </Button>
+          <Button asChild variant="ghost" className="h-11 w-full text-secondary-text">
+            <Link href={`/auth/connexion?redirect=${encodeURIComponent(back)}`}>J&apos;ai déjà un compte</Link>
+          </Button>
+          <p className="text-center text-[12px] text-muted-foreground">Vous revenez ensuite sur ce bien, votre lien prêt à partager.</p>
+        </div>
       ) : !url ? (
         <Button variant="outline" className="mt-4 h-11 w-full" onClick={getLink} disabled={isPending}>
           {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Obtenir mon lien d&apos;apporteur

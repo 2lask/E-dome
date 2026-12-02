@@ -17,7 +17,9 @@ import { setMyPrime, liftMyPrime } from "@/lib/supabase/prime-actions";
 import { repriseOf, type MyProperty } from "@/lib/my-property";
 import { CommissionEditor } from "@/components/commission/commission-editor";
 import { defaultTerms, estimateChf, validateTerms, type CommissionTerms } from "@/lib/commission";
-import { propertySanity } from "@/lib/property-sanity";
+import { npaError, propertySanity } from "@/lib/property-sanity";
+import { NativeSelect } from "@/components/ui/native-select";
+import { ROOM_OPTIONS, STATUS_LABEL, formatRooms, isValidNpa, parseRooms, roomsNumber, type ListingStatus } from "@/lib/swiss-listing";
 import { publierObligations } from "@/content/publier-obligations";
 import { AI_OPEN_EVENT } from "@/lib/nav";
 import { formatNumber } from "@/lib/format";
@@ -31,7 +33,11 @@ import { cn } from "@/lib/utils";
    (étiquette française — la Suisse utilise le CECB), les valeurs par défaut
    qui passaient pour des faits, la courte durée (autre métier, sans prime).
    Ajouté : de vraies photos (stockage), la prime dès la publication, le
-   copilote pour rédiger, un score de qualité. */
+   copilote pour rédiger, un score de qualité. Format suisse (migration 013) :
+   pièces au demi près, NPA, étage, disponibilité, loyer NET et charges
+   mensuelles pour une location, statut de l'annonce en modification. Sans la
+   migration, le serveur range ces valeurs dans `analytics.suisse` : le
+   formulaire est le même avant et après. */
 
 type Tx = "vente" | "location-lt";
 
@@ -84,13 +90,23 @@ interface Draft {
   reprise: boolean;
   availableFrom: string;
   regie: string;
+  /* Format suisse. Chaînes vides = non renseigné. */
+  rooms: string;
+  postalCode: string;
+  floor: string;
+  monthlyCharges: string;
+  listingStatus: ListingStatus;
 }
 
 const EMPTY: Draft = {
   tx: "vente", type: "", city: "", address: "", price: "", area: "", bedrooms: "", bathrooms: "",
   title: "", description: "", amenities: [], charges: "", primeOn: true, commission: null,
   reprise: false, availableFrom: "", regie: "",
+  rooms: "", postalCode: "", floor: "", monthlyCharges: "", listingStatus: "disponible",
 };
+
+/* Étages proposés : sous-sol, rez, puis 1 à 30. */
+const FLOORS = [-1, 0, ...Array.from({ length: 30 }, (_, i) => i + 1)];
 
 /* Les trois façons de publier, lisibles par tous. */
 const SECTION_TITLES = ["Le bien", "Photos", "Annonce", "Commission", "Publication"];
@@ -143,8 +159,13 @@ export function PublishForm({
           primeOn: !!initialCommission,
           commission: initialCommission ?? null,
           reprise: !!repriseOf(initial),
-          availableFrom: repriseOf(initial)?.availableFrom ?? "",
+          availableFrom: repriseOf(initial)?.availableFrom ?? initial.availableFrom ?? "",
           regie: repriseOf(initial)?.regie ?? "",
+          rooms: initial.rooms ? String(initial.rooms) : "",
+          postalCode: initial.postalCode ?? "",
+          floor: initial.floor != null ? String(initial.floor) : "",
+          monthlyCharges: initial.monthlyCharges != null ? String(initial.monthlyCharges) : "",
+          listingStatus: initial.listingStatus ?? "disponible",
         }
       : initialMode === "reprise"
         ? { ...EMPTY, tx: "location-lt", reprise: true }
@@ -236,14 +257,20 @@ export function PublishForm({
   const [termsOk, setTermsOk] = useState(editing && !!initialCommission);
   const termsError = d.primeOn ? validateTerms(terms, d.tx, price) : null;
   const errors = useMemo(() => {
-    const e: Partial<Record<"type" | "city" | "price" | "title" | "prime" | "availableFrom", string>> = {};
+    const e: Partial<Record<"type" | "city" | "npa" | "price" | "title" | "prime" | "availableFrom", string>> = {};
     if (d.reprise && !/^\d{4}-\d{2}-\d{2}$/.test(d.availableFrom)) e.availableFrom = "Indiquez la date à laquelle le logement est libre.";
     if (!d.type) e.type = "Choisissez le type de bien.";
     if (d.city.trim().length < 2) e.city = "Indiquez la localité.";
+    const npa = npaError(d.postalCode);
+    if (npa) e.npa = npa;
     if (price <= 0) e.price = d.tx === "vente" ? "Indiquez le prix de vente." : "Indiquez le loyer mensuel.";
     if (d.title.trim().length < 8) e.title = "Un titre d'au moins 8 caractères.";
-    const sanity = propertySanity({ tx: d.tx, price, area: digits(d.area), bedrooms: digits(d.bedrooms), bathrooms: digits(d.bathrooms) });
-    if (sanity && !e.price) e.price = sanity.message;
+    const sanity = propertySanity({
+      tx: d.tx, price, area: digits(d.area), bedrooms: digits(d.bedrooms), bathrooms: digits(d.bathrooms),
+      rooms: parseRooms(d.rooms), floor: d.floor === "" ? null : Number(d.floor),
+      monthlyCharges: d.tx === "location-lt" && d.monthlyCharges ? digits(d.monthlyCharges) : null,
+    });
+    if (sanity && sanity.field !== "npa" && !e.price) e.price = sanity.message;
     if (d.primeOn && termsError) e.prime = termsError;
     else if (d.primeOn && !termsOk) e.prime = "Acceptez les conditions de la commission (ou désactivez-la).";
     return e;
@@ -268,7 +295,7 @@ export function PublishForm({
      reste celle de `errors`. La commission étant facultative, la section 4
      est « faite » tant qu'elle ne contient pas d'erreur. */
   const sectionsDone = [
-    !errors.type && !errors.city && !errors.price && !errors.availableFrom,
+    !errors.type && !errors.city && !errors.npa && !errors.price && !errors.availableFrom,
     photoUrls.length > 0,
     !errors.title && d.description.trim().length >= 50,
     !errors.prime,
@@ -295,6 +322,12 @@ export function PublishForm({
     featured: false,
     createdAt: "",
     analytics: d.reprise ? { reprise: true, availableFrom: d.availableFrom, regie: d.regie } : null,
+    rooms: parseRooms(d.rooms),
+    postalCode: isValidNpa(d.postalCode.trim()) ? d.postalCode.trim() : null,
+    floor: d.floor === "" ? null : Number(d.floor),
+    availableFrom: d.availableFrom || null,
+    monthlyCharges: d.tx === "location-lt" && d.monthlyCharges ? digits(d.monthlyCharges) : null,
+    listingStatus: editing ? d.listingStatus : "disponible",
     activePrimeChf: d.primeOn && !termsError ? estimateChf(terms, price) : null,
     commission: d.primeOn && !termsError ? terms : null,
   };
@@ -303,12 +336,14 @@ export function PublishForm({
   const askCopilot = () => {
     const facts = [
       d.type && TYPES.find((t) => t.v === d.type)?.label,
-      d.city && `à ${d.city}`,
+      d.city && `à ${isValidNpa(d.postalCode.trim()) ? `${d.postalCode.trim()} ` : ""}${d.city}`,
+      parseRooms(d.rooms) && formatRooms(parseRooms(d.rooms)!),
       digits(d.area) && `${digits(d.area)} m²`,
       digits(d.bedrooms) && `${digits(d.bedrooms)} chambres`,
       digits(d.bathrooms) && `${digits(d.bathrooms)} salles d'eau`,
       d.amenities.length && `équipements : ${d.amenities.join(", ")}`,
-      price && `${d.tx === "vente" ? "prix" : "loyer"} ${formatNumber(price)} CHF`,
+      price && `${d.tx === "vente" ? "prix" : "loyer net"} ${formatNumber(price)} CHF`,
+      d.tx === "location-lt" && digits(d.monthlyCharges) && `charges ${formatNumber(digits(d.monthlyCharges))} CHF par mois`,
     ].filter(Boolean).join(", ");
     window.dispatchEvent(new CustomEvent(AI_OPEN_EVENT, {
       detail: { prompt: `Rédige une annonce immobilière honnête et attrayante (titre de moins de 80 caractères + description de 3 paragraphes) pour : ${d.tx === "vente" ? "vente" : "location"}, ${facts || "bien en Suisse romande"}. N'invente aucun détail que je n'ai pas donné.` },
@@ -345,7 +380,13 @@ export function PublishForm({
         amenities: d.amenities,
         analytics: d.reprise
           ? { reprise: true, availableFrom: d.availableFrom, regie: d.regie.trim() || null }
-          : digits(d.charges) ? { chargesAnnuelles: digits(d.charges) } : null,
+          : d.tx === "vente" && digits(d.charges) ? { chargesAnnuelles: digits(d.charges) } : null,
+        rooms: parseRooms(d.rooms),
+        postalCode: d.postalCode.trim() || null,
+        floor: d.floor === "" ? null : Number(d.floor),
+        availableFrom: d.availableFrom || null,
+        monthlyCharges: d.tx === "location-lt" && d.monthlyCharges.trim() ? digits(d.monthlyCharges) : null,
+        ...(editing ? { listingStatus: d.listingStatus } : {}),
       };
       let id = initial?.id ?? "";
       if (editing && id) {
@@ -461,34 +502,95 @@ export function PublishForm({
               </div>
             </Field>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
+              <Field label="NPA" error={shown.npa} hint="4 chiffres, facultatif.">
+                <Input value={d.postalCode} onChange={(e) => set("postalCode", e.target.value.replace(/[^\d]/g, "").slice(0, 4))} inputMode="numeric" placeholder="Ex. 2000"
+                  autoComplete="postal-code" aria-invalid={!!shown.npa || undefined} className="tabular-nums" />
+              </Field>
               <Field label="Localité" error={shown.city}>
                 <Input value={d.city} onChange={(e) => set("city", e.target.value)} placeholder="Ex. Lausanne" autoComplete="address-level2" aria-invalid={!!shown.city || undefined} />
               </Field>
-              <Field label="Rue" hint="Facultatif — vous pouvez rester vague (« quartier de la gare »).">
-                <Input value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Ex. Avenue de Rumine" />
-              </Field>
             </div>
+            <Field label="Rue" hint="Facultatif — vous pouvez rester vague (« quartier de la gare »).">
+              <Input value={d.address} onChange={(e) => set("address", e.target.value)} placeholder="Ex. Avenue de Rumine" />
+            </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={d.tx === "vente" ? "Prix de vente" : "Loyer mensuel (charges comprises)"} error={shown.price}>
+              <Field label={d.tx === "vente" ? "Prix de vente" : "Loyer mensuel net"} error={shown.price} hint={d.tx === "vente" ? undefined : "Hors charges : indiquez-les à part."}>
                 <Input value={d.price ? formatNumber(digits(d.price)) : ""} onChange={(e) => set("price", e.target.value)} inputMode="numeric" placeholder="0"
                   aria-invalid={!!shown.price || undefined} className="tabular-nums"
                   trailing={<span className="pr-2 text-[13px] text-muted-foreground">CHF</span>} />
               </Field>
-              <Field label="Surface habitable">
-                <Input value={d.area} onChange={(e) => set("area", e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="0" className="tabular-nums"
-                  trailing={<span className="pr-2 text-[13px] text-muted-foreground">m²</span>} />
-              </Field>
+              {d.tx === "location-lt" ? (
+                <Field label="Charges mensuelles" hint="Facultatif. Acompte de chauffage, eau chaude, frais accessoires.">
+                  <Input value={d.monthlyCharges ? formatNumber(digits(d.monthlyCharges)) : ""} onChange={(e) => set("monthlyCharges", e.target.value.replace(/[^\d]/g, "").slice(0, 5))} inputMode="numeric" placeholder="0" className="tabular-nums"
+                    trailing={<span className="pr-2 text-[13px] text-muted-foreground">CHF / mois</span>} />
+                </Field>
+              ) : (
+                <Field label="Surface habitable">
+                  <Input value={d.area} onChange={(e) => set("area", e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="0" className="tabular-nums"
+                    trailing={<span className="pr-2 text-[13px] text-muted-foreground">m²</span>} />
+                </Field>
+              )}
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            {d.tx === "location-lt" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Surface habitable">
+                  <Input value={d.area} onChange={(e) => set("area", e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="0" className="tabular-nums"
+                    trailing={<span className="pr-2 text-[13px] text-muted-foreground">m²</span>} />
+                </Field>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Field label="Pièces">
+                <NativeSelect value={d.rooms} onChange={(e) => set("rooms", e.target.value)}>
+                  <option value="">—</option>
+                  {ROOM_OPTIONS.map((n) => <option key={n} value={String(n)}>{roomsNumber(n)}</option>)}
+                </NativeSelect>
+              </Field>
               <Field label="Chambres">
                 <Input value={d.bedrooms} onChange={(e) => set("bedrooms", e.target.value.replace(/[^\d]/g, "").slice(0, 2))} inputMode="numeric" placeholder="0" />
               </Field>
               <Field label="Salles d'eau">
                 <Input value={d.bathrooms} onChange={(e) => set("bathrooms", e.target.value.replace(/[^\d]/g, "").slice(0, 2))} inputMode="numeric" placeholder="0" />
               </Field>
+              <Field label="Étage">
+                <NativeSelect value={d.floor} onChange={(e) => set("floor", e.target.value)}>
+                  <option value="">—</option>
+                  {FLOORS.map((n) => <option key={n} value={String(n)}>{n === -1 ? "Sous-sol" : n === 0 ? "Rez" : n}</option>)}
+                </NativeSelect>
+              </Field>
             </div>
+            <p className="-mt-2 text-[12px] text-muted-foreground">Pièces à la suisse, au demi près (ex. 3,5 pièces).</p>
+
+            {!d.reprise && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Disponible dès" hint="Facultatif. Laissez vide si c'est tout de suite ou à convenir.">
+                  <Input type="date" value={d.availableFrom} onChange={(e) => set("availableFrom", e.target.value)} />
+                </Field>
+                {editing && (
+                  <Field label="Statut de l'annonce" hint="Réservé, vendu ou loué : l'annonce sort de la recherche par défaut.">
+                    <NativeSelect value={d.listingStatus} onChange={(e) => set("listingStatus", e.target.value as ListingStatus)}>
+                      {(["disponible", "reserve", d.tx === "vente" ? "vendu" : "loue"] as ListingStatus[]).map((st) => (
+                        <option key={st} value={st}>{STATUS_LABEL[st]}</option>
+                      ))}
+                    </NativeSelect>
+                  </Field>
+                )}
+              </div>
+            )}
+            {d.reprise && editing && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Statut de l'annonce" hint="Réservé ou loué : l'annonce sort de la recherche par défaut.">
+                  <NativeSelect value={d.listingStatus} onChange={(e) => set("listingStatus", e.target.value as ListingStatus)}>
+                    {(["disponible", "reserve", "loue"] as ListingStatus[]).map((st) => (
+                      <option key={st} value={st}>{STATUS_LABEL[st]}</option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              </div>
+            )}
           </Section>
 
           {/* 2 · Photos ─────────────────────────────────────────────────── */}

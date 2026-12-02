@@ -1,115 +1,134 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Compass, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, ArrowRight, Compass, Loader2, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/ui/page-header";
-import { ListingCard, TX_LABEL } from "@/components/listing/listing-card";
-import { LAUNCH_CITIES, repriseOf, type MyProperty } from "@/lib/my-property";
-import type { PropertyType, TransactionType } from "@/lib/types";
+import { Pagination } from "@/components/ui/pagination";
+import { ListingCard } from "@/components/listing/listing-card";
+import { LAUNCH_CITIES } from "@/lib/my-property";
+import {
+  EXPLORER_PAGE_SIZE, countSecondaryFilters, explorerHref, hasActiveFilter,
+  type ExplorerFilters, type ExplorerSort, type ExplorerTx,
+} from "@/lib/explorer-params";
+import { ROOM_OPTIONS, roomsNumber } from "@/lib/swiss-listing";
+import { formatNumber } from "@/lib/format";
+import type { ExplorerFacets, ExplorerSearch } from "@/lib/supabase/property-actions";
+import type { PropertyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/* ── L'Explorer (REBUILD.md §3, DESIGN.md) ───────────────────────────────────
+/* ── L'Explorer (REBUILD.md §3, PLAN-PRODUIT.md action 4, DESIGN.md) ─────────
 
-   Les biens RÉELS, rien d'autre. Recherche plein texte (ville, titre,
-   description), type de transaction, type de bien, budget, chambres — et le
-   filtre propre à E-Dome : « Avec commission », pour qui veut recommander.
-   En-tête standard posé sur le fond de page, une barre de recherche, une
-   rangée de filtres, puis la grille. Pas de carte tant que les biens n'ont
-   pas de coordonnées : une carte vide ne servirait à rien. */
+   Les biens RÉELS, rien d'autre. Recherche (localité, titre, NPA), type de
+   transaction, type de bien, budget, chambres, pièces — et le filtre propre à
+   E-Dome : « Avec commission », pour qui veut recommander.
+
+   L'adresse est la source de vérité : chaque réglage réécrit l'URL
+   (`router.replace`, après un court délai pour la saisie), le serveur filtre
+   dans Postgres et renvoie la page de 24 biens. Pendant la mise à jour, la
+   grille actuelle reste affichée, atténuée. Pas de carte tant que les biens
+   n'ont pas de coordonnées : une carte vide ne servirait à rien. */
 
 const TYPE_LABEL: Record<PropertyType, string> = {
   appartement: "Appartement", villa: "Villa", maison: "Maison", chalet: "Chalet", studio: "Studio",
-  penthouse: "Penthouse", terrain: "Terrain", commercial: "Commercial", bureau: "Bureau", riad: "Riad",
+  penthouse: "Attique", terrain: "Terrain", commercial: "Commercial", bureau: "Bureau", riad: "Riad",
 };
 
-type Sort = "recent" | "price-asc" | "price-desc" | "prime";
+type Kind = Exclude<ExplorerTx, "">;
+const SEG_LABEL: Record<Kind, string> = { vente: "Acheter", location: "Louer", reprise: "Reprises de bail", courte: "Courte durée" };
+const KIND_LABEL: Record<Kind, string> = { vente: "À vendre", location: "À louer", reprise: "Reprise de bail", courte: "Courte durée" };
+const SORT_LABEL: Record<ExplorerSort, string> = { recents: "Plus récents", "prix-asc": "Prix croissant", "prix-desc": "Prix décroissant" };
 
-type Kind = TransactionType | "reprise" | "all";
+const DEBOUNCE_MS = 350;
 
-/** Le « genre » d'une annonce pour le filtre : la reprise de bail est à part. */
-const kindOf = (b: MyProperty): Exclude<Kind, "all"> => (repriseOf(b) ? "reprise" : b.transactionType);
-
-const SEG_LABEL: Record<Exclude<Kind, "all">, string> = {
-  vente: "Acheter", "location-lt": "Louer", reprise: "Reprises de bail", "location-ct": "Courte durée",
-};
-const KIND_LABEL: Record<Exclude<Kind, "all">, string> = {
-  vente: TX_LABEL.vente, "location-lt": TX_LABEL["location-lt"], reprise: "Reprise de bail", "location-ct": TX_LABEL["location-ct"],
-};
-
-const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-
-/* Contrôle de la rangée de filtres : même hauteur que les champs (40 px,
-   44 px sur mobile), bord de champ, focus léman. */
-const controlCls =
-  "h-10 rounded-lg border border-input bg-card text-[15px] text-foreground outline-none transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm hover:border-foreground/45 focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15";
-
-function FilterSelect({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <div className={cn("relative", className)}>
-      <select {...props} className={cn(controlCls, "w-full appearance-none pl-3 pr-9")}>
-        {children}
-      </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-    </div>
-  );
+/* Un champ saisi au clavier (recherche, budget) : brouillon local, envoyé à
+   l'URL après un court délai. Si l'URL change d'ailleurs (Effacer, retour
+   arrière), le brouillon suit — sauf si c'est l'écho de notre propre envoi,
+   pour ne pas effacer ce que la personne est encore en train de taper. */
+function useUrlDraft(urlValue: string, commit: (v: string) => void) {
+  const [draft, setDraft] = useState(urlValue);
+  const [seen, setSeen] = useState(urlValue);
+  const [sent, setSent] = useState(urlValue);
+  if (urlValue !== seen) {
+    setSeen(urlValue);
+    if (urlValue !== sent) { setDraft(urlValue); setSent(urlValue); }
+  }
+  useEffect(() => {
+    if (draft === sent) return;
+    const t = setTimeout(() => { setSent(draft); commit(draft); }, DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [draft, sent, commit]);
+  const now = (v: string) => { setDraft(v); setSent(v); commit(v); };
+  return [draft, setDraft, now] as const;
 }
 
-export function ExplorerView({ biens, initialQuery = "", initialPrimeOnly = false }: { biens: MyProperty[]; initialQuery?: string; initialPrimeOnly?: boolean }) {
-  const [q, setQ] = useState(initialQuery);
-  /* « reprise » : une location longue durée remise par son locataire. */
-  const [tx, setTx] = useState<Kind>("all");
-  const [city, setCity] = useState("");
-  const [type, setType] = useState<PropertyType | "">("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [minRooms, setMinRooms] = useState(0);
-  const [primeOnly, setPrimeOnly] = useState(initialPrimeOnly);
-  const [sort, setSort] = useState<Sort>("recent");
+export function ExplorerView({ filters, result, facets }: { filters: ExplorerFilters; result: ExplorerSearch; facets: ExplorerFacets }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  /* Ne proposer que ce qui existe réellement dans le catalogue. */
-  const txAvailable = useMemo(() => (["vente", "location-lt", "reprise", "location-ct"] as const).filter((t) => biens.some((b) => kindOf(b) === t)), [biens]);
-  /* Villes présentes, les villes de lancement d'abord. */
-  const cities = useMemo(() => {
-    const present = [...new Set(biens.map((b) => b.city.trim()).filter(Boolean))];
-    return [...LAUNCH_CITIES.filter((c) => present.includes(c)), ...present.filter((c) => !LAUNCH_CITIES.includes(c)).sort((a, b) => a.localeCompare(b, "fr"))];
-  }, [biens]);
-  const typesAvailable = useMemo(() => [...new Set(biens.map((b) => b.type))], [biens]);
-  const primedCount = biens.filter((b) => b.activePrimeChf).length;
+  /* Les derniers filtres VOULUS : deux réglages rapprochés ne s'écrasent pas
+     en attendant la réponse du serveur. */
+  const latest = useRef(filters);
+  useEffect(() => { latest.current = filters; }, [filters]);
 
-  const results = useMemo(() => {
-    const nq = normalize(q.trim());
-    const max = Number(maxPrice.replace(/[^\d]/g, "")) || 0;
-    const list = biens.filter((b) => {
-      if (tx !== "all" && kindOf(b) !== tx) return false;
-      if (city && b.city.trim() !== city) return false;
-      if (type && b.type !== type) return false;
-      if (max && b.price > max) return false;
-      if (minRooms && b.bedrooms < minRooms) return false;
-      if (primeOnly && !b.activePrimeChf) return false;
-      if (nq && !normalize(`${b.city} ${b.title} ${b.description} ${b.address ?? ""}`).includes(nq)) return false;
-      return true;
+  const go = useCallback((patch: Partial<ExplorerFilters>, mode: "replace" | "push" = "replace") => {
+    const next: ExplorerFilters = { ...latest.current, page: 1, ...patch };
+    latest.current = next;
+    const href = explorerHref(next);
+    startTransition(() => {
+      if (mode === "push") router.push(href);
+      else router.replace(href, { scroll: false });
     });
-    const sorted = [...list];
-    if (sort === "price-asc") sorted.sort((a, b) => a.price - b.price);
-    else if (sort === "price-desc") sorted.sort((a, b) => b.price - a.price);
-    else if (sort === "prime") sorted.sort((a, b) => (b.activePrimeChf ?? 0) - (a.activePrimeChf ?? 0));
-    else sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return sorted;
-  }, [biens, q, tx, city, type, maxPrice, minRooms, primeOnly, sort]);
+  }, [router]);
 
-  const activeFilters = (type ? 1 : 0) + (maxPrice ? 1 : 0) + (minRooms ? 1 : 0) + (primeOnly ? 1 : 0);
-  const hasAnyFilter = activeFilters > 0 || !!q || tx !== "all" || !!city;
-  const reset = () => { setQ(""); setTx("all"); setCity(""); setType(""); setMaxPrice(""); setMinRooms(0); setPrimeOnly(false); };
+  const commitQ = useCallback((v: string) => go({ q: v.trim() }), [go]);
+  const commitMax = useCallback((v: string) => go({ max: Number(v.replace(/[^\d]/g, "")) || 0 }), [go]);
+  const [q, setQ, setQNow] = useUrlDraft(filters.q, commitQ);
+  const [maxDraft, setMaxDraft] = useUrlDraft(filters.max ? String(filters.max) : "", commitMax);
+
+  const reset = () => {
+    latest.current = { ...latest.current, q: "", tx: "", type: "", max: 0, ch: 0, pieces: 0, commission: false, ville: "", tous: false };
+    setQNow("");
+  };
+
+  const { items, total, page, pageCount, swiss, failed } = result;
+  const activeFilters = countSecondaryFilters(filters);
+  const anyFilter = hasActiveFilter(filters);
+
+  /* Villes au catalogue, les villes de lancement d'abord. */
+  const cities = [
+    ...LAUNCH_CITIES.filter((c) => facets.cities.includes(c)),
+    ...facets.cities.filter((c) => !LAUNCH_CITIES.includes(c)).sort((a, b) => a.localeCompare(b, "fr")),
+  ];
+  const kinds = facets.kinds.length > 1 || filters.tx ? (["vente", "location", "reprise", "courte"] as const).filter((k) => facets.kinds.includes(k) || filters.tx === k) : [];
+  const types = [...new Set([...facets.types, ...(filters.type ? [filters.type] : [])])];
 
   const description =
-    biens.length === 0
+    facets.total === 0
       ? "Des biens proposés directement par leurs propriétaires, sans frais d'agence. Les premiers arrivent."
-      : `${biens.length} bien${biens.length > 1 ? "s" : ""} en ligne, proposé${biens.length > 1 ? "s" : ""} directement par leur propriétaire, sans frais d'agence${primedCount > 0 ? ` · ${primedCount} avec commission pour les apporteurs` : ""}.`;
+      : `${formatNumber(facets.total)} bien${facets.total > 1 ? "s" : ""} en ligne, proposé${facets.total > 1 ? "s" : ""} directement par leur propriétaire, sans frais d'agence${facets.primed > 0 ? ` · ${formatNumber(facets.primed)} avec commission pour les apporteurs` : ""}.`;
+
+  /* Ce qui restreint la recherche, en clair, pour l'état vide. */
+  const removable: { label: string; patch: Partial<ExplorerFilters> }[] = [
+    filters.q ? { label: `« ${filters.q} »`, patch: { q: "" } } : null,
+    filters.tx ? { label: KIND_LABEL[filters.tx], patch: { tx: "" as const } } : null,
+    filters.ville ? { label: filters.ville, patch: { ville: "" } } : null,
+    filters.type ? { label: TYPE_LABEL[filters.type], patch: { type: "" as const } } : null,
+    filters.max ? { label: `Max. ${formatNumber(filters.max)} CHF`, patch: { max: 0 } } : null,
+    filters.ch ? { label: `${filters.ch}+ chambre${filters.ch > 1 ? "s" : ""}`, patch: { ch: 0 } } : null,
+    filters.pieces ? { label: `${roomsNumber(filters.pieces)}+ pièces`, patch: { pieces: 0 } } : null,
+    filters.commission ? { label: "Avec commission", patch: { commission: false } } : null,
+  ].filter(Boolean) as { label: string; patch: Partial<ExplorerFilters> }[];
+
+  const from = (page - 1) * EXPLORER_PAGE_SIZE + 1;
+  const to = Math.min(page * EXPLORER_PAGE_SIZE, total);
 
   return (
     <div className="mx-auto w-full max-w-6xl">
@@ -124,26 +143,27 @@ export function ExplorerView({ biens, initialQuery = "", initialPrimeOnly = fals
         }
       />
 
-      {biens.length === 0 ? (
+      {facets.total === 0 && !failed && !anyFilter ? (
         <EmptyCatalogue />
       ) : (
         <>
           {/* ── Recherche ──────────────────────────────────────────────── */}
-          <div className="flex items-center gap-2">
+          <form role="search" className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); setQNow(q); }}>
             <div className="relative min-w-0 flex-1">
               <Input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Ville, quartier, mot-clé…"
+                placeholder="Localité, NPA, mot du titre…"
                 aria-label="Rechercher un bien"
                 leadingIcon={Search}
+                maxLength={120}
                 className="h-11 pr-11 text-[15px] md:text-[15px] [&::-webkit-search-cancel-button]:hidden"
               />
               {q && (
                 <button
                   type="button"
-                  onClick={() => setQ("")}
+                  onClick={() => setQNow("")}
                   aria-label="Effacer la recherche"
                   className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
@@ -165,85 +185,91 @@ export function ExplorerView({ biens, initialQuery = "", initialPrimeOnly = fals
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1 text-[11px] font-semibold tabular-nums text-white">{activeFilters}</span>
               )}
             </Button>
-          </div>
+          </form>
 
           {/* ── Filtres ────────────────────────────────────────────────── */}
           <div
             id="explorer-filtres"
-            className={cn(
-              "mt-3 flex-col gap-2 md:flex-row md:flex-wrap md:items-center",
-              filtersOpen ? "flex" : "hidden md:flex",
-            )}
+            className={cn("mt-3 flex-col gap-2 md:flex-row md:flex-wrap md:items-center", filtersOpen ? "flex" : "hidden md:flex")}
           >
-            {txAvailable.length > 1 && (
+            {kinds.length > 0 && (
               <div role="radiogroup" aria-label="Type de transaction" className="no-scrollbar inline-flex max-w-full overflow-x-auto rounded-lg bg-subtle p-1">
-                {(["all", ...txAvailable] as const).map((t) => (
+                {(["", ...kinds] as const).map((t) => (
                   <button
-                    key={t}
+                    key={t || "tout"}
                     type="button"
                     role="radio"
-                    aria-checked={tx === t}
-                    onClick={() => setTx(t)}
+                    aria-checked={filters.tx === t}
+                    onClick={() => go({ tx: t })}
                     className={cn(
                       "h-8 shrink-0 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 max-md:h-11 focus-visible:outline-2 focus-visible:outline-ring",
-                      tx === t ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+                      filters.tx === t ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {t === "all" ? "Tout" : SEG_LABEL[t]}
+                    {t === "" ? "Tout" : SEG_LABEL[t]}
                   </button>
                 ))}
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
-              {typesAvailable.length > 1 && (
-                <FilterSelect aria-label="Type de bien" value={type} onChange={(e) => setType(e.target.value as PropertyType | "")} className="col-span-2 md:w-44">
+              {types.length > 1 && (
+                <NativeSelect aria-label="Type de bien" value={filters.type} onChange={(e) => go({ type: e.target.value as PropertyType | "" })} className="col-span-2 md:w-44">
                   <option value="">Tous les types</option>
-                  {typesAvailable.map((t) => <option key={t} value={t}>{TYPE_LABEL[t]}</option>)}
-                </FilterSelect>
+                  {types.map((t) => <option key={t} value={t}>{TYPE_LABEL[t] ?? t}</option>)}
+                </NativeSelect>
               )}
 
               <div className="relative md:w-40">
-                <input
+                <Input
                   inputMode="numeric"
                   aria-label="Budget maximum en francs"
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
+                  value={maxDraft ? formatNumber(Number(maxDraft.replace(/[^\d]/g, "")) || 0) : ""}
+                  onChange={(e) => setMaxDraft(e.target.value.replace(/[^\d]/g, "").slice(0, 10))}
                   placeholder="Budget max"
-                  className={cn(controlCls, "w-full pl-3 pr-12 placeholder:text-muted-foreground")}
+                  className="pr-12 tabular-nums"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[13px] text-muted-foreground">CHF</span>
               </div>
 
-              <FilterSelect aria-label="Chambres minimum" value={minRooms} onChange={(e) => setMinRooms(Number(e.target.value))} className="md:w-40">
-                <option value={0}>Chambres</option>
-                {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+ chambre{n > 1 ? "s" : ""}</option>)}
-              </FilterSelect>
+              {swiss ? (
+                <NativeSelect aria-label="Pièces minimum" value={filters.pieces ? String(filters.pieces) : ""} onChange={(e) => go({ pieces: Number(e.target.value) || 0 })} className="md:w-36">
+                  <option value="">Pièces</option>
+                  {ROOM_OPTIONS.filter((n) => n <= 6).map((n) => <option key={n} value={String(n)}>{roomsNumber(n)}+ pièces</option>)}
+                </NativeSelect>
+              ) : null}
+
+              <NativeSelect aria-label="Chambres minimum" value={filters.ch ? String(filters.ch) : ""} onChange={(e) => go({ ch: Number(e.target.value) || 0 })} className={cn("md:w-40", !swiss && "col-span-1")}>
+                <option value="">Chambres</option>
+                {[1, 2, 3, 4].map((n) => <option key={n} value={String(n)}>{n}+ chambre{n > 1 ? "s" : ""}</option>)}
+              </NativeSelect>
             </div>
 
-            {primedCount > 0 && (
-              <FilterChip
-                active={primeOnly}
-                onClick={() => setPrimeOnly((p) => !p)}
-                count={primedCount}
-                className="h-10 self-start rounded-lg px-3.5 max-md:h-11"
-              >
-                Avec commission
+            <div className="flex flex-wrap gap-2">
+              {(facets.primed > 0 || filters.commission) && (
+                <FilterChip
+                  active={filters.commission}
+                  onClick={() => go({ commission: !filters.commission })}
+                  count={facets.primed > 0 ? facets.primed : undefined}
+                  className="h-10 rounded-lg px-3.5 max-md:h-11"
+                >
+                  Avec commission
+                </FilterChip>
+              )}
+              <FilterChip active={filters.tous} onClick={() => go({ tous: !filters.tous })} className="h-10 rounded-lg px-3.5 max-md:h-11">
+                Inclure réservés et vendus
               </FilterChip>
-            )}
+            </div>
 
             <div className="flex items-center justify-between gap-2 md:ml-auto md:justify-end">
-              {hasAnyFilter ? (
+              {anyFilter ? (
                 <Button type="button" variant="ghost" onClick={reset} className="px-3 text-muted-foreground">
                   <X className="h-4 w-4" aria-hidden /> Effacer
                 </Button>
               ) : <span className="md:hidden" />}
-              <FilterSelect aria-label="Trier" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="w-48">
-                <option value="recent">Plus récents</option>
-                <option value="price-asc">Prix croissant</option>
-                <option value="price-desc">Prix décroissant</option>
-                {primedCount > 0 && <option value="prime">Commission la plus élevée</option>}
-              </FilterSelect>
+              <NativeSelect aria-label="Trier" value={filters.tri} onChange={(e) => go({ tri: e.target.value as ExplorerSort })} className="w-48">
+                {(Object.keys(SORT_LABEL) as ExplorerSort[]).map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}
+              </NativeSelect>
             </div>
           </div>
 
@@ -251,7 +277,7 @@ export function ExplorerView({ biens, initialQuery = "", initialPrimeOnly = fals
           {cities.length > 1 && (
             <div className="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0" role="group" aria-label="Villes">
               {["", ...cities].map((c) => (
-                <FilterChip key={c || "toutes"} active={city === c} onClick={() => setCity(c)} className="shrink-0 max-md:h-11">
+                <FilterChip key={c || "toutes"} active={filters.ville.toLocaleLowerCase("fr") === c.toLocaleLowerCase("fr")} onClick={() => go({ ville: c })} className="shrink-0 max-md:h-11">
                   {c || "Toutes les villes"}
                 </FilterChip>
               ))}
@@ -260,28 +286,74 @@ export function ExplorerView({ biens, initialQuery = "", initialPrimeOnly = fals
 
           {/* ── Résultats ──────────────────────────────────────────────── */}
           <div className="mt-6 border-t pt-5">
-            <p className="text-[13px] text-muted-foreground" aria-live="polite">
-              <span className="font-semibold tabular-nums text-foreground">{results.length}</span> résultat{results.length > 1 ? "s" : ""}
-              {tx !== "all" ? ` · ${KIND_LABEL[tx]}` : ""}
-              {city ? ` · ${city}` : ""}
+            <p className="flex items-center gap-2 text-[13px] text-muted-foreground" aria-live="polite">
+              {isPending ? (
+                <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Mise à jour des résultats…</>
+              ) : failed ? (
+                <>Résultats indisponibles</>
+              ) : (
+                <span>
+                  <span className="font-semibold tabular-nums text-foreground">{formatNumber(total)}</span> résultat{total > 1 ? "s" : ""}
+                  {filters.tx ? ` · ${KIND_LABEL[filters.tx]}` : ""}
+                  {filters.ville ? ` · ${filters.ville}` : ""}
+                  {pageCount > 1 ? <span className="tabular-nums"> · {from}–{to}</span> : null}
+                </span>
+              )}
             </p>
-            {results.length > 0 ? (
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {results.map((p, i) => (
-                  <ListingCard key={p.id} p={p} priority={i < 3} />
-                ))}
-                {/* Catalogue encore court : une invitation à publier, jamais de fausse annonce. */}
-                {results.length < 3 && !hasAnyFilter && <PublishTile />}
-              </div>
-            ) : (
-              <EmptyState
-                className="mt-4 py-14"
-                icon={SearchX}
-                title="Aucun bien ne correspond"
-                description={`${q ? `Rien pour « ${q} ». ` : ""}Élargissez votre budget, changez de ville ou retirez un filtre.`}
-                action={{ label: "Effacer les filtres", onClick: reset }}
-              />
-            )}
+
+            <div aria-busy={isPending} className={cn("transition-opacity duration-150", isPending && "pointer-events-none opacity-60")}>
+              {failed ? (
+                <div role="alert" className="mt-4 flex items-start gap-3 rounded-xl border bg-card p-5">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold leading-snug">La recherche n&apos;a pas abouti</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">Le catalogue n&apos;a pas répondu. Réessayez dans un instant.</p>
+                    <Button type="button" variant="outline" size="sm" className="mt-3 max-md:h-11" onClick={() => startTransition(() => router.refresh())}>Réessayer</Button>
+                  </div>
+                </div>
+              ) : items.length > 0 ? (
+                <>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {items.map((p, i) => (
+                      <ListingCard key={p.id} p={p} priority={i < 3} />
+                    ))}
+                    {/* Catalogue encore court : une invitation à publier, jamais de fausse annonce. */}
+                    {total < 3 && !anyFilter && <PublishTile />}
+                  </div>
+                  <Pagination
+                    className="mt-8"
+                    label="Pages de résultats"
+                    page={page}
+                    pageCount={pageCount}
+                    hrefFor={(n) => explorerHref({ ...filters, page: n })}
+                    onNavigate={(n, e) => { e.preventDefault(); go({ page: n }, "push"); window.scrollTo({ top: 0 }); }}
+                  />
+                </>
+              ) : (
+                <EmptyState
+                  className="mt-4 py-14"
+                  icon={SearchX}
+                  title="Aucun bien ne correspond"
+                  description={`${filters.q ? `Rien pour « ${filters.q} ». ` : ""}Élargissez votre budget, changez de ville ou retirez un filtre.`}
+                  action={{ label: "Effacer les filtres", onClick: reset }}
+                >
+                  {removable.length > 1 && (
+                    <div className="mt-4 flex flex-wrap justify-center gap-2" role="group" aria-label="Retirer un filtre">
+                      {removable.map((r) => (
+                        <button
+                          key={r.label}
+                          type="button"
+                          onClick={() => (r.patch.q === "" ? setQNow("") : go(r.patch))}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-[13px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground max-md:h-11 focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          {r.label} <X className="h-3.5 w-3.5" aria-hidden /><span className="sr-only"> (retirer)</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </EmptyState>
+              )}
+            </div>
           </div>
         </>
       )}

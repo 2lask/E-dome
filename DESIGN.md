@@ -428,6 +428,21 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 - Menus (`dropdown-menu.tsx`) et dialogues : `bg-card border rounded-xl
   shadow-overlay`, voile `bg-ink/40` sans flou.
 
+### 5.13 Pagination et liste déroulante : `Pagination`, `NativeSelect`
+
+```tsx
+<Pagination page={2} pageCount={7} hrefFor={(n) => `/explorer?page=${n}`} label="Pages de résultats" />
+<NativeSelect aria-label="Trier" value={tri} onChange={…}><option value="recents">Plus récents</option></NativeSelect>
+```
+
+- `Pagination` : de vrais liens (une page se partage), `aria-current="page"`
+  sur la page courante (fond `--leman-soft`, texte `--leman-text`),
+  « Précédent » et « Suivant » en secondaire, désactivés à 50 % d'opacité aux
+  extrémités. Sur mobile, ces deux boutons et « Page 2 sur 7 » ; sur bureau,
+  les numéros avec des points de suspension. Cibles de 44 px sur mobile.
+- `NativeSelect` : un `<select>` natif au gabarit d'un champ (§5.3), chevron
+  gris. À préférer au `Select` composé quand une liste simple suffit.
+
 ---
 
 ## 6. Mouvement

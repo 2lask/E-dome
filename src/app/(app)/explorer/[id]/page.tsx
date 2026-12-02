@@ -3,7 +3,7 @@ import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft, MapPin, Maximize, BedDouble, Bath, Home, ShieldCheck, Settings2, Eye, LayoutDashboard, Check,
+  ArrowLeft, MapPin, Maximize, BedDouble, Bath, Home, ShieldCheck, Settings2, Eye, LayoutDashboard, Check, DoorOpen, Layers, CalendarDays,
 } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Gallery } from "@/components/listing/gallery";
@@ -22,7 +22,8 @@ import { CopilotButton } from "@/components/home/copilot-button";
 import { AffordabilityCard } from "@/components/listing/affordability-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PRICE_UNIT, TX_LABEL, chfPrice } from "@/components/listing/listing-card";
+import { ListingStatusBadge, PRICE_UNIT, TX_LABEL, chfPrice } from "@/components/listing/listing-card";
+import { STATUS_LABEL, chargesLabel, formatFloor, formatLocality, formatRooms, roomsNumber } from "@/lib/swiss-listing";
 import { ShareButton } from "@/components/listing/share-button";
 
 /* ── /explorer/[id] — la fiche d'un bien (REBUILD.md §3) ─────────────────────
@@ -43,6 +44,7 @@ const TYPE_LABEL: Record<string, string> = {
 /* Colonnes de la bande des chiffres clés selon leur nombre : jamais de case orpheline. */
 const FACT_COLS: Record<number, string> = {
   1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-1 sm:grid-cols-3", 4: "grid-cols-2 sm:grid-cols-4",
+  5: "grid-cols-2 sm:grid-cols-5", 6: "grid-cols-2 sm:grid-cols-3",
 };
 
 /** Accord singulier / pluriel : « 1 chambre », « 2 chambres ». */
@@ -86,7 +88,7 @@ export default async function BienPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ publie?: string; modifie?: string }>;
+  searchParams: Promise<{ publie?: string; modifie?: string; lien?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [p, user, views] = await Promise.all([load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0)]);
@@ -112,14 +114,24 @@ export default async function BienPage({
     .filter((d) => Number.isFinite(d.v) && d.v > 0);
   const kindLabel = reprise ? "Reprise de bail" : TX_LABEL[p.transactionType];
   const hasCommission = !!(p.commission && p.activePrimeChf);
-  const location = [p.address, p.city].filter(Boolean).join(", ");
+  const location = [p.address, formatLocality(p.postalCode, p.city)].filter(Boolean).join(", ");
+  /* Location : avec des charges renseignées, le prix est le loyer NET
+     (migration 013). Sans elles (annonces antérieures), on ne qualifie pas. */
+  const rentCharges = p.transactionType === "location-lt" ? chargesLabel(p.monthlyCharges) : null;
+  const rentTotal = rentCharges && p.monthlyCharges ? p.price + p.monthlyCharges : null;
+  const status = p.listingStatus ?? "disponible";
+  const available = reprise?.availableFrom ?? p.availableFrom ?? null;
+  /* Recommander n'a de sens que sur un bien encore disponible (ou réservé). */
+  const showApporteur = hasCommission && !isOwner && (status === "disponible" || status === "reserve");
 
   /* Chiffres clés : la valeur en grand, le libellé accordé dessous. */
   const keyFacts = [
     { icon: Home, value: TYPE_LABEL[p.type] ?? p.type, label: "Type de bien" },
+    p.rooms ? { icon: DoorOpen, value: roomsNumber(p.rooms), label: p.rooms < 2 ? "pièce" : "pièces" } : null,
     p.area > 0 ? { icon: Maximize, value: `${formatNumber(p.area)} m²`, label: "Surface" } : null,
     p.bedrooms > 0 ? { icon: BedDouble, value: formatNumber(p.bedrooms), label: plural(p.bedrooms, "chambre", "chambres") } : null,
     p.bathrooms > 0 ? { icon: Bath, value: formatNumber(p.bathrooms), label: plural(p.bathrooms, "salle d'eau", "salles d'eau") } : null,
+    p.floor != null ? { icon: Layers, value: p.floor === 0 ? "Rez" : p.floor < 0 ? formatFloor(p.floor) : `${p.floor}${p.floor === 1 ? "er" : "e"}`, label: p.floor > 0 ? "étage" : "Niveau" } : null,
   ].filter(Boolean) as { icon: typeof Home; value: string; label: string }[];
 
   return (
@@ -186,6 +198,7 @@ export default async function BienPage({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline">{kindLabel}</Badge>
           <Badge variant="outline">{TYPE_LABEL[p.type] ?? p.type}</Badge>
+          <ListingStatusBadge status={status} />
           {hasCommission && p.commission ? (
             <a href="#recommander" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               <Badge variant="prime">Commission {commissionLabel(p.commission)}</Badge>
@@ -213,20 +226,33 @@ export default async function BienPage({
           {/* Prix et chiffres clés */}
           <section aria-label="Prix et chiffres clés">
             <p className="text-[13px] font-medium text-muted-foreground">
-              {p.transactionType === "vente" ? "Prix de vente" : p.transactionType === "location-ct" ? "Prix par nuit" : "Loyer mensuel"}
+              {p.transactionType === "vente" ? "Prix de vente" : p.transactionType === "location-ct" ? "Prix par nuit" : rentCharges ? "Loyer mensuel net" : "Loyer mensuel"}
             </p>
             <p className="mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-foreground md:text-[32px]">
               {chfPrice(p.price)}
               <span className="ml-1 text-[16px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
             </p>
+            {rentCharges && (
+              <p className="mt-2 text-[15px] tabular-nums text-secondary-text">
+                {rentCharges}
+                {rentTotal ? <span className="text-muted-foreground"> · soit {formatNumber(rentTotal)} CHF charges comprises</span> : null}
+              </p>
+            )}
             <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
               {pricePerM2 ? <span className="tabular-nums">{chfPrice(pricePerM2)} / m² · </span> : null}
               Proposé par son propriétaire, sans commission d&apos;agence
             </p>
+            {status !== "disponible" && (
+              <p role="status" className="mt-3 rounded-lg border bg-subtle px-3 py-2 text-[13px] text-secondary-text">
+                {status === "reserve"
+                  ? "Ce bien est réservé : le propriétaire peut encore recevoir des demandes, si la réservation n'aboutit pas."
+                  : `Ce bien est ${STATUS_LABEL[status].toLowerCase()}. L'annonce reste visible pour mémoire.`}
+              </p>
+            )}
 
             <dl className={`mt-6 grid gap-px overflow-hidden rounded-xl border bg-border ${FACT_COLS[keyFacts.length] ?? FACT_COLS[4]}`}>
-              {keyFacts.map((f) => (
-                <div key={f.label} className="flex min-w-0 flex-col-reverse gap-1 bg-card p-4 sm:p-5">
+              {keyFacts.map((f, i) => (
+                <div key={f.label} className={`flex min-w-0 flex-col-reverse gap-1 bg-card p-4 sm:p-5 ${keyFacts.length === 5 && i === 0 ? "max-sm:col-span-2" : ""}`}>
                   <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
                     <f.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />{f.label}
                   </dt>
@@ -234,6 +260,12 @@ export default async function BienPage({
                 </div>
               ))}
             </dl>
+            {available && !reprise && (
+              <p className="mt-3 flex items-center gap-2 text-[14px] text-secondary-text">
+                <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                Disponible dès le <span className="font-semibold text-foreground">{frDay(available)}</span>
+              </p>
+            )}
           </section>
 
           {reprise && (
@@ -309,7 +341,7 @@ export default async function BienPage({
             </div>
             <CopilotButton
               label="Analyser avec le copilote"
-              prompt={`Analyse ce bien : « ${p.title} », ${TX_LABEL[p.transactionType].toLowerCase()} à ${p.city}, ${chfPrice(p.price)}${PRICE_UNIT[p.transactionType]}${p.area ? `, ${p.area} m²` : ""}${p.bedrooms ? `, ${p.bedrooms} ${plural(p.bedrooms, "chambre", "chambres")}` : ""}. Le prix est-il cohérent pour la région, et quelles questions poser au propriétaire ?`}
+              prompt={`Analyse ce bien : « ${p.title} », ${TX_LABEL[p.transactionType].toLowerCase()} à ${formatLocality(p.postalCode, p.city)}, ${chfPrice(p.price)}${PRICE_UNIT[p.transactionType]}${rentCharges ? ` ${rentCharges}` : ""}${p.rooms ? `, ${formatRooms(p.rooms)}` : ""}${p.area ? `, ${p.area} m²` : ""}${p.bedrooms ? `, ${p.bedrooms} ${plural(p.bedrooms, "chambre", "chambres")}` : ""}. Le prix est-il cohérent pour la région, et quelles questions poser au propriétaire ?`}
             />
           </section>
 
@@ -328,6 +360,7 @@ export default async function BienPage({
                 {chfPrice(p.price)}
                 <span className="text-[14px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
               </p>
+              {rentCharges && <p className="mt-1.5 text-[13px] tabular-nums text-secondary-text">{rentCharges}</p>}
               <p className="mt-1.5 text-[13px] text-muted-foreground">{pricePerM2 ? `${chfPrice(pricePerM2)} / m² · ` : ""}Sans commission d&apos;agence</p>
             </div>
             <div className="p-5">
@@ -355,9 +388,9 @@ export default async function BienPage({
             </div>
           </div>
 
-          {hasCommission && p.commission && p.activePrimeChf && !isOwner ? (
+          {showApporteur && p.commission && p.activePrimeChf ? (
             <div id="recommander" className="scroll-mt-6">
-              <ApporteurCard propertyId={p.id} title={p.title} city={p.city} terms={p.commission} estimateChf={p.activePrimeChf} member={!!user} transactionType={p.transactionType} />
+              <ApporteurCard propertyId={p.id} title={p.title} city={p.city} terms={p.commission} estimateChf={p.activePrimeChf} member={!!user} transactionType={p.transactionType} autoLink={sp.lien === "1"} />
             </div>
           ) : null}
         </aside>
@@ -379,9 +412,9 @@ export default async function BienPage({
                 <p className="truncate text-[16px] font-semibold leading-tight tracking-[-0.01em] tabular-nums">
                   {chfPrice(p.price)}<span className="text-[13px] font-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
                 </p>
-                <p className="truncate text-[12px] text-muted-foreground">{p.city} · sans frais d&apos;agence</p>
+                <p className="truncate text-[12px] text-muted-foreground">{rentCharges ?? `${p.city} · sans frais d'agence`}</p>
               </div>
-              {hasCommission ? (
+              {showApporteur ? (
                 <Button asChild variant="outline" className="h-11 shrink-0 px-3">
                   <a href="#recommander">Recommander</a>
                 </Button>
