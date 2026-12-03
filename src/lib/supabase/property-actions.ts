@@ -636,10 +636,27 @@ export async function deleteMyProperty(id: string): Promise<{ ok: boolean; error
     return { ok: false, error: "verrouille" };
   }
 
-  /* Alerte apporteur : les leads disparaissent avec le bien (cascade). On
-     relève donc AVANT la suppression qui prévenir — seulement si le bien est
-     bien le mien (lecture filtrée par host_id). */
+  /* Garantie de l'apporteur : la suppression effacerait en cascade ses leads,
+     son lien et la page d'accord qui prouve sa commission. On la refuse donc
+     tant qu'un lead apporté est ouvert (le propriétaire peut marquer le bien
+     vendu, loué ou réservé à la place), et après une vente apportée conclue
+     (preuve de la commission due). Base sans 009 : colonne absente, pas de
+     blocage. */
   const { data: mine } = await supabase.from("properties").select("id, title").eq("id", id).eq("host_id", user.id).maybeSingle();
+  if (mine) {
+    const { data: apportLeads, error: leadsErr } = await supabase
+      .from("inquiries")
+      .select("status")
+      .eq("property_id", id)
+      .not("apporteur_id", "is", null)
+      .limit(1000);
+    if (!leadsErr && apportLeads?.length) {
+      const statuses = (apportLeads as { status: string }[]).map((l) => l.status);
+      if (statuses.includes("conclue")) return { ok: false, error: "verrouille" };
+      if (statuses.some((s) => s !== "fermee")) return { ok: false, error: "lead-apporte" };
+    }
+  }
+  /* Leads apportés tous clos : on relève quand même qui prévenir, par prudence. */
   const toAlert = mine ? await openApportLeads(id, user.id).catch(() => []) : [];
 
   const { data: gone, error } = await supabase

@@ -196,8 +196,10 @@ function ListingRow({ p, prime, stats }: { p: MyProperty; prime: CommissionTerms
       if (!res.ok) {
         addToast(
           res.error === "verrouille"
-            ? "Cette annonce a une mise en relation acceptée : elle est conservée comme preuve de la prime. Contactez-nous pour la clore."
-            : "L'annonce n'a pas pu être retirée.",
+            ? "Cette annonce est liée à une commission due : elle est conservée comme preuve. Contactez-nous pour la clore."
+            : res.error === "lead-apporte"
+              ? "Un apporteur suit un contact ouvert sur ce bien : l'annonce ne peut pas être supprimée. Clôturez ce contact dans Demandes, ou modifiez l'annonce pour la marquer vendue, louée ou réservée."
+              : "L'annonce n'a pas pu être retirée.",
           "error",
         );
         setConfirmDelete(false);
