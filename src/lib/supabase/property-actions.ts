@@ -8,6 +8,8 @@ import { estimateChf, type CommissionTerms } from "../commission";
 import type { PropertyType, TransactionType, Currency } from "../types";
 import { isIsoDate, isListingStatus, isValidFloor, isValidNpa, parseRooms, type ListingStatus } from "../swiss-listing";
 import { EXPLORER_PAGE_SIZE, textPattern, type ExplorerFilters } from "../explorer-params";
+import { alertKindForStatus } from "../trust";
+import { openApportLeads, sendApporteurAlerts } from "./apporteur-alerts";
 
 /* ── Actions serveur : les biens EN BASE (chantier C4) ───────────────────────
 
@@ -52,8 +54,16 @@ function noteSwiss(error: DbError) {
   if (error && isMissing(error) && SWISS_RE.test(error.message ?? "")) swissMissingUntil = Date.now() + 60_000;
 }
 
+/* Badge « Vérifiée par E-Dome » (migration 014) : même principe. Colonne
+   absente → on relit sans elle, et on s'en souvient une minute. */
+const TRUST_COLS = "verified_at";
+let trustMissingUntil = 0;
+const trustKnownMissing = () => Date.now() < trustMissingUntil;
+const isTrustMissing = (e: DbError) => !!e && isMissing(e) && /\bverified_at\b/.test(e.message ?? "");
+
 /** Lit en essayant, dans l'ordre : colonnes suisses + commission v2, suisses +
-    v1, sans suisses + v2, sans suisses + v1. `swiss` dit ce qui a servi. */
+    v1, sans suisses + v2, sans suisses + v1. `swiss` dit ce qui a servi.
+    Chaque variante essaie d'abord avec `verified_at` (014), puis sans. */
 async function readProps<T>(
   opts: { host: boolean; inner?: boolean },
   run: (cols: string, swiss: boolean) => PromiseLike<Res<T>>,
@@ -63,8 +73,13 @@ async function readProps<T>(
   let last: Res<T> & { swiss: boolean } = { data: null, error: { message: "aucune lecture" }, swiss: false };
   for (const [swiss, v2] of variants) {
     if (swiss && swissKnownMissing()) continue;
-    const cols = [COLS, swiss ? SWISS_COLS : "", opts.host ? `${HOST}, ${primesEmbed(v2, !!opts.inner)}` : ""].filter(Boolean).join(", ");
-    const r = await run(cols, swiss);
+    const colsOf = (trust: boolean) =>
+      [COLS, swiss ? SWISS_COLS : "", trust ? TRUST_COLS : "", opts.host ? `${HOST}, ${primesEmbed(v2, !!opts.inner)}` : ""].filter(Boolean).join(", ");
+    let r = await run(colsOf(!trustKnownMissing()), swiss);
+    if (r.error && isTrustMissing(r.error)) {
+      trustMissingUntil = Date.now() + 60_000;
+      r = await run(colsOf(false), swiss);
+    }
     last = { ...r, swiss };
     if (!r.error) return last;
     if (!isMissing(r.error)) return last;
@@ -108,6 +123,7 @@ type Row = {
   available_from?: string | null;
   monthly_charges?: number | string | null;
   listing_status?: string | null;
+  verified_at?: string | null;
   host?: {
     id: string;
     first_name: string;
@@ -172,6 +188,7 @@ function mapRow(r: Row): MyProperty {
     availableFrom: sw.availableFrom,
     monthlyCharges: sw.monthlyCharges,
     listingStatus: sw.listingStatus,
+    verifiedAt: r.verified_at ?? null,
     hostId: r.host_id,
     ...(() => {
       const active = (r.primes ?? []).filter((p) => p.active);
@@ -334,6 +351,14 @@ export async function updateMyProperty(
   if (refusal) return { ok: false, error: refusal };
   const sw = swissValues(input);
 
+  /* Alerte apporteur : passage à « vendu » ou « loué » (migration 013). On lit
+     le statut AVANT, sous la session du propriétaire (RLS : sa ligne). */
+  let previousStatus: string | null = null;
+  if (alertKindForStatus(null, sw.listingStatus) && !swissKnownMissing()) {
+    const { data: before } = await supabase.from("properties").select("listing_status").eq("id", id).eq("host_id", user.id).maybeSingle();
+    previousStatus = (before as { listing_status?: string | null } | null)?.listing_status ?? null;
+  }
+
   const patch = {
     title: input.title,
     description: input.description ?? "",
@@ -360,13 +385,26 @@ export async function updateMyProperty(
       .eq("host_id", user.id)
       .select("id")
       .maybeSingle();
-  let res = swissKnownMissing() ? await update(false) : await update(true);
-  if (res.error && isMissing(res.error)) {
+  let withSwiss = !swissKnownMissing();
+  let res = await update(withSwiss);
+  if (res.error && isMissing(res.error) && withSwiss) {
     noteSwiss(res.error);
+    withSwiss = false;
     res = await update(false);
   }
   if (res.error) return { ok: false, error: res.error.message };
   if (!res.data) return { ok: false, error: "introuvable" };
+
+  /* La ligne modifiée est la sienne (filtre host_id + RLS) : contrôle de
+     propriété fait. Sans la colonne listing_status (013), pas d'alerte. */
+  const kind = withSwiss && previousStatus !== null ? alertKindForStatus(previousStatus, sw.listingStatus) : null;
+  if (kind) {
+    try {
+      await sendApporteurAlerts(await openApportLeads(id, user.id), { id, title: input.title }, kind);
+    } catch {
+      /* L'enregistrement a réussi : une alerte manquée ne le fait pas échouer. */
+    }
+  }
   return { ok: true };
 }
 
@@ -598,6 +636,12 @@ export async function deleteMyProperty(id: string): Promise<{ ok: boolean; error
     return { ok: false, error: "verrouille" };
   }
 
+  /* Alerte apporteur : les leads disparaissent avec le bien (cascade). On
+     relève donc AVANT la suppression qui prévenir — seulement si le bien est
+     bien le mien (lecture filtrée par host_id). */
+  const { data: mine } = await supabase.from("properties").select("id, title").eq("id", id).eq("host_id", user.id).maybeSingle();
+  const toAlert = mine ? await openApportLeads(id, user.id).catch(() => []) : [];
+
   const { data: gone, error } = await supabase
     .from("properties")
     .delete()
@@ -607,6 +651,14 @@ export async function deleteMyProperty(id: string): Promise<{ ok: boolean; error
     .maybeSingle();
   if (error) return { ok: false, error: error.message };
   if (!gone) return { ok: false, error: "introuvable" };
+
+  if (mine && toAlert.length) {
+    try {
+      await sendApporteurAlerts(toAlert, { id, title: String((mine as { title?: string }).title ?? "") }, "retire");
+    } catch {
+      /* Suppression faite : l'alerte ne la remet pas en cause. */
+    }
+  }
 
   /* Les photos d'un logement sont des données personnelles : on retire aussi
      les fichiers envoyés sur E-Dome (les liens externes ne sont pas à nous). */

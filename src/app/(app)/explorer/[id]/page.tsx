@@ -25,6 +25,9 @@ import { Button } from "@/components/ui/button";
 import { ListingStatusBadge, PRICE_UNIT, TX_LABEL, chfPrice } from "@/components/listing/listing-card";
 import { STATUS_LABEL, chargesLabel, formatFloor, formatLocality, formatRooms, roomsNumber } from "@/lib/swiss-listing";
 import { ShareButton } from "@/components/listing/share-button";
+import { ReportListing } from "@/components/listing/report-listing";
+import { SafetyTips, VerifiedBadge, VerifiedNote } from "@/components/listing/trust-blocks";
+import { trustReady } from "@/lib/supabase/trust-actions";
 
 /* ── /explorer/[id] — la fiche d'un bien (REBUILD.md §3) ─────────────────────
 
@@ -91,7 +94,9 @@ export default async function BienPage({
   searchParams: Promise<{ publie?: string; modifie?: string; lien?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [p, user, views] = await Promise.all([load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0)]);
+  const [p, user, views, reportable] = await Promise.all([
+    load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0), trustReady(),
+  ]);
   if (!p) notFound();
   const video = p.videos[0] ?? null;
   const pricePerM2 = p.transactionType === "vente" && p.area > 0 ? Math.round(p.price / p.area) : null;
@@ -123,6 +128,17 @@ export default async function BienPage({
   const available = reprise?.availableFrom ?? p.availableFrom ?? null;
   /* Recommander n'a de sens que sur un bien encore disponible (ou réservé). */
   const showApporteur = hasCommission && !isOwner && (status === "disponible" || status === "reserve");
+  /* Confiance : conseils de sécurité et signalement, pour les visiteurs. En
+     location, juste sous le prix (c'est là que se jouent les arnaques) ; en
+     vente, avant le copilote. Sans migration 014 : « indisponible ». */
+  const trustBlock = isOwner ? null : (
+    <div className="mt-10">
+      <SafetyTips transactionType={p.transactionType} />
+      <div className="mt-1.5">
+        <ReportListing propertyId={p.id} available={reportable} />
+      </div>
+    </div>
+  );
 
   /* Chiffres clés : la valeur en grand, le libellé accordé dessous. */
   const keyFacts = [
@@ -199,6 +215,7 @@ export default async function BienPage({
           <Badge variant="outline">{kindLabel}</Badge>
           <Badge variant="outline">{TYPE_LABEL[p.type] ?? p.type}</Badge>
           <ListingStatusBadge status={status} />
+          {p.verifiedAt ? <VerifiedBadge /> : null}
           {hasCommission && p.commission ? (
             <a href="#recommander" className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
               <Badge variant="prime">Commission {commissionLabel(p.commission)}</Badge>
@@ -213,6 +230,7 @@ export default async function BienPage({
             <MapPin className="h-4 w-4 shrink-0" aria-hidden />{location}
           </p>
         )}
+        {p.verifiedAt ? <VerifiedNote verifiedAt={p.verifiedAt} /> : null}
       </header>
 
       {/* ── Galerie ───────────────────────────────────────────────────────── */}
@@ -267,6 +285,8 @@ export default async function BienPage({
               </p>
             )}
           </section>
+
+          {p.transactionType !== "vente" && trustBlock}
 
           {reprise && (
             <Section title="Reprise de bail">
@@ -333,6 +353,8 @@ export default async function BienPage({
               <AffordabilityCard price={p.price} />
             </Section>
           )}
+
+          {p.transactionType === "vente" && trustBlock}
 
           <section className="mt-10 flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:p-6">
             <div className="min-w-0 flex-1">

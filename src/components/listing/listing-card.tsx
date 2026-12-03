@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ImageOff, MapPin, PlayCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { VerifiedBadge } from "@/components/listing/trust-blocks";
 import { formatNumber } from "@/lib/format";
 import { coverOf, frDay, repriseOf, type MyProperty } from "@/lib/my-property";
 import { STATUS_LABEL, chargesLabel, formatFloor, formatLocality, formatRooms, type ListingStatus } from "@/lib/swiss-listing";
@@ -100,6 +101,7 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
             <span className="text-[13px] font-normal tracking-normal text-muted-foreground">{PRICE_UNIT[p.transactionType]}</span>
           </p>
           <ListingStatusBadge status={p.listingStatus} />
+          {p.verifiedAt ? <VerifiedBadge short /> : null}
           {prime ? (
             <Badge variant="prime">
               <span className="sr-only">Commission d&apos;apport : </span>

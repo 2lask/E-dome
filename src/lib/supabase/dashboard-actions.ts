@@ -8,6 +8,7 @@ import {
   type ApporteurStats, type EventRow, type LeadRow, type Period, type PropRow, type SellerStats,
 } from "../dashboard-stats";
 import type { PropertyType } from "../types";
+import { listMyApporteurAlerts, type ApporteurAlert } from "./trust-actions";
 
 /* ── Actions serveur : TABLEAU DE BORD ───────────────────────────────────────
    Tout est lu sous la session de la personne : la RLS ne lui montre que les
@@ -20,6 +21,8 @@ export interface Dashboard {
   apporteur: ApporteurStats | null;
   propertyIds: string[];
   linkIds: string[];
+  /** Biens retirés ou vendus pendant un lead apporté ouvert (migration 014). */
+  alerts: ApporteurAlert[];
   generatedAt: number;
 }
 
@@ -141,5 +144,8 @@ export async function getDashboard(period: Period): Promise<Dashboard | null> {
     );
   }
 
-  return { ready, seller, apporteur, propertyIds: ids, linkIds, generatedAt: now };
+  /* Lues même sans lien restant : la suppression d'un bien efface le lien. */
+  const alerts = await listMyApporteurAlerts();
+
+  return { ready, seller, apporteur, propertyIds: ids, linkIds, alerts, generatedAt: now };
 }

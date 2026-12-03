@@ -50,6 +50,9 @@ export interface MyProperty {
   monthlyCharges?: number | null;
   /** Statut de l'annonce (défaut « disponible »). */
   listingStatus?: ListingStatus;
+  /** Badge « Vérifiée par E-Dome » : date du contrôle manuel par l'équipe
+      (migration 014). Absent avant la migration ou sans contrôle. */
+  verifiedAt?: string | null;
   /** Commission active, en CHF (fixe, ou estimation au prix demandé si %). */
   activePrimeChf?: number | null;
   /** Les conditions complètes de la commission active (v2), si jointes. */

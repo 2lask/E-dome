@@ -15,7 +15,11 @@ export type Notice =
   | { kind: "paiement-declare"; netChf: number }
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
-  | { kind: "message"; propertyTitle: string };
+  | { kind: "message"; propertyTitle: string }
+  /* Apporteur : le bien de son lead ouvert est retiré, ou indiqué vendu ou
+     loué. Rien sur l'acheteur ; le lien mène au récapitulatif de l'accord
+     (ou au tableau de bord si le bien a été supprimé). */
+  | { kind: "bien-indisponible"; propertyTitle: string; reason: "retire" | "vendu" | "loue"; linkId: string | null };
 
 export interface Email {
   subject: string;
@@ -82,6 +86,20 @@ export function buildEmail(n: Notice, siteUrl: string): Email {
       lines = [`Vous avez reçu un message à propos de « ${n.propertyTitle} ».`, "Répondez depuis E-Dome : la conversation reste entre vous deux."];
       cta = "Lire le message"; path = "/messages";
       break;
+    case "bien-indisponible": {
+      const what = n.reason === "retire" ? "retiré" : n.reason === "vendu" ? "indiqué vendu" : "indiqué loué";
+      subject = `Bien ${what} · ${short(n.propertyTitle)}`;
+      lines = n.reason === "retire"
+        ? [`Le propriétaire de « ${n.propertyTitle} » a retiré l'annonce alors qu'un contact venu par votre lien était encore en cours.`,
+           "Les conditions de votre commission avaient été figées à l'arrivée de ce contact. Si une vente ou un bail se conclut malgré tout avec cette personne, parlez-en au propriétaire."]
+        : [`Le propriétaire a ${what} « ${n.propertyTitle} » alors que le contact venu par votre lien n'est pas marqué conclu.`,
+           "Si l'affaire s'est faite avec cette personne, les conditions figées à son arrivée s'appliquent. Votre récapitulatif d'accord les rappelle ; vous pouvez écrire au propriétaire depuis E-Dome."];
+      /* Identifiant de lien contrôlé (uuid) : rien d'autre n'entre dans l'URL. */
+      const linkOk = !!n.linkId && /^[0-9a-f-]{36}$/i.test(n.linkId);
+      cta = linkOk ? "Voir mon récapitulatif" : "Voir mon tableau de bord";
+      path = linkOk ? `/apporteurs/accord/${n.linkId}` : "/tableau-de-bord?vue=apports";
+      break;
+    }
     case "demenagement":
       subject = `Déménagement à transmettre · ${short(n.fromCity, 40)}`;
       lines = [`Nouvelle demande : ${n.services.join(", ")} — ${n.fromCity}${n.moveDate ? `, le ${n.moveDate}` : ""}.`, "À transmettre à trois artisans au plus, avec l'accord déjà donné."];

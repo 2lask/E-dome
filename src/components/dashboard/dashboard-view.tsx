@@ -3,12 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Check, Copy, Eye, Handshake, Inbox, Link2, Megaphone, MessageSquare, MousePointerClick, Plus, QrCode,
+  ArrowRight, Check, Copy, Eye, FileText, Handshake, Inbox, Link2, Megaphone, MessageSquare, MousePointerClick, Plus, QrCode,
   Building2, Coins, Share2, PlayCircle,
 } from "lucide-react";
 import { TrendChart } from "./trend-chart";
 import { LiveActivity } from "./live-activity";
 import { LiveNow, SourcesCard } from "./sources-card";
+import { ApporteurAlertsCard } from "./apporteur-alerts";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,6 +92,14 @@ export function DashboardView({ data, period, titles, initialTab }: { data: Dash
           Le suivi des vues et des liens d&apos;apporteurs s&apos;active avec la mise à jour de la base (migration 009). Les leads sont déjà comptés.
         </p>
       )}
+
+      <ApporteurAlertsCard
+        alerts={data.alerts ?? []}
+        accordHref={(propertyId) => {
+          const l = a?.links.find((x) => x.propertyId === propertyId);
+          return l ? `/apporteurs/accord/${l.linkId}` : null;
+        }}
+      />
 
       {!s && !a ? (
         <section className="grid gap-3 sm:gap-4 md:grid-cols-2">
@@ -298,9 +307,12 @@ function ApporteurPanel({ a, titles, linkIds, period }: { a: NonNullable<Dashboa
                     <Cell label="Ventes" value={formatNumber(l.sales)} />
                     <Cell label="Gagné (net)" value={chf(l.earned)} commission />
                   </dl>
-                  <span className="flex gap-2">
+                  <span className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" asChild className="max-md:min-h-11 max-md:flex-1">
                       <Link href={`/messages?l=${l.linkId}`} title="Écrire au propriétaire"><MessageSquare className="h-4 w-4" aria-hidden />Écrire</Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild className="max-md:min-h-11 max-md:flex-1">
+                      <Link href={`/apporteurs/accord/${l.linkId}`} title="Récapitulatif de l'accord, imprimable"><FileText className="h-4 w-4" aria-hidden />Accord</Link>
                     </Button>
                     <CopyLink path={`/explorer/${l.propertyId}?ref=${l.code}`} />
                   </span>

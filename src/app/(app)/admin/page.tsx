@@ -1,4 +1,5 @@
-import { LogOut } from "lucide-react";
+import Link from "next/link";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { isAdminAuthenticated, isAdminConfigured } from "@/lib/leads/admin-auth";
 import { AdminConsole } from "./admin-console";
 import { loginAction, logoutAction } from "./actions";
@@ -59,7 +60,25 @@ function LoginScreen({ error, configured }: { error: boolean; configured: boolea
           </button>
         </form>
       )}
+      <div className="mt-8 border-t pt-6">
+        <TrustConsoleLink />
+      </div>
     </div>
+  );
+}
+
+/* La modération RÉELLE (signalements, badge vérifié — migration 014) vit sur
+   /admin/confiance, derrière la porte des pages d'équipe : connexion à un
+   compte dont l'adresse figure dans EDOME_ADMIN_EMAILS. */
+function TrustConsoleLink() {
+  return (
+    <Link
+      href="/admin/confiance"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[12.5px] font-medium text-secondary-text transition-colors hover:text-foreground"
+    >
+      <ShieldCheck size={14} aria-hidden />
+      Signalements et vérification (équipe)
+    </Link>
   );
 }
 
@@ -77,7 +96,8 @@ export default async function AdminPage({
 
   return (
     <>
-      <div className="mx-auto flex max-w-7xl items-center justify-end px-4 pt-4">
+      <div className="mx-auto flex max-w-7xl items-center justify-end gap-2 px-4 pt-4">
+        <TrustConsoleLink />
         <form action={logoutAction}>
           <button
             type="submit"

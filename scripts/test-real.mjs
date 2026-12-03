@@ -188,9 +188,13 @@ try {
   check("commission calculée à l'écran (1 % de 1'400'000)", true);
   await sp.screenshot({ path: `${out}/real-vendu.png` });
   await sp.getByRole("button", { name: "Confirmer la vente" }).click();
-  await sp.waitForTimeout(3000);
-  const st = await rest(`settlements?source_kind=eq.vente&source_id=eq.${q.id}&select=id,payer_id,payee_id,gross_chf,fee_chf,net_chf,status`);
-  const s = st.data?.[0];
+  /* Attente active (15 s au plus) : l'enregistrement de la vente peut être lent. */
+  let s;
+  for (let i = 0; i < 30 && !s; i++) {
+    await sp.waitForTimeout(500);
+    const st = await rest(`settlements?source_kind=eq.vente&source_id=eq.${q.id}&select=id,payer_id,payee_id,gross_chf,fee_chf,net_chf,status`);
+    s = st.data?.[0];
+  }
   check("règlement créé automatiquement : 14'000 brut, 1'680 E-Dome, 12'320 net", Number(s?.gross_chf) === 14000 && Number(s?.fee_chf) === 1680 && Number(s?.net_chf) === 12320 && s?.payer_id === seller.id && s?.payee_id === app.id, JSON.stringify({ g: s?.gross_chf, f: s?.fee_chf, n: s?.net_chf }));
   const relock = await fetch(`${SB}/rest/v1/inquiries?id=eq.${q.id}`, { method: "PATCH", headers: { apikey: ANON, Authorization: `Bearer ${sellerJwt}`, "Content-Type": "application/json", "User-Agent": "edome-e2e-tests" }, body: JSON.stringify({ sale_price: 100 }) });
   check("une vente conclue ne peut plus être modifiée", relock.status >= 400, `HTTP ${relock.status}`);

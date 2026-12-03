@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Check, Coins, Copy, Eye, Handshake, Inbox, Link2, Loader2, MessageCircle, MousePointerClick, QrCode, Radio, Search, Sparkles, Target,
+  ArrowRight, Check, Coins, Copy, Eye, FileText, Handshake, Inbox, Link2, Loader2, MessageCircle, MousePointerClick, QrCode, Radio, Search, Sparkles, Target,
 } from "lucide-react";
 import { ShareKit } from "@/components/share/share-kit";
 import { withSource } from "@/lib/tracking";
@@ -241,7 +241,10 @@ function OfferCard({ offer: o, link }: { offer: PrimedProperty; link?: LinkStat 
             <span className="inline-flex items-center gap-1.5"><Eye className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /><span className="font-semibold tabular-nums text-foreground">{link.clicks}</span> {link.clicks > 1 ? "clics" : "clic"}</span>
             <span className="inline-flex items-center gap-1.5"><Inbox className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /><span className="font-semibold tabular-nums text-foreground">{link.leads}</span> {link.leads > 1 ? "leads" : "lead"}</span>
             {link.sales > 0 && <span className="inline-flex items-center gap-1.5"><Handshake className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /><span className="font-semibold tabular-nums text-foreground">{link.sales}</span> vente{link.sales > 1 ? "s" : ""}</span>}
-            <Link href={`/messages?l=${link.linkId}`} className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-md px-1.5 font-medium text-leman hover:underline max-md:min-h-11">
+            <Link href={`/apporteurs/accord/${link.linkId}`} title="Récapitulatif de l'accord, imprimable" className="ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-md px-1.5 font-medium text-leman hover:underline max-md:min-h-11">
+              <FileText className="h-3.5 w-3.5" aria-hidden />Accord
+            </Link>
+            <Link href={`/messages?l=${link.linkId}`} className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-1.5 font-medium text-leman hover:underline max-md:min-h-11">
               <MessageCircle className="h-3.5 w-3.5" aria-hidden />Écrire
             </Link>
           </div>
