@@ -12,7 +12,9 @@ import { TrackedVideo } from "@/components/listing/tracked-video";
 import { TrackView } from "@/components/listing/track";
 import { commissionLabel } from "@/lib/commission";
 import { getCurrentUser } from "@/lib/supabase/current-user";
-import { getPublicProperty } from "@/lib/supabase/property-actions";
+import { getPublicGeoPrecision, getPublicProperty } from "@/lib/supabase/property-actions";
+import { LocationMap } from "@/components/listing/location-map";
+import { stripHouseNumber } from "@/lib/geo";
 import { getMyDossier } from "@/lib/supabase/dossier-actions";
 import { dossierScore } from "@/lib/dossier";
 import { coverOf, frDay, isDbPropertyId, repriseOf, type MyProperty } from "@/lib/my-property";
@@ -100,6 +102,9 @@ export default async function BienPage({
     load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0), trustReady(), myFavoriteState(),
   ]);
   if (!p) notFound();
+  /* Situation : seulement si le bien a des coordonnées (déjà arrondies). */
+  const hasPoint = typeof p.lat === "number" && typeof p.lng === "number";
+  const geoPrecision = hasPoint ? await getPublicGeoPrecision(p.id) : null;
   const video = p.videos[0] ?? null;
   const pricePerM2 = p.transactionType === "vente" && p.area > 0 ? Math.round(p.price / p.area) : null;
   const justSaved = sp.publie ? "publie" : sp.modifie ? "modifie" : null;
@@ -121,7 +126,8 @@ export default async function BienPage({
     .filter((d) => Number.isFinite(d.v) && d.v > 0);
   const kindLabel = reprise ? "Reprise de bail" : TX_LABEL[p.transactionType];
   const hasCommission = !!(p.commission && p.activePrimeChf);
-  const location = [p.address, formatLocality(p.postalCode, p.city)].filter(Boolean).join(", ");
+  /* L'adresse exacte n'est jamais affichée : la rue, sans numéro. */
+  const location = [p.address ? stripHouseNumber(p.address) : "", formatLocality(p.postalCode, p.city)].filter(Boolean).join(", ");
   /* Location : avec des charges renseignées, le prix est le loyer NET
      (migration 013). Sans elles (annonces antérieures), on ne qualifie pas. */
   const rentCharges = p.transactionType === "location-lt" ? chargesLabel(p.monthlyCharges) : null;
@@ -330,6 +336,12 @@ export default async function BienPage({
                   </li>
                 ))}
               </ul>
+            </Section>
+          )}
+
+          {hasPoint && (
+            <Section id="situation" title="Situation">
+              <LocationMap lat={p.lat!} lng={p.lng!} precision={geoPrecision} locality={formatLocality(p.postalCode, p.city)} />
             </Section>
           )}
 

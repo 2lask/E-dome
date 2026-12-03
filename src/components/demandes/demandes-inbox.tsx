@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Inbox, ArrowLeft, Mail, Phone, CalendarDays, Coins, Check, X, Plus, MessageCircle,
-  MessageSquareText, StickyNote, Building2, UserCheck, Database, FileCheck,
+  MessageSquareText, StickyNote, Building2, UserCheck, Database, FileCheck, Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { commissionChf, commissionLabel, dueLabel, netForApporteur } from "@/lib/commission";
 import { AnswersInbox } from "@/components/demandes/answers-inbox";
 import { DealPanel } from "@/components/demandes/deal-panel";
+import { InquiryThread } from "@/components/demandes/inquiry-thread";
 import { BrowserAlertsButton } from "@/components/layout/lead-alerts";
 import type { SearchAnswer } from "@/lib/recherches";
 import { cn } from "@/lib/utils";
@@ -52,12 +53,15 @@ export function DemandesInbox({
   pending,
   ready,
   answers = [],
+  unread = {},
 }: {
   demandes: Demande[];
   pending: PendingIntroduction[];
   ready: boolean;
   /** Propositions reçues sur mes recherches à récompense. */
   answers?: SearchAnswer[];
+  /** Messages reçus non lus, par demande (migration 016 ; vide sinon). */
+  unread?: Record<string, number>;
 }) {
   const [filter, setFilter] = useState<Filter>("ouvertes");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -142,6 +146,7 @@ export function DemandesInbox({
                       <DemandeRow
                         d={d}
                         active={desktopSelected?.id === d.id}
+                        unread={unread[d.id] ?? 0}
                         onClick={() => setSelectedId(d.id)}
                       />
                     </li>
@@ -276,7 +281,7 @@ const STATUS_TONE: Record<DemandeStatus, StatusTone> = {
   fermee: "neutral",
 };
 
-function DemandeRow({ d, active, onClick }: { d: Demande; active: boolean; onClick: () => void }) {
+function DemandeRow({ d, active, unread = 0, onClick }: { d: Demande; active: boolean; unread?: number; onClick: () => void }) {
   const fresh = d.status === "nouvelle";
   return (
     <button
@@ -294,6 +299,11 @@ function DemandeRow({ d, active, onClick }: { d: Demande; active: boolean; onCli
         <span className="flex items-center gap-2">
           <span className={cn("truncate text-sm", fresh ? "font-semibold" : "font-medium")}>{d.sender.name}</span>
           {fresh && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-leman" aria-label="Nouvelle" />}
+          {unread > 0 && (
+            <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-leman px-1.5 text-[12px] font-medium tabular-nums text-primary-foreground">
+              {unread}<span className="sr-only"> message{unread > 1 ? "s" : ""} non lu{unread > 1 ? "s" : ""}</span>
+            </span>
+          )}
           <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">{relativeFr(d.createdAt)}</span>
         </span>
         <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
@@ -425,6 +435,12 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
             </Button>
           )}
         </div>
+        {!d.sender.hasAccount && (
+          <p className="mt-3 flex items-start gap-2 text-[13px] text-secondary-text">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+            Cet acheteur n&apos;a pas de compte : répondez-lui par e-mail ou téléphone.
+          </p>
+        )}
       </div>
 
       <div className="divide-y">
@@ -471,6 +487,13 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
             {d.message || <span className="text-muted-foreground">Pas de message.</span>}
           </p>
         </div>
+
+        {/* Échange avec l'acheteur connecté : créneaux de visite et fil (migration 016) */}
+        {d.sender.hasAccount && (
+          <div className="p-5 sm:p-6">
+            <InquiryThread inquiryId={d.id} otherName={firstName} closed={!isOpen(d.status)} onChanged={() => router.refresh()} />
+          </div>
+        )}
 
         {/* Avancement */}
         <div className="space-y-4 p-5 sm:p-6">

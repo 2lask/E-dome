@@ -10,6 +10,7 @@ import { isIsoDate, isListingStatus, isValidFloor, isValidNpa, parseRooms, type 
 import { EXPLORER_PAGE_SIZE, textPattern, type ExplorerFilters } from "../explorer-params";
 import { alertKindForStatus } from "../trust";
 import { openApportLeads, sendApporteurAlerts } from "./apporteur-alerts";
+import { boundingBox, geocodeListing, geocodePlace, type GeoPoint, type GeoPrecision } from "../geo";
 
 /* ── Actions serveur : les biens EN BASE (chantier C4) ───────────────────────
 
@@ -281,6 +282,10 @@ function analyticsWithoutSwiss(analytics: Record<string, unknown> | null | undef
   return Object.keys(base).length ? base : null;
 }
 
+/** Clé de comparaison d'une localisation (rue, NPA, localité). */
+const locationKey = (street?: string | null, npa?: string | null, city?: string | null) =>
+  [street, npa, city].map((v) => (v ?? "").trim().toLowerCase()).join("|");
+
 /** Publie un bien : insère une ligne `properties` pour la personne connectée. */
 export async function createMyProperty(
   input: NewPropertyInput,
@@ -296,6 +301,8 @@ export async function createMyProperty(
   const refusal = checkInput(input);
   if (refusal) return { ok: false, error: refusal };
   const sw = swissValues(input);
+  /* Géocodage lancé en parallèle de l'insertion (3 s au plus, jamais bloquant). */
+  const geo = geocodeListing({ street: input.address, npa: sw.postalCode, city: input.city }).catch(() => null);
 
   const row = {
     host_id: user.id,
@@ -332,7 +339,27 @@ export async function createMyProperty(
     res = await insert(false);
   }
   if (res.error || !res.data) return { ok: false, error: res.error?.message ?? "echec" };
-  return { ok: true, id: res.data.id as string };
+  const newId = res.data.id as string;
+  const point = await geo;
+  if (point) await writeGeo(supabase, newId, user.id, point);
+  return { ok: true, id: newId };
+}
+
+/* ── Coordonnées (src/lib/geo.ts, migration 017) ─────────────────────────────
+   Écrites APRÈS l'enregistrement du bien, par une mise à jour séparée : un
+   échec ici ne fait jamais échouer la publication. Les valeurs sont déjà
+   arrondies (aucune coordonnée exacte n'existe). Sans 017, seules lat et lng
+   (schema.sql) sont écrites. `point = null` efface les coordonnées. */
+type Sb = NonNullable<Awaited<ReturnType<typeof createClient>>>;
+async function writeGeo(supabase: Sb, id: string, hostId: string, point: GeoPoint | null): Promise<void> {
+  const base = point ? { lat: point.lat, lng: point.lng } : { lat: null, lng: null };
+  const full = { ...base, geo_precision: point?.precision ?? null, geocoded_at: point ? new Date().toISOString() : null };
+  try {
+    const { error } = await supabase.from("properties").update(full).eq("id", id).eq("host_id", hostId);
+    if (error && isMissing(error)) await supabase.from("properties").update(base).eq("id", id).eq("host_id", hostId);
+  } catch {
+    /* Le bien est enregistré ; les coordonnées attendront le rattrapage. */
+  }
 }
 
 /** Modifie un de MES biens (RLS : `host_id = auth.uid()`). */
@@ -350,6 +377,7 @@ export async function updateMyProperty(
   const refusal = checkInput(input);
   if (refusal) return { ok: false, error: refusal };
   const sw = swissValues(input);
+  const geo = geocodeListing({ street: input.address, npa: sw.postalCode, city: input.city }).catch(() => null);
 
   /* Alerte apporteur : passage à « vendu » ou « loué » (migration 013). On lit
      le statut AVANT, sous la session du propriétaire (RLS : sa ligne). */
@@ -358,6 +386,11 @@ export async function updateMyProperty(
     const { data: before } = await supabase.from("properties").select("listing_status").eq("id", id).eq("host_id", user.id).maybeSingle();
     previousStatus = (before as { listing_status?: string | null } | null)?.listing_status ?? null;
   }
+
+  /* La localisation avant modification (« * » : robuste à une colonne absente). */
+  const { data: beforeRow } = await supabase.from("properties").select("*").eq("id", id).eq("host_id", user.id).maybeSingle();
+  const b = beforeRow as { address?: string | null; postal_code?: string | null; city?: string | null; lat?: number | null } | null;
+  const locationBefore = b ? { key: locationKey(b.address, b.postal_code, b.city), hadCoords: b.lat != null } : null;
 
   const patch = {
     title: input.title,
@@ -394,6 +427,15 @@ export async function updateMyProperty(
   }
   if (res.error) return { ok: false, error: res.error.message };
   if (!res.data) return { ok: false, error: "introuvable" };
+
+  /* Coordonnées : nouvelles si le géocodage a réussi. En cas d'échec, on
+     garde les anciennes, sauf si la localisation a changé (elles seraient
+     fausses) : on les efface alors. */
+  const point = await geo;
+  if (point) await writeGeo(supabase, id, user.id, point);
+  else if (locationBefore && locationBefore.key !== locationKey(input.address, sw.postalCode, input.city) && locationBefore.hadCoords) {
+    await writeGeo(supabase, id, user.id, null);
+  }
 
   /* La ligne modifiée est la sienne (filtre host_id + RLS) : contrôle de
      propriété fait. Sans la colonne listing_status (013), pas d'alerte. */
@@ -471,6 +513,33 @@ export async function getPublicProperty(id: string): Promise<MyProperty | null> 
   return mapRow(data as unknown as Row);
 }
 
+/** D'où vient le point d'un bien (rue, NPA, commune), pour le zoom de la
+    carte. `null` sans migration 017 ou sans géocodage : la carte prend alors
+    le zoom de quartier. */
+export async function getPublicGeoPrecision(id: string): Promise<GeoPrecision | null> {
+  if (!isDbUuid(id)) return null;
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await supabase.from("properties").select("geo_precision").eq("id", id).maybeSingle();
+  if (error || !data) return null;
+  const v = (data as { geo_precision?: string | null }).geo_precision;
+  return v === "rue" || v === "npa" || v === "localite" ? v : null;
+}
+
+/* Centres des zones saisies dans l'Explorer : une saisie déjà géocodée ne
+   l'est pas de nouveau pendant 24 h (500 zones au plus en mémoire). */
+const placeCache = new Map<string, { at: number; value: { lat: number; lng: number; label: string } | null }>();
+async function zoneCenter(text: string) {
+  const key = text.trim().toLowerCase();
+  const hit = placeCache.get(key);
+  if (hit && Date.now() - hit.at < 86_400_000) return hit.value;
+  const value = await geocodePlace(text).catch(() => null);
+  /* Un échec réseau n'est retenu qu'une minute : on réessaiera vite. */
+  if (placeCache.size >= 500) placeCache.delete(placeCache.keys().next().value as string);
+  placeCache.set(key, { at: value ? Date.now() : Date.now() - 86_400_000 + 60_000, value });
+  return value;
+}
+
 /** Des biens par leurs id, QUEL QUE SOIT leur statut (vendus et loués
     compris) : la page /favoris dit ce qu'il est advenu de chaque bien. Un id
     absent du résultat = bien supprimé. 200 au plus. `null` si la lecture a
@@ -503,6 +572,8 @@ export type ExplorerSearch = {
   swiss: boolean;
   /** La base a refusé la lecture : on ne dit pas « aucun bien ». */
   failed: boolean;
+  /** Recherche par zone : la saisie a-t-elle été trouvée ? (null sans zone) */
+  zone: { query: string; found: boolean } | null;
 };
 
 /* `opts` (alertes de recherche, migration 015) :
@@ -513,7 +584,12 @@ export async function searchPublicProperties(
   opts: { createdAfter?: string; countOnly?: boolean } = {},
 ): Promise<ExplorerSearch> {
   const supabase = await createClient();
-  const empty: ExplorerSearch = { items: [], total: 0, page: 1, pageCount: 0, swiss: false, failed: false };
+  /* Zone : centre géocodé (geo.admin.ch), puis boîte englobante sur lat/lng.
+     Lieu introuvable : le rayon n'est pas appliqué, et l'interface le dit. */
+  const center = filters.autour ? await zoneCenter(filters.autour) : null;
+  const box = center ? boundingBox(center.lat, center.lng, filters.rayon) : null;
+  const zone = filters.autour ? { query: filters.autour, found: !!center } : null;
+  const empty: ExplorerSearch = { items: [], total: 0, page: 1, pageCount: 0, swiss: false, failed: false, zone };
   if (!supabase) return empty;
   const after = opts.createdAfter && Number.isFinite(Date.parse(opts.createdAfter)) ? new Date(opts.createdAfter).toISOString() : null;
 
@@ -549,6 +625,8 @@ export async function searchPublicProperties(
       if (filters.max > 0) q = q.lte("price", filters.max);
       if (filters.ch > 0) q = q.gte("bedrooms", filters.ch);
       if (filters.pieces > 0 && swiss) q = q.gte("rooms", filters.pieces);
+      /* Biens sans coordonnées : exclus d'une recherche par zone. */
+      if (box) q = q.gte("lat", box.minLat).lte("lat", box.maxLat).gte("lng", box.minLng).lte("lng", box.maxLng);
       /* « Avec commission » : jointure interne sur les commissions actives. */
       if (filters.commission) q = q.eq("primes.active", true);
 
@@ -584,6 +662,7 @@ export async function searchPublicProperties(
     pageCount: Math.ceil(total / EXPLORER_PAGE_SIZE),
     swiss: res.swiss,
     failed: false,
+    zone,
   };
 }
 

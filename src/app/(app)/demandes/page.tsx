@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyDemandes } from "@/lib/supabase/demande-actions";
 import { listAnswersToMe } from "@/lib/supabase/search-actions";
+import { unreadByInquiry } from "@/lib/supabase/inquiry-thread-actions";
 import { DemandesInbox } from "@/components/demandes/demandes-inbox";
 
 export const metadata: Metadata = { title: "Demandes" };
@@ -14,6 +15,6 @@ export const metadata: Metadata = { title: "Demandes" };
 export default async function DemandesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=/demandes");
-  const [{ demandes, pending, ready }, answers] = await Promise.all([listMyDemandes(), listAnswersToMe()]);
-  return <DemandesInbox demandes={demandes} pending={pending} ready={ready} answers={answers} />;
+  const [{ demandes, pending, ready }, answers, unread] = await Promise.all([listMyDemandes(), listAnswersToMe(), unreadByInquiry()]);
+  return <DemandesInbox demandes={demandes} pending={pending} ready={ready} answers={answers} unread={unread} />;
 }

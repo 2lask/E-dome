@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, Compass, Loader2, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
+import { AlertCircle, ArrowRight, Compass, Loader2, MapPin, Plus, Search, SearchX, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip } from "@/components/ui/filter-chip";
@@ -21,6 +21,7 @@ import {
   type ExplorerFilters, type ExplorerSort, type ExplorerTx,
 } from "@/lib/explorer-params";
 import { ROOM_OPTIONS, roomsNumber } from "@/lib/swiss-listing";
+import { RADIUS_OPTIONS, type RadiusKm } from "@/lib/geo";
 import { formatNumber } from "@/lib/format";
 import type { ExplorerFacets, ExplorerSearch } from "@/lib/supabase/property-actions";
 import type { PropertyType } from "@/lib/types";
@@ -35,8 +36,9 @@ import { cn } from "@/lib/utils";
    L'adresse est la source de vérité : chaque réglage réécrit l'URL
    (`router.replace`, après un court délai pour la saisie), le serveur filtre
    dans Postgres et renvoie la page de 24 biens. Pendant la mise à jour, la
-   grille actuelle reste affichée, atténuée. Pas de carte tant que les biens
-   n'ont pas de coordonnées : une carte vide ne servirait à rien. */
+   grille actuelle reste affichée, atténuée. Recherche par zone (action 10) :
+   « dans un rayon de 5, 10 ou 20 km autour de [localité ou NPA] », géocodée
+   côté serveur (geo.admin.ch) ; seuls les biens géocodés y répondent. */
 
 const TYPE_LABEL: Record<PropertyType, string> = {
   appartement: "Appartement", villa: "Villa", maison: "Maison", chalet: "Chalet", studio: "Studio",
@@ -109,13 +111,15 @@ export function ExplorerView({
   const commitMax = useCallback((v: string) => go({ max: Number(v.replace(/[^\d]/g, "")) || 0 }), [go]);
   const [q, setQ, setQNow] = useUrlDraft(filters.q, commitQ);
   const [maxDraft, setMaxDraft] = useUrlDraft(filters.max ? String(filters.max) : "", commitMax);
+  const commitAutour = useCallback((v: string) => go({ autour: v.trim() }), [go]);
+  const [autour, setAutour] = useUrlDraft(filters.autour, commitAutour);
 
   const reset = () => {
-    latest.current = { ...latest.current, q: "", tx: "", type: "", max: 0, ch: 0, pieces: 0, commission: false, ville: "", tous: false };
+    latest.current = { ...latest.current, q: "", tx: "", type: "", max: 0, ch: 0, pieces: 0, commission: false, ville: "", tous: false, autour: "", rayon: 10 };
     setQNow("");
   };
 
-  const { items, total, page, pageCount, swiss, failed } = result;
+  const { items, total, page, pageCount, swiss, failed, zone } = result;
   const activeFilters = countSecondaryFilters(filters);
   const anyFilter = hasActiveFilter(filters);
 
@@ -137,6 +141,7 @@ export function ExplorerView({
     filters.q ? { label: `« ${filters.q} »`, patch: { q: "" } } : null,
     filters.tx ? { label: KIND_LABEL[filters.tx], patch: { tx: "" as const } } : null,
     filters.ville ? { label: filters.ville, patch: { ville: "" } } : null,
+    filters.autour ? { label: `${filters.rayon} km autour de ${filters.autour}`, patch: { autour: "" } } : null,
     filters.type ? { label: TYPE_LABEL[filters.type], patch: { type: "" as const } } : null,
     filters.max ? { label: `Max. ${formatNumber(filters.max)} CHF`, patch: { max: 0 } } : null,
     filters.ch ? { label: `${filters.ch}+ chambre${filters.ch > 1 ? "s" : ""}`, patch: { ch: 0 } } : null,
@@ -234,6 +239,26 @@ export function ExplorerView({
             )}
 
             <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center">
+              {/* Zone : « dans un rayon de … autour de … » */}
+              <div role="group" aria-label="Recherche par zone" className="col-span-2 flex gap-2">
+                <Input
+                  value={autour}
+                  onChange={(e) => setAutour(e.target.value.slice(0, 80))}
+                  placeholder="Autour de (lieu ou NPA)"
+                  aria-label="Autour de (lieu ou NPA)"
+                  leadingIcon={MapPin}
+                  maxLength={80}
+                  containerClassName="min-w-0 flex-1 md:w-56 md:flex-none"
+                />
+                <NativeSelect
+                  aria-label="Rayon de recherche"
+                  value={String(filters.rayon)}
+                  onChange={(e) => go({ rayon: Number(e.target.value) as RadiusKm })}
+                  className="w-28 shrink-0"
+                >
+                  {RADIUS_OPTIONS.map((r) => <option key={r} value={String(r)}>{r} km</option>)}
+                </NativeSelect>
+              </div>
               {types.length > 1 && (
                 <NativeSelect aria-label="Type de bien" value={filters.type} onChange={(e) => go({ type: e.target.value as PropertyType | "" })} className="col-span-2 md:w-44">
                   <option value="">Tous les types</option>
@@ -318,10 +343,16 @@ export function ExplorerView({
                   <span className="font-semibold tabular-nums text-foreground">{formatNumber(total)}</span> résultat{total > 1 ? "s" : ""}
                   {filters.tx ? ` · ${KIND_LABEL[filters.tx]}` : ""}
                   {filters.ville ? ` · ${filters.ville}` : ""}
+                  {zone?.found ? ` · ${filters.rayon} km autour de ${zone.query}` : ""}
                   {pageCount > 1 ? <span className="tabular-nums"> · {from}–{to}</span> : null}
                 </span>
               )}
             </p>
+            {zone && !zone.found && !isPending && (
+              <p role="status" className="w-full text-[13px] text-[var(--warning-text)]">
+                Lieu « {zone.query} » introuvable : le rayon n&apos;est pas appliqué. Essayez un NPA (ex. 2000) ou le nom officiel de la commune.
+              </p>
+            )}
             {/* L'alerte d'une recherche qui a des résultats ; vide, c'est l'encart « Prévenez-moi ». */}
             {!failed && items.length > 0 && (
               <CreateAlert filters={filters} availability={alerts} variant="button" autoOpen={autoAlert} />

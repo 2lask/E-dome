@@ -9,7 +9,7 @@ import type { PropertyType } from "./types";
 
    Une alerte = un jeu de filtres de l'Explorer (src/lib/explorer-params.ts),
    NORMALISÉ : on garde ce qui restreint la recherche (texte, transaction,
-   type, budget, chambres, pièces, commission, ville) ; le tri, la page et
+   type, budget, chambres, pièces, commission, ville, zone) ; le tri, la page et
    « inclure les vendus » n'ont pas de sens pour être prévenu d'un NOUVEAU
    bien disponible. Les paramètres passent par le même parseur que l'URL :
    une valeur inconnue est ignorée, jamais stockée. */
@@ -83,6 +83,7 @@ export function alertLabel(input: Partial<ExplorerFilters> | AlertParams): strin
     f.tx ? TX_PART[f.tx] : "",
     f.type ? TYPE_PART[f.type] : "",
     f.ville,
+    f.autour ? `${f.rayon} km autour de ${f.autour}` : "",
     f.q && f.q.toLocaleLowerCase("fr") !== f.ville.toLocaleLowerCase("fr") ? `« ${f.q} »` : "",
     f.pieces ? `${roomsNumber(f.pieces)}+ pièces` : "",
     f.ch ? `${f.ch}+ chambre${f.ch > 1 ? "s" : ""}` : "",

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, Briefcase, Wallet, LayoutDashboard, Heart, Download } from "lucide-react";
+import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, Briefcase, Wallet, LayoutDashboard, Heart, Download, Send } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -107,6 +107,7 @@ export function AccountMenu({
             </span>
           )}
         </MenuLink>
+        <MenuLink href="/mes-demandes" icon={Send}>Mes demandes envoyées</MenuLink>
         <MenuLink href="/profil" icon={User}>Mon profil public</MenuLink>
         <MenuLink href="/mes-biens" icon={Building2}>Mes biens et primes</MenuLink>
         <MenuLink href="/reglements" icon={Wallet}>Règlements</MenuLink>

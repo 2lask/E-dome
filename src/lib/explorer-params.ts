@@ -1,3 +1,4 @@
+import { RADIUS_OPTIONS, type RadiusKm } from "./geo";
 import { parseRooms } from "./swiss-listing";
 import type { PropertyType } from "./types";
 
@@ -21,6 +22,10 @@ import type { PropertyType } from "./types";
      ville      une localité exacte (puces de villes)
      tri        recents (défaut) | prix-asc | prix-desc
      statut     tous : inclure les biens réservés, vendus ou loués
+     autour     une localité ou un NPA (« 2000 », « Lausanne »), 80 max :
+                géocodé côté serveur (geo.admin.ch) — migration 017
+     rayon      5 | 10 | 20 km autour de `autour` (défaut 10, omis) ;
+                ignoré sans `autour`
      page       numéro de page (24 biens par page) */
 
 export const EXPLORER_PAGE_SIZE = 24;
@@ -44,12 +49,19 @@ export interface ExplorerFilters {
   tri: ExplorerSort;
   /** true : inclure les biens réservés, vendus ou loués. */
   tous: boolean;
+  /** Recherche par zone : localité ou NPA ; "" = pas de zone. */
+  autour: string;
+  /** Rayon autour de `autour`, en km. */
+  rayon: RadiusKm;
   page: number;
 }
 
 export const DEFAULT_FILTERS: ExplorerFilters = {
-  q: "", tx: "", type: "", max: 0, ch: 0, pieces: 0, commission: false, ville: "", tri: "recents", tous: false, page: 1,
+  q: "", tx: "", type: "", max: 0, ch: 0, pieces: 0, commission: false, ville: "", tri: "recents", tous: false, autour: "", rayon: 10, page: 1,
 };
+
+/** Rayon par défaut de la recherche par zone, en km. */
+export const DEFAULT_RADIUS: RadiusKm = 10;
 
 const TX_VALUES: readonly ExplorerTx[] = ["vente", "location", "reprise", "courte"];
 const SORTS: readonly ExplorerSort[] = ["recents", "prix-asc", "prix-desc"];
@@ -76,6 +88,12 @@ function intIn(s: string, min: number, max: number): number {
   return n >= min && n <= max ? n : 0;
 }
 
+/** « 5 », « 10 », « 20 » → rayon ; toute autre valeur → 10 km. */
+export function parseRadius(s: string): RadiusKm {
+  const n = Number(s.trim());
+  return (RADIUS_OPTIONS as readonly number[]).includes(n) ? (n as RadiusKm) : DEFAULT_RADIUS;
+}
+
 /** Les `searchParams` de /explorer → des filtres valides. */
 export function parseExplorerParams(raw: RawParams): ExplorerFilters {
   const tx = read(raw, "tx") as ExplorerTx;
@@ -95,6 +113,8 @@ export function parseExplorerParams(raw: RawParams): ExplorerFilters {
     ville: cleanText(read(raw, "ville")).slice(0, 80),
     tri: SORTS.includes(tri) ? tri : "recents",
     tous: read(raw, "statut") === "tous",
+    autour: cleanText(read(raw, "autour")).slice(0, 80),
+    rayon: parseRadius(read(raw, "rayon")),
     page: Math.max(1, intIn(read(raw, "page"), 1, EXPLORER_MAX_PAGE)),
   };
 }
@@ -113,6 +133,11 @@ export function serializeExplorerParams(f: Partial<ExplorerFilters>): string {
   if (f.ville) p.set("ville", f.ville);
   if (f.tri && f.tri !== "recents") p.set("tri", f.tri);
   if (f.tous) p.set("statut", "tous");
+  const autour = cleanText(f.autour ?? "").slice(0, 80);
+  if (autour) {
+    p.set("autour", autour);
+    if (f.rayon && f.rayon !== DEFAULT_RADIUS && (RADIUS_OPTIONS as readonly number[]).includes(f.rayon)) p.set("rayon", String(f.rayon));
+  }
   if (f.page && f.page > 1) p.set("page", String(f.page));
   return p.toString();
 }
@@ -130,7 +155,7 @@ export function countSecondaryFilters(f: ExplorerFilters): number {
 
 /** Vrai si au moins un filtre restreint la recherche (le tri et la page n'en sont pas). */
 export function hasActiveFilter(f: ExplorerFilters): boolean {
-  return !!(f.q || f.tx || f.ville || countSecondaryFilters(f));
+  return !!(f.q || f.tx || f.ville || f.autour || countSecondaryFilters(f));
 }
 
 /** Le texte libre en motif `ilike` insensible aux accents, sans caractère

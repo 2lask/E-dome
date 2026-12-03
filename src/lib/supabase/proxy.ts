@@ -18,6 +18,7 @@ const PROTECTED_PREFIXES = [
   "/admin",
   "/dashboard",
   "/demandes",
+  "/mes-demandes",
   "/mes-biens",
   "/publier",
   "/parametres",

@@ -70,8 +70,16 @@ export function InquiryForm({
         <p className="mt-3 text-[15px] font-semibold">Demande envoyée</p>
         <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
           Le propriétaire la reçoit directement et vous répondra
+          {defaults ? " dans votre compte ou" : ""}
           {email && phone ? " par e-mail ou par téléphone" : email ? " par e-mail" : " par téléphone"}.
         </p>
+        {defaults && (
+          <p className="mt-3">
+            <a href="/mes-demandes" className="inline-flex items-center gap-1 text-[13px] font-medium text-leman hover:underline">
+              Suivre l&apos;échange dans Mes demandes <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          </p>
+        )}
         {dossierPct !== null && (
           <a href="/demenagement?service=demenagement,nettoyage" className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-leman hover:underline">
             Bientôt un déménagement ? Devis gratuits <ArrowRight className="h-3.5 w-3.5" aria-hidden />

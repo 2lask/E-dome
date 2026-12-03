@@ -16,6 +16,12 @@ export type Notice =
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
   | { kind: "message"; propertyTitle: string }
+  /* Message dans une demande, entre l'acheteur connecté et le vendeur
+     (migration 016) : contenu NON recopié ; le lien mène à la page de la
+     personne (« Demandes » pour le vendeur, « Mes demandes » pour l'acheteur). */
+  | { kind: "message-demande"; propertyTitle: string; toBuyer: boolean }
+  /* Créneaux de visite (016) : proposés par le vendeur, accepté ou annulé. */
+  | { kind: "creneaux-visite"; propertyTitle: string; event: "propose" | "accepte" | "annule"; toBuyer: boolean }
   /* Apporteur : le bien de son lead ouvert est retiré, ou indiqué vendu ou
      loué. Rien sur l'acheteur ; le lien mène au récapitulatif de l'accord
      (ou au tableau de bord si le bien a été supprimé). */
@@ -89,6 +95,30 @@ export function buildEmail(n: Notice, siteUrl: string): Email {
       subject = `Nouveau message · ${short(n.propertyTitle)}`;
       lines = [`Vous avez reçu un message à propos de « ${n.propertyTitle} ».`, "Répondez depuis E-Dome : la conversation reste entre vous deux."];
       cta = "Lire le message"; path = "/messages";
+      break;
+    case "message-demande":
+      subject = `Nouveau message · ${short(n.propertyTitle)}`;
+      lines = [
+        n.toBuyer
+          ? `Le propriétaire de « ${n.propertyTitle} » vous a répondu.`
+          : `L'acheteur intéressé par « ${n.propertyTitle} » vous a écrit.`,
+        "Lisez et répondez depuis E-Dome : l'échange reste entre vous deux.",
+      ];
+      cta = "Lire le message"; path = n.toBuyer ? "/mes-demandes" : "/demandes";
+      break;
+    case "creneaux-visite":
+      subject = n.event === "propose"
+        ? `Créneaux de visite proposés · ${short(n.propertyTitle)}`
+        : n.event === "accepte"
+          ? `Visite confirmée · ${short(n.propertyTitle)}`
+          : `Visite annulée · ${short(n.propertyTitle)}`;
+      lines = n.event === "propose"
+        ? [`Le propriétaire de « ${n.propertyTitle} » vous propose des créneaux de visite.`, "Choisissez celui qui vous convient depuis E-Dome."]
+        : n.event === "accepte"
+          ? [`Un créneau de visite pour « ${n.propertyTitle} » a été confirmé.`, "La date et l'heure sont sur E-Dome, avec un fichier à ajouter à votre agenda."]
+          : [`Un créneau de visite pour « ${n.propertyTitle} » a été annulé.`, "Écrivez-vous depuis E-Dome pour en convenir d'un autre."];
+      cta = n.event === "propose" ? "Choisir un créneau" : "Voir la demande";
+      path = n.toBuyer ? "/mes-demandes" : "/demandes";
       break;
     case "bien-indisponible": {
       const what = n.reason === "retire" ? "retiré" : n.reason === "vendu" ? "indiqué vendu" : "indiqué loué";
