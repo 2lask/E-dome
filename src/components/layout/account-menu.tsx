@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, Briefcase, Wallet, LayoutDashboard } from "lucide-react";
+import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, Briefcase, Wallet, LayoutDashboard, Heart, Download } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +16,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { initialsAvatar } from "@/lib/current-user-profile";
 import { AI_OPEN_EVENT } from "@/lib/nav";
+import { IosInstallHelp, useInstallPrompt } from "@/components/pwa-install";
 import type { SessionUser } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +24,10 @@ import { cn } from "@/lib/utils";
 
    Tout ce qui concerne SOI vit ici, pas dans la navigation : profil, favoris,
    réglages, aide, copilote, déconnexion. Le déclencheur montre l'identité
-   réelle (nom + e-mail), comme dans Linear, Vercel ou Notion. */
+   réelle (nom + e-mail), comme dans Linear, Vercel ou Notion.
+   `alertCount` : nouveaux biens des alertes (migration 015), RÉEL ou 0 ;
+   sur mobile, un point sur l'avatar le signale. « Installer l'application »
+   n'apparaît que si le navigateur le permet (ou sur iPhone, avec l'aide). */
 
 export function avatarOf(u: SessionUser): string {
   return u.avatar || initialsAvatar(u.firstName, u.lastName);
@@ -35,12 +40,16 @@ export function displayName(u: SessionUser): string {
 export function AccountMenu({
   user,
   variant = "sidebar",
+  alertCount = 0,
 }: {
   user: SessionUser;
   /** `sidebar` : bloc complet (nom + e-mail) · `compact` : avatar seul (mobile). */
   variant?: "sidebar" | "compact";
+  alertCount?: number;
 }) {
   const router = useRouter();
+  const { mode: installMode, install } = useInstallPrompt();
+  const [iosHelp, setIosHelp] = useState(false);
 
   const signOut = async () => {
     const supabase = createClient();
@@ -50,6 +59,7 @@ export function AccountMenu({
   };
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         {variant === "sidebar" ? (
@@ -68,11 +78,12 @@ export function AccountMenu({
         ) : (
           <button
             type="button"
-            aria-label={`Compte de ${displayName(user)}`}
-            className="flex h-11 w-11 items-center justify-center rounded-full outline-offset-2"
+            aria-label={`Compte de ${displayName(user)}${alertCount > 0 ? `, ${alertCount} nouveau${alertCount > 1 ? "x" : ""} bien${alertCount > 1 ? "s" : ""} dans vos alertes` : ""}`}
+            className="relative flex h-11 w-11 items-center justify-center rounded-full outline-offset-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={avatarOf(user)} alt="" className="h-8 w-8 rounded-full object-cover" />
+            {alertCount > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-leman" />}
           </button>
         )}
       </DropdownMenuTrigger>
@@ -87,6 +98,15 @@ export function AccountMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <MenuLink href="/tableau-de-bord" icon={LayoutDashboard}>Tableau de bord</MenuLink>
+        <MenuLink href="/favoris" icon={Heart}>
+          <span className="flex-1">Favoris et alertes</span>
+          {alertCount > 0 && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white">
+              {alertCount > 99 ? "99+" : alertCount}
+              <span className="sr-only"> nouveaux biens</span>
+            </span>
+          )}
+        </MenuLink>
         <MenuLink href="/profil" icon={User}>Mon profil public</MenuLink>
         <MenuLink href="/mes-biens" icon={Building2}>Mes biens et primes</MenuLink>
         <MenuLink href="/reglements" icon={Wallet}>Règlements</MenuLink>
@@ -97,12 +117,19 @@ export function AccountMenu({
           <Sparkles className="h-4 w-4" aria-hidden /> Copilote IA
         </DropdownMenuItem>
         <MenuLink href="/aide" icon={HelpCircle}>Aide</MenuLink>
+        {installMode && (
+          <DropdownMenuItem onSelect={() => (installMode === "prompt" ? void install() : setIosHelp(true))}>
+            <Download className="h-4 w-4" aria-hidden /> Installer l&apos;application
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()} className="text-muted-foreground">
           <LogOut className="h-4 w-4" aria-hidden /> Se déconnecter
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    <IosInstallHelp open={iosHelp} onOpenChange={setIosHelp} />
+    </>
   );
 }
 

@@ -46,7 +46,10 @@ export function chfPrice(n: number): string {
   return `CHF ${formatNumber(n)}`;
 }
 
-export function ListingCard({ p, priority = false }: { p: MyProperty; priority?: boolean }) {
+/** `action` : un bouton posé en haut à droite de la photo (le cœur des
+    favoris). Il est rendu À CÔTÉ du lien, jamais dedans : un bouton dans un
+    lien n'est pas valide et serait mal annoncé par un lecteur d'écran. */
+export function ListingCard({ p, priority = false, action }: { p: MyProperty; priority?: boolean; action?: React.ReactNode }) {
   const reprise = repriseOf(p);
   const cover = coverOf(p);
   /* Les pièces d'abord (norme suisse) ; sans elles, chambres et salles d'eau. */
@@ -66,6 +69,7 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
     : null;
 
   return (
+    <div className="relative h-full">
     <Link
       href={`/explorer/${p.id}`}
       className="group/card flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-colors duration-150 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -84,7 +88,7 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
             <ImageOff className="h-6 w-6 text-muted-foreground" aria-hidden />
           </div>
         )}
-        <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+        <div className={`absolute left-3 top-3 flex flex-wrap items-start gap-2 ${action ? "right-16" : "right-3 justify-between"}`}>
           <span className="glass-chip">{reprise ? "Reprise de bail" : TX_LABEL[p.transactionType]}</span>
           {p.videos.length > 0 && (
             <span className="glass-chip">
@@ -131,5 +135,7 @@ export function ListingCard({ p, priority = false }: { p: MyProperty; priority?:
         )}
       </div>
     </Link>
+    {action ? <div className="absolute right-3 top-3 z-10">{action}</div> : null}
+    </div>
   );
 }

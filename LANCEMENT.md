@@ -37,6 +37,7 @@ Sources : weka.ch (courtage immobilier), lawinside.ch (courtage d'indication), d
 - [ ] **BLOQUANT — inscriptions** : sans SMTP personnalisé, Supabase n'envoie l'e-mail de confirmation qu'aux membres de l'équipe du projet (2/heure). Avant le lancement : soit désactiver « Confirm email » (Authentication → Sign In / Providers → Email), soit configurer un SMTP (Authentication → Emails → SMTP Settings ; Resend ou Brevo).
 - [ ] Coller `supabase/APPLIQUER-TOUT.sql` dans Supabase (inclut les migrations 009 et 010), puis `npm run db:check`.
 - [ ] Variables Vercel : `EDOME_ADMIN_EMAILS`, `NEXT_PUBLIC_SITE_URL`, et Resend (`RESEND_API_KEY`, `EDOME_EMAIL_FROM`).
+- [ ] Variable Vercel `CRON_SECRET` (alertes de recherche par e-mail) : voir la section 6.
 - [ ] Variables Vercel `EDOME_PAYOUT_IBAN` et `EDOME_PAYOUT_HOLDER` : coordonnées où le vendeur verse la part E-Dome (12 %) ; sans elles, la carte de règlement annonce une facture par e-mail.
 - [ ] Publier 5 à 10 vrais biens (photos, vidéo si possible, commission).
 - [ ] Faire relire par un avocat : conditions de commission, `JURIDIQUE-A-VALIDER.md`.
@@ -87,3 +88,48 @@ commission, ni modifier une vente conclue ; personne ne peut écrire de faux
 Corrigé pendant le test : abonnement temps réel ouvert avant le chargement de la
 session (aucun événement reçu) ; l'apporteur voit désormais son gain NET ; les
 vues du propriétaire sur sa propre annonce ne sont plus comptées.
+
+## 6. Favoris, alertes de recherche et site installable (03.12.2026)
+
+**Base.** Migration `015_favoris_alertes.sql` (incluse dans `APPLIQUER-TOUT.sql`) :
+tables `favorites` et `saved_searches`, RLS « chacun les siens », 10 alertes au
+plus par compte. Vérifier ensuite avec `npm run db:check` (ligne 015).
+Tant qu'elle n'est pas appliquée : le cœur répond « Les favoris arrivent
+bientôt », le bouton d'alerte « Les alertes arrivent bientôt », et `/favoris`
+et `/alertes` l'expliquent ; rien ne plante.
+
+**E-mails d'alerte : `CRON_SECRET`.**
+1. Générer un secret d'au moins 16 caractères (32 conseillés), par exemple
+   `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+2. Vercel → Settings → Environment Variables : `CRON_SECRET` = ce secret
+   (Production), puis redéployer.
+3. `vercel.json` déclare un cron quotidien (`0 6 * * *`, 6 h UTC, soit 7 h ou
+   8 h en Suisse) sur `/api/cron/alertes`. Vercel envoie lui-même l'en-tête
+   `Authorization: Bearer <CRON_SECRET>`. Sans le bon secret, ou sans
+   `CRON_SECRET` configuré, le point d'entrée répond 401 et ne lit rien.
+4. Il faut aussi Resend (`RESEND_API_KEY`, `EDOME_EMAIL_FROM`,
+   `NEXT_PUBLIC_SITE_URL`) : sans lui, le cron répond « Resend non configuré »
+   et n'envoie ni ne marque rien.
+
+Fréquences : « Un e-mail par jour au plus » (quotidienne) et « Dès que
+possible » (instantanée). Avec le seul cron quotidien de `vercel.json`, les
+deux partent au même passage. Pour des alertes instantanées réelles, appeler
+aussi `/api/cron/alertes?frequence=instantanee` plus souvent (par exemple
+toutes les 15 minutes) : cron Vercel d'un plan Pro, ou planificateur externe
+avec l'en-tête `x-cron-secret: <CRON_SECRET>`. Test manuel :
+`curl -H "Authorization: Bearer $CRON_SECRET" https://<domaine>/api/cron/alertes`.
+
+**Mesure de la demande.** Chaque alerte créée depuis un Explorer vide
+(« Prévenez-moi ») est une ligne de `saved_searches` avec ses filtres :
+`select params, count(*) from saved_searches group by params` dans Supabase
+donne la demande réelle par recherche. À n'afficher publiquement que mesuré.
+
+**Site installable.** `public/manifest.json` (icônes 192, 512 et 512
+« maskable »), `public/sw.js` (page hors ligne, cache des seuls fichiers
+`/_next/static` ; jamais de page HTML, d'appel `/api` ni de Supabase),
+enregistré en production seulement (`src/components/pwa-register.tsx` ; en
+développement, il désinscrit tout service worker comme avant). Changer
+`VERSION` dans `sw.js` à chaque modification de ce fichier. « Installer
+l'application » est dans le menu du compte (Chrome, Edge, Android ; aide
+« Partager → Sur l'écran d'accueil » sur iPhone). Les notifications push ne
+sont pas faites : elles demandent une décision et des clés VAPID.

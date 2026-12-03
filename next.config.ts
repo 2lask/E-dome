@@ -32,6 +32,21 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
+  /* Service worker : revérifié à chaque chargement (jamais servi depuis un
+     cache HTTP), pour qu'une nouvelle version soit vue tout de suite. */
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+      { source: "/manifest.json", headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+    ];
+  },
   async redirects() {
     return [
       /* L'ancien tableau de bord : ses deux pages utiles ont une vraie adresse. */
@@ -41,11 +56,10 @@ const nextConfig: NextConfig = {
       /* Les notifications vivent dans les Demandes ; /messages est la
          messagerie vendeur ↔ apporteur. */
       { source: "/notifications", destination: "/demandes", permanent: false },
-      /* Recherche et favoris reposaient sur le catalogue fictif : la
-         recherche passe à l'Explorer réel (la requête `?q=` est conservée) ;
-         les favoris reviendront avec une vraie table. */
+      /* La recherche reposait sur le catalogue fictif : elle passe à
+         l'Explorer réel (la requête `?q=` est conservée). Les favoris ont
+         désormais leur vraie table (migration 015) et leur page /favoris. */
       { source: "/recherche", destination: "/explorer", permanent: false },
-      { source: "/favoris", destination: "/explorer", permanent: false },
       /* Propositions d'agences fictives : aucune agence n'est encore inscrite. */
       /* Espace agence réel (/agence) ; les sous-pages de l'ancienne maquette y renvoient. */
       { source: "/agence/:path+", destination: "/agence", permanent: false },

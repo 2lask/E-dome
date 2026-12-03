@@ -21,11 +21,11 @@ export function isEmailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY && process.env.EDOME_EMAIL_FROM && process.env.NEXT_PUBLIC_SITE_URL);
 }
 
-async function send(to: string[], notice: Notice): Promise<void> {
+async function send(to: string[], notice: Notice): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EDOME_EMAIL_FROM;
   const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!key || !from || !site || to.length === 0) return;
+  if (!key || !from || !site || to.length === 0) return false;
   const email = buildEmail(notice, site);
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -36,26 +36,40 @@ async function send(to: string[], notice: Notice): Promise<void> {
     });
     /* Journal minimal : le type d'événement et le statut, jamais l'adresse. */
     if (!res.ok) console.warn(`[notify] ${notice.kind} : échec ${res.status}`);
+    return res.ok;
   } catch {
     console.warn(`[notify] ${notice.kind} : fournisseur injoignable`);
+    return false;
   }
 }
 
-async function deliver(userId: string, notice: Notice): Promise<void> {
+async function deliver(userId: string, notice: Notice): Promise<boolean> {
   const admin = createAdminClient();
-  if (!admin) return;
+  if (!admin) return false;
   const { data, error } = await admin.auth.admin.getUserById(userId);
   const user = data?.user;
-  if (error || !user?.email) return;
-  if (user.user_metadata?.email_notifications === false) return;
-  await send([user.email], notice);
+  if (error || !user?.email) return false;
+  if (user.user_metadata?.email_notifications === false) return false;
+  return send([user.email], notice);
+}
+
+/** Envoie TOUT DE SUITE (tâches planifiées, qui attendent le résultat) :
+    vrai si le fournisseur a accepté l'e-mail. Faux sans Resend configuré,
+    sans adresse, ou si la personne a coupé les e-mails. Ne lève jamais. */
+export async function deliverNow(userId: string | null | undefined, notice: Notice): Promise<boolean> {
+  if (!userId || !isEmailConfigured()) return false;
+  try {
+    return await deliver(userId, notice);
+  } catch {
+    return false;
+  }
 }
 
 /** Programme une notification pour un membre, après la réponse. Ne lève jamais. */
 export function notifyUser(userId: string | null | undefined, notice: Notice): void {
   if (!userId || !isEmailConfigured()) return;
   try {
-    after(() => deliver(userId, notice));
+    after(async () => { await deliver(userId, notice); });
   } catch {
     /* Hors contexte de requête (tests) : on n'envoie rien. */
   }
@@ -66,7 +80,7 @@ export function notifyAdmins(notice: Notice): void {
   const to = adminEmails();
   if (to.length === 0 || !isEmailConfigured()) return;
   try {
-    after(() => send(to, notice));
+    after(async () => { await send(to, notice); });
   } catch {
     /* Hors contexte de requête : rien. */
   }

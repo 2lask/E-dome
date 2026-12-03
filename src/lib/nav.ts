@@ -1,4 +1,4 @@
-import { Home, Compass, Inbox, Building2, Coins, LayoutDashboard, MessageSquare, type LucideIcon } from "lucide-react";
+import { Home, Compass, Inbox, Building2, Coins, Heart, LayoutDashboard, MessageSquare, type LucideIcon } from "lucide-react";
 
 /* ── La navigation d'E-Dome — source unique (REBUILD.md §3.2) ────────────────
 
@@ -9,10 +9,15 @@ import { Home, Compass, Inbox, Building2, Coins, LayoutDashboard, MessageSquare,
    une entrée retirée disparaît partout.
 
    `memberOnly` : réservé à un compte connecté (un visiteur n'a ni demandes ni
-   biens). Les routes correspondantes sont aussi fermées par le proxy. */
+   biens). Les routes correspondantes sont aussi fermées par le proxy.
+
+   « Favoris » (favoris et alertes de recherche, migration 015) : barre
+   latérale et menu ⌘K seulement ; sur mobile, il passe par le menu du compte
+   pour ne pas surcharger la barre d'onglets. Sa pastille compte les nouveaux
+   biens des alertes. */
 
 export interface NavEntry {
-  key: "accueil" | "explorer" | "tableau" | "demandes" | "messages" | "mes-biens" | "gagner";
+  key: "accueil" | "explorer" | "tableau" | "demandes" | "messages" | "mes-biens" | "favoris" | "gagner";
   label: string;
   href: string;
   icon: LucideIcon;
@@ -75,6 +80,15 @@ export const NAV: NavEntry[] = [
     match: ["/mes-biens", "/publier"],
     memberOnly: true,
     description: "Vos annonces, leur qualité, leurs primes",
+  },
+  {
+    key: "favoris",
+    label: "Favoris",
+    href: "/favoris",
+    icon: Heart,
+    match: ["/favoris", "/alertes"],
+    memberOnly: true,
+    description: "Biens enregistrés et alertes de recherche",
   },
   {
     key: "gagner",

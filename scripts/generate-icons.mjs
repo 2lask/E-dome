@@ -64,4 +64,20 @@ for (const { path, size, why } of TARGETS) {
   console.log(`${String(size).padStart(4)}px  ${path.padEnd(34)} ${(out.length / 1024).toFixed(1)} Ko   ${why}`);
 }
 
-console.log(`\n${TARGETS.length} icônes écrites depuis ${SOURCE.slice(ROOT.length + 1)}.`);
+/* Icône « maskable » (manifeste, Android) : le système la découpe en cercle,
+   en carré arrondi ou en goutte. Tout ce qui compte doit tenir dans la zone
+   sûre (un cercle de 80 % du côté) : l'illustration est réduite à 70 % et
+   posée sur un fond plein de sa propre couleur (#080808), sans transparence. */
+const MASKABLE = { path: "public/icons/icon-maskable-512x512.png", size: 512, inner: 0.7 };
+{
+  const inner = Math.round(MASKABLE.size * MASKABLE.inner);
+  const art = await sharp(master).resize(inner, inner).png().toBuffer();
+  const out = await sharp({ create: { width: MASKABLE.size, height: MASKABLE.size, channels: 4, background: { r: 8, g: 8, b: 8, alpha: 1 } } })
+    .composite([{ input: art, left: Math.round((MASKABLE.size - inner) / 2), top: Math.round((MASKABLE.size - inner) / 2) }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  await writeFile(resolve(ROOT, MASKABLE.path), out);
+  console.log(`${String(MASKABLE.size).padStart(4)}px  ${MASKABLE.path.padEnd(34)} ${(out.length / 1024).toFixed(1)} Ko   icône maskable (Android)`);
+}
+
+console.log(`\n${TARGETS.length + 1} icônes écrites depuis ${SOURCE.slice(ROOT.length + 1)}.`);

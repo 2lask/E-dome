@@ -1,15 +1,16 @@
 {
-  "name": "E-Dome — Plateforme Immobilière",
+  "id": "/",
+  "name": "E-Dome",
   "short_name": "E-Dome",
-  "description": "L'écosystème immobilier international — Marketplace, réseau social, apporteurs, formations et services.",
-  "start_url": "/feed",
+  "description": "Biens à vendre et à louer en Suisse romande, proposés directement par leurs propriétaires. Publiez sans agence, recommandez et touchez une commission.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f7f6f3",
   "theme_color": "#f7f6f3",
-  "orientation": "portrait-primary",
-  "scope": "/",
-  "lang": "fr",
-  "categories": ["business", "finance", "social"],
+  "categories": ["business", "lifestyle"],
   "icons": [
     {
       "src": "/icons/icon-192x192.png",
@@ -22,16 +23,15 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "screenshots": [],
   "shortcuts": [
-    {
-      "name": "Feed",
-      "short_name": "Feed",
-      "url": "/feed",
-      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
-    },
     {
       "name": "Explorer les biens",
       "short_name": "Explorer",
@@ -39,9 +39,15 @@
       "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     },
     {
-      "name": "Dashboard",
-      "short_name": "Dashboard",
-      "url": "/dashboard",
+      "name": "Publier un bien",
+      "short_name": "Publier",
+      "url": "/publier",
+      "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Favoris et alertes",
+      "short_name": "Favoris",
+      "url": "/favoris",
       "icons": [{ "src": "/icons/icon-96x96.png", "sizes": "96x96", "type": "image/png" }]
     }
   ]

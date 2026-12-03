@@ -3,6 +3,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { countMyPendingDemandes } from "@/lib/supabase/demande-actions";
 import { countUnreadLinkMessages } from "@/lib/supabase/link-message-actions";
+import { countNewForMyAlerts } from "@/lib/supabase/alert-actions";
 
 /* ── Layout du groupe (app) — SERVER COMPONENT ───────────────────────────────
 
@@ -16,9 +17,11 @@ import { countUnreadLinkMessages } from "@/lib/supabase/link-message-actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const currentUser = await getCurrentUser();
-  const [demandes, messages] = currentUser ? await Promise.all([countMyPendingDemandes(), countUnreadLinkMessages()]) : [0, 0];
+  const [demandes, messages, favoris] = currentUser
+    ? await Promise.all([countMyPendingDemandes(), countUnreadLinkMessages(), countNewForMyAlerts()])
+    : [0, 0, 0];
   return (
-    <AppShell currentUser={currentUser} counts={{ demandes, messages }}>
+    <AppShell currentUser={currentUser} counts={{ demandes, messages, favoris }}>
       {children}
     </AppShell>
   );

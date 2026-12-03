@@ -72,7 +72,7 @@ export function AppSidebar({
 
       <div className="shrink-0 border-t p-3">
         {user ? (
-          <AccountMenu user={user} />
+          <AccountMenu user={user} alertCount={counts.favoris ?? 0} />
         ) : (
           <div className="rounded-xl border bg-paper p-3.5">
             <p className="text-[13.5px] font-semibold leading-snug tracking-[-0.01em] text-foreground">

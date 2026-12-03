@@ -29,6 +29,7 @@ const CHECKS = [
   ["012", "Messages vendeur ↔ apporteur", ["link_messages"]],
   ["013", "Annonces au format suisse (pièces, NPA, charges, statut)", ["properties:rooms", "properties:postal_code", "properties:available_from", "properties:monthly_charges", "properties:listing_status"]],
   ["014", "Confiance (signalements, badge vérifié, alertes apporteur)", ["listing_reports", "apporteur_alerts", "properties:verified_at"]],
+  ["015", "Favoris et alertes de recherche", ["favorites", "saved_searches"]],
 ];
 
 /* « table » ou « table:colonne » (colonne ajoutée par une migration). */

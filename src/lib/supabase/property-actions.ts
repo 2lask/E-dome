@@ -471,6 +471,22 @@ export async function getPublicProperty(id: string): Promise<MyProperty | null> 
   return mapRow(data as unknown as Row);
 }
 
+/** Des biens par leurs id, QUEL QUE SOIT leur statut (vendus et loués
+    compris) : la page /favoris dit ce qu'il est advenu de chaque bien. Un id
+    absent du résultat = bien supprimé. 200 au plus. `null` si la lecture a
+    échoué (on ne conclut alors pas que les biens ont disparu). */
+export async function getPublicPropertiesByIds(ids: string[]): Promise<MyProperty[] | null> {
+  const valid = [...new Set(ids.filter((id) => isDbUuid(id)))].slice(0, 200);
+  if (!valid.length) return [];
+  const supabase = await createClient();
+  if (!supabase) return null;
+  const { data, error } = await withHost((cols) => supabase.from("properties").select(cols).in("id", valid));
+  if (error || !data) return null;
+  return (data as unknown as Row[]).map(mapRow);
+}
+
+const isDbUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
+
 /* ── Recherche côté serveur (Explorer) ───────────────────────────────────────
    Filtres, tri et pagination faits par Postgres : plus de plafond à 200
    biens, et un compte total exact. Les filtres viennent de l'URL
@@ -489,15 +505,23 @@ export type ExplorerSearch = {
   failed: boolean;
 };
 
-export async function searchPublicProperties(filters: ExplorerFilters): Promise<ExplorerSearch> {
+/* `opts` (alertes de recherche, migration 015) :
+   · createdAfter : seulement les biens publiés APRÈS cette date (ISO) ;
+   · countOnly    : le nombre seul, sans lignes (compteur « nouveaux biens »). */
+export async function searchPublicProperties(
+  filters: ExplorerFilters,
+  opts: { createdAfter?: string; countOnly?: boolean } = {},
+): Promise<ExplorerSearch> {
   const supabase = await createClient();
   const empty: ExplorerSearch = { items: [], total: 0, page: 1, pageCount: 0, swiss: false, failed: false };
   if (!supabase) return empty;
+  const after = opts.createdAfter && Number.isFinite(Date.parse(opts.createdAfter)) ? new Date(opts.createdAfter).toISOString() : null;
 
   const run = (page: number) =>
     readProps<unknown[]>({ host: true, inner: filters.commission }, (cols, swiss) => {
       const groups: string[] = [];
-      let q = supabase.from("properties").select(cols, { count: "exact" }).is("sold_to", null);
+      let q = supabase.from("properties").select(cols, { count: "exact", head: !!opts.countOnly }).is("sold_to", null);
+      if (after) q = q.gt("created_at", after);
 
       /* Statut : réservés, vendus et loués exclus, sauf `statut=tous`. */
       if (!filters.tous) {
@@ -546,6 +570,10 @@ export async function searchPublicProperties(filters: ExplorerFilters): Promise<
   if (res.error?.code === "PGRST103" && page > 1) {
     page = 1;
     res = await run(page);
+  }
+  if (opts.countOnly) {
+    if (res.error) return { ...empty, swiss: res.swiss, failed: true };
+    return { ...empty, total: res.count ?? 0, swiss: res.swiss };
   }
   if (res.error || !res.data) return { ...empty, swiss: res.swiss, failed: true };
   const total = res.count ?? res.data.length;

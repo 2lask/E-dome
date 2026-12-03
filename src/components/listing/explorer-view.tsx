@@ -12,6 +12,9 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { ListingCard } from "@/components/listing/listing-card";
+import { FavoriteButton, FavoritesProvider } from "@/components/listing/favorite-button";
+import { CreateAlert, type AlertAvailability } from "@/components/listing/alert-create";
+import type { FavoriteState } from "@/lib/supabase/favorite-actions";
 import { LAUNCH_CITIES } from "@/lib/my-property";
 import {
   EXPLORER_PAGE_SIZE, countSecondaryFilters, explorerHref, hasActiveFilter,
@@ -68,7 +71,21 @@ function useUrlDraft(urlValue: string, commit: (v: string) => void) {
   return [draft, setDraft, now] as const;
 }
 
-export function ExplorerView({ filters, result, facets }: { filters: ExplorerFilters; result: ExplorerSearch; facets: ExplorerFacets }) {
+export function ExplorerView({
+  filters,
+  result,
+  facets,
+  favorites,
+  alerts,
+  autoAlert = false,
+}: {
+  filters: ExplorerFilters;
+  result: ExplorerSearch;
+  facets: ExplorerFacets;
+  favorites: FavoriteState;
+  alerts: AlertAvailability;
+  autoAlert?: boolean;
+}) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -144,9 +161,13 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
       />
 
       {facets.total === 0 && !failed && !anyFilter ? (
-        <EmptyCatalogue />
-      ) : (
         <>
+          <EmptyCatalogue />
+          {/* Catalogue vide : on capte la demande avant l'offre. */}
+          <CreateAlert filters={filters} availability={alerts} variant="notify" autoOpen={autoAlert} />
+        </>
+      ) : (
+        <FavoritesProvider state={favorites}>
           {/* ── Recherche ──────────────────────────────────────────────── */}
           <form role="search" className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); setQNow(q); }}>
             <div className="relative min-w-0 flex-1">
@@ -286,6 +307,7 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
 
           {/* ── Résultats ──────────────────────────────────────────────── */}
           <div className="mt-6 border-t pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <p className="flex items-center gap-2 text-[13px] text-muted-foreground" aria-live="polite">
               {isPending ? (
                 <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> Mise à jour des résultats…</>
@@ -300,6 +322,11 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
                 </span>
               )}
             </p>
+            {/* L'alerte d'une recherche qui a des résultats ; vide, c'est l'encart « Prévenez-moi ». */}
+            {!failed && items.length > 0 && (
+              <CreateAlert filters={filters} availability={alerts} variant="button" autoOpen={autoAlert} />
+            )}
+            </div>
 
             <div aria-busy={isPending} className={cn("transition-opacity duration-150", isPending && "pointer-events-none opacity-60")}>
               {failed ? (
@@ -315,7 +342,7 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
                 <>
                   <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {items.map((p, i) => (
-                      <ListingCard key={p.id} p={p} priority={i < 3} />
+                      <ListingCard key={p.id} p={p} priority={i < 3} action={<FavoriteButton propertyId={p.id} />} />
                     ))}
                     {/* Catalogue encore court : une invitation à publier, jamais de fausse annonce. */}
                     {total < 3 && !anyFilter && <PublishTile />}
@@ -330,11 +357,13 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
                   />
                 </>
               ) : (
+                <>
+                <CreateAlert filters={filters} availability={alerts} variant="notify" autoOpen={autoAlert} />
                 <EmptyState
                   className="mt-4 py-14"
                   icon={SearchX}
-                  title="Aucun bien ne correspond"
-                  description={`${filters.q ? `Rien pour « ${filters.q} ». ` : ""}Élargissez votre budget, changez de ville ou retirez un filtre.`}
+                  title="Ou élargissez la recherche"
+                  description={`${filters.q ? `Rien pour « ${filters.q} ». ` : ""}Augmentez le budget, changez de ville ou retirez un filtre.`}
                   action={{ label: "Effacer les filtres", onClick: reset }}
                 >
                   {removable.length > 1 && (
@@ -352,10 +381,11 @@ export function ExplorerView({ filters, result, facets }: { filters: ExplorerFil
                     </div>
                   )}
                 </EmptyState>
+                </>
               )}
             </div>
           </div>
-        </>
+        </FavoritesProvider>
       )}
     </div>
   );

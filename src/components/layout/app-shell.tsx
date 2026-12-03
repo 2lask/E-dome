@@ -60,7 +60,7 @@ export function AppShell({
             <AppSidebar user={currentUser} counts={counts} />
 
             <div className="app-content flex min-h-screen flex-col md:pl-[var(--sidebar-w)]" style={{ ["--sidebar-w" as string]: `${SIDEBAR_WIDTH}px` }}>
-              <MobileTopBar user={currentUser} />
+              <MobileTopBar user={currentUser} alertCount={counts.favoris ?? 0} />
               <main key={pathname} className="app-page-enter flex-1 px-4 py-6 md:px-8 md:py-8">
                 {children}
               </main>

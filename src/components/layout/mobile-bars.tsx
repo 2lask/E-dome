@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
    Publier · Demandes · Gagner. Visiteur : Accueil · Explorer · Publier ·
    Gagner · Compte. « Mes biens » est sur l'accueil et dans le menu ⌘K. */
 
-export function MobileTopBar({ user }: { user: SessionUser | null }) {
+export function MobileTopBar({ user, alertCount = 0 }: { user: SessionUser | null; alertCount?: number }) {
   return (
     <header
       className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-4 md:hidden"
@@ -34,7 +34,7 @@ export function MobileTopBar({ user }: { user: SessionUser | null }) {
           <Search className="h-[18px] w-[18px]" aria-hidden />
         </button>
         {user ? (
-          <AccountMenu user={user} variant="compact" />
+          <AccountMenu user={user} variant="compact" alertCount={alertCount} />
         ) : (
           <Link
             href="/auth/connexion"
@@ -58,7 +58,7 @@ export function MobileTabBar({
   const pathname = usePathname();
   /* Cinq onglets au plus : « Mes biens » et « Recherches » passent par l'accueil,
      l'Explorer et le menu de recherche. */
-  const nav = navFor(!!user).filter((e) => e.key !== "mes-biens" && e.key !== "tableau" && e.key !== "messages");
+  const nav = navFor(!!user).filter((e) => e.key !== "mes-biens" && e.key !== "tableau" && e.key !== "messages" && e.key !== "favoris");
   /* Les deux premiers onglets, Publier au centre, puis le reste. */
   const left = nav.slice(0, 2);
   const right = nav.slice(2);

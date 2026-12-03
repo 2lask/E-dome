@@ -22,6 +22,7 @@ const PROTECTED_PREFIXES = [
   "/publier",
   "/parametres",
   "/favoris",
+  "/alertes",
   "/recherches/nouvelle",
   "/reglements",
   "/tableau-de-bord",

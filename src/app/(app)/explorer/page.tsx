@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { explorerFacets, searchPublicProperties } from "@/lib/supabase/property-actions";
+import { myFavoriteState } from "@/lib/supabase/favorite-actions";
+import { alertsReady } from "@/lib/supabase/alert-actions";
 import { parseExplorerParams } from "@/lib/explorer-params";
 import { ExplorerView } from "@/components/listing/explorer-view";
 import { ExplorerSkeleton } from "@/components/listing/explorer-skeleton";
@@ -22,15 +24,30 @@ export default async function ExplorerPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const filters = parseExplorerParams(await searchParams);
+  const raw = await searchParams;
+  const filters = parseExplorerParams(raw);
+  /* `alerte=1` : retour de connexion après « Créer une alerte » ou
+     « Prévenez-moi » : le formulaire s'ouvre de lui-même. */
+  const autoAlert = raw.alerte === "1";
   return (
     <Suspense fallback={<ExplorerSkeleton />}>
-      <Catalogue filters={filters} />
+      <Catalogue filters={filters} autoAlert={autoAlert} />
     </Suspense>
   );
 }
 
-async function Catalogue({ filters }: { filters: ReturnType<typeof parseExplorerParams> }) {
-  const [result, facets] = await Promise.all([searchPublicProperties(filters), explorerFacets()]);
-  return <ExplorerView filters={{ ...filters, page: result.page }} result={result} facets={facets} />;
+async function Catalogue({ filters, autoAlert }: { filters: ReturnType<typeof parseExplorerParams>; autoAlert: boolean }) {
+  const [result, facets, favorites, alertsOk] = await Promise.all([
+    searchPublicProperties(filters), explorerFacets(), myFavoriteState(), alertsReady(),
+  ]);
+  return (
+    <ExplorerView
+      filters={{ ...filters, page: result.page }}
+      result={result}
+      facets={facets}
+      favorites={favorites}
+      alerts={{ ready: alertsOk, signedIn: favorites.signedIn }}
+      autoAlert={autoAlert}
+    />
+  );
 }

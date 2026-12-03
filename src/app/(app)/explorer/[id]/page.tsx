@@ -28,6 +28,8 @@ import { ShareButton } from "@/components/listing/share-button";
 import { ReportListing } from "@/components/listing/report-listing";
 import { SafetyTips, VerifiedBadge, VerifiedNote } from "@/components/listing/trust-blocks";
 import { trustReady } from "@/lib/supabase/trust-actions";
+import { myFavoriteState } from "@/lib/supabase/favorite-actions";
+import { FavoriteButton, FavoritesProvider } from "@/components/listing/favorite-button";
 
 /* ── /explorer/[id] — la fiche d'un bien (REBUILD.md §3) ─────────────────────
 
@@ -94,8 +96,8 @@ export default async function BienPage({
   searchParams: Promise<{ publie?: string; modifie?: string; lien?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const [p, user, views, reportable] = await Promise.all([
-    load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0), trustReady(),
+  const [p, user, views, reportable, favorites] = await Promise.all([
+    load(id), getCurrentUser(), isDbPropertyId(id) ? viewCount(id) : Promise.resolve(0), trustReady(), myFavoriteState(),
   ]);
   if (!p) notFound();
   const video = p.videos[0] ?? null;
@@ -165,6 +167,11 @@ export default async function BienPage({
             <span className="inline-flex items-center gap-1.5 text-[13px] tabular-nums text-muted-foreground" title="Vues de l'annonce">
               <Eye className="h-4 w-4" aria-hidden /> {formatNumber(views)} {plural(views, "vue", "vues")}
             </span>
+          )}
+          {!isOwner && (
+            <FavoritesProvider state={favorites}>
+              <FavoriteButton propertyId={p.id} variant="button" />
+            </FavoritesProvider>
           )}
           <ShareButton
             path={`/explorer/${p.id}`}

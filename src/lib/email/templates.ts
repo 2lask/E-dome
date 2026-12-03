@@ -19,7 +19,11 @@ export type Notice =
   /* Apporteur : le bien de son lead ouvert est retiré, ou indiqué vendu ou
      loué. Rien sur l'acheteur ; le lien mène au récapitulatif de l'accord
      (ou au tableau de bord si le bien a été supprimé). */
-  | { kind: "bien-indisponible"; propertyTitle: string; reason: "retire" | "vendu" | "loue"; linkId: string | null };
+  | { kind: "bien-indisponible"; propertyTitle: string; reason: "retire" | "vendu" | "loue"; linkId: string | null }
+  /* Alerte de recherche (migration 015) : les titres des nouveaux biens (5
+     au plus dans l'e-mail), leur nombre total, et la recherche à ouvrir
+     (chaîne de requête canonique de l'Explorer, contrôlée ici). */
+  | { kind: "alerte-recherche"; alertLabel: string; titles: string[]; total: number; query: string };
 
 export interface Email {
   subject: string;
@@ -98,6 +102,20 @@ export function buildEmail(n: Notice, siteUrl: string): Email {
       const linkOk = !!n.linkId && /^[0-9a-f-]{36}$/i.test(n.linkId);
       cta = linkOk ? "Voir mon récapitulatif" : "Voir mon tableau de bord";
       path = linkOk ? `/apporteurs/accord/${n.linkId}` : "/tableau-de-bord?vue=apports";
+      break;
+    }
+    case "alerte-recherche": {
+      const shown = n.titles.slice(0, 5).map((t) => short(t, 90));
+      const more = Math.max(0, n.total - shown.length);
+      subject = `${n.total > 1 ? `${chf(n.total)} nouveaux biens` : "Nouveau bien"} · ${short(n.alertLabel)}`;
+      lines = [
+        `${n.total > 1 ? `${chf(n.total)} nouveaux biens correspondent` : "Un nouveau bien correspond"} à votre alerte « ${n.alertLabel} » :`,
+        ...shown.map((t) => `· ${t}`),
+        ...(more > 0 ? [`et ${chf(more)} autre${more > 1 ? "s" : ""}.`] : []),
+      ];
+      /* Seulement une chaîne de requête canonique : rien d'autre n'entre dans l'URL. */
+      const query = /^[A-Za-z0-9=&%._~+-]*$/.test(n.query) ? n.query : "";
+      cta = "Voir les résultats"; path = query ? `/explorer?${query}` : "/explorer";
       break;
     }
     case "demenagement":
