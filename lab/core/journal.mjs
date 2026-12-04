@@ -40,18 +40,26 @@ export function validateEvent(e) {
   return errs;
 }
 
-export function createJournal(file, { campaign, level = 1 } = {}) {
+/**
+ * Journal JSONL. Options du niveau 0 (simulation) :
+ *  - clock : fonction qui renvoie la date de l'événement (temps simulé, déterministe) ;
+ *  - buffered : les lignes restent en mémoire jusqu'à flush() (des dizaines de milliers
+ *    d'événements en une seule écriture).
+ */
+export function createJournal(file, { campaign, level = 1, clock = null, buffered = false } = {}) {
   mkdirSync(dirname(file), { recursive: true });
   let count = 0;
+  const buffer = [];
   const seqs = new Map();
   const write = (agent, session, type, page, data = {}) => {
     const key = session ?? "campaign";
     const seq = seqs.get(key) ?? 0;
     seqs.set(key, seq + 1);
-    const evt = { v: 1, ts: new Date().toISOString(), campaign, level, agent: agent ?? null, session: session ?? null, seq, type, page: page ?? null, data: redact(data) };
+    const evt = { v: 1, ts: (clock ? clock() : new Date()).toISOString(), campaign, level, agent: agent ?? null, session: session ?? null, seq, type, page: page ?? null, data: redact(data) };
     const errs = validateEvent(evt);
     if (errs.length) throw new Error(`Événement invalide (${type}) : ${errs.join(", ")}`);
-    appendFileSync(file, `${JSON.stringify(evt)}\n`);
+    if (buffered) buffer.push(JSON.stringify(evt));
+    else appendFileSync(file, `${JSON.stringify(evt)}\n`);
     count++;
     return evt;
   };
@@ -60,6 +68,11 @@ export function createJournal(file, { campaign, level = 1 } = {}) {
     write,
     campaignEvent: (type, data) => write("labo", null, type, null, data),
     session: (agent, session) => (type, page, data) => write(agent, session, type, page, data),
+    /** Écrit les lignes en attente (mode buffered) ; sans effet sinon. */
+    flush() {
+      if (buffer.length) appendFileSync(file, `${buffer.join("\n")}\n`);
+      buffer.length = 0;
+    },
     get count() {
       return count;
     },

@@ -1,0 +1,20 @@
+{
+  "id": "marche-vide-sans-alertes",
+  "label": "Marché vide sans alertes",
+  "description": "Lancement prêt (confirmation non bloquante) mais marché quasi vide : 1 annonce au départ, puis 2 nouvelles annonces par jour réparties sur la Suisse romande. Migration 015 absente : ni « Prévenez-moi » ni favoris. Attention : les propriétaires de la population simulée publient aussi ; le marché se remplit donc en partie de lui-même, ce qui limite l'effet mesurable des alertes.",
+  "extends": "lancement-pret",
+  "comparer": true,
+  "ordre": 4,
+  "params": {
+    "annonces": {
+      "NE": {
+        "vente": 1
+      }
+    },
+    "nouvellesAnnoncesParJour": 2,
+    "regionsNouvellesAnnonces": "toutes",
+    "migrations": {
+      "015": false
+    }
+  }
+}

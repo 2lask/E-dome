@@ -1,0 +1,9 @@
+{
+  "id": "aujourdhui-lecture-seule",
+  "label": "Aujourd'hui, en lecture seule (étalonnage)",
+  "description": "Mêmes conditions que les campagnes du niveau 1 : visiteurs anonymes, inscription impossible, agents qui imitent les politiques du niveau 1 (succès = objectifs du niveau 1, contact rempli sans envoi), ni retours ni réseau. Sert uniquement au mode calibrate.",
+  "extends": "aujourdhui",
+  "comparer": false,
+  "ordre": 90,
+  "params": { "inscriptionPossible": false, "mimiqueNiveau1": true, "retours": false, "reseau": false }
+}

@@ -1,0 +1,582 @@
+{
+  "v": 1,
+  "source": "lab/runs/*/events.jsonl (niveau 1, lecture seule, visiteurs anonymes)",
+  "runs": [
+    "20261202-221615",
+    "20261202-221753",
+    "20261202-221903",
+    "20261202-222130",
+    "20261202-222538",
+    "20261202-222738",
+    "20261202-232208",
+    "20261203-150931",
+    "20261203-161303",
+    "20261203-223829"
+  ],
+  "sessions": 91,
+  "distinctPersonas": 19,
+  "transitions": {
+    "global": {
+      "/": {
+        "/explorer": 25,
+        "/explorer/[id]": 1,
+        "/apporteurs": 23,
+        "/aide": 7,
+        "/a-propos": 5,
+        "/auth/inscription": 7,
+        "/tarifs": 6,
+        "/contact": 6,
+        "/vendre": 6,
+        "/auth/connexion": 3
+      },
+      "/explorer": {
+        "/explorer/[id]": 33,
+        "/apporteurs": 3,
+        "/auth/connexion": 6
+      },
+      "/explorer/[id]": {
+        "/auth/connexion": 4,
+        "/": 10,
+        "/auth/inscription": 22,
+        "/apporteurs": 3,
+        "/explorer": 4
+      },
+      "/auth/connexion": {
+        "/explorer/[id]": 1,
+        "/contact": 1,
+        "/auth/inscription": 42,
+        "/apporteurs": 7,
+        "/": 10,
+        "/tarifs": 6,
+        "/conditions": 2
+      },
+      "/auth/inscription": {
+        "/conditions": 19,
+        "/auth/connexion": 21,
+        "/confidentialite": 12,
+        "/": 5
+      },
+      "/apporteurs": {
+        "/explorer/[id]": 39,
+        "/aide": 35,
+        "/auth/connexion": 7,
+        "/explorer": 1
+      },
+      "/conditions": {
+        "/aide": 1,
+        "/apporteurs": 14,
+        "/auth/connexion": 2
+      },
+      "/aide": {
+        "/": 1,
+        "/contact": 16,
+        "/apporteurs": 16,
+        "/explorer": 7,
+        "/auth/connexion": 13
+      },
+      "/contact": {
+        "/auth/connexion": 2,
+        "/aide": 5,
+        "/explorer": 10,
+        "/": 6
+      },
+      "/vendre": {
+        "/tarifs": 4,
+        "/auth/connexion": 10,
+        "/apporteurs": 1
+      },
+      "/a-propos": {
+        "/aide": 5
+      },
+      "/confidentialite": {
+        "/": 6,
+        "/auth/connexion": 3
+      },
+      "/tarifs": {
+        "/auth/connexion": 12
+      }
+    },
+    "byRole": {
+      "locataire": {
+        "/": {
+          "/explorer": 16
+        },
+        "/explorer": {
+          "/explorer/[id]": 9
+        },
+        "/explorer/[id]": {
+          "/auth/connexion": 2,
+          "/auth/inscription": 1,
+          "/": 7
+        },
+        "/auth/connexion": {
+          "/explorer/[id]": 1
+        },
+        "/auth/inscription": {
+          "/conditions": 1
+        },
+        "/conditions": {
+          "/aide": 1
+        },
+        "/aide": {
+          "/": 1
+        },
+        "/apporteurs": {
+          "/explorer/[id]": 7
+        }
+      },
+      "acheteur": {
+        "/explorer": {
+          "/explorer/[id]": 17,
+          "/apporteurs": 2
+        },
+        "/explorer/[id]": {
+          "/": 3,
+          "/auth/inscription": 9,
+          "/apporteurs": 3,
+          "/explorer": 4
+        },
+        "/": {
+          "/explorer/[id]": 1,
+          "/explorer": 9,
+          "/apporteurs": 9,
+          "/a-propos": 5
+        },
+        "/auth/inscription": {
+          "/conditions": 2,
+          "/": 5,
+          "/auth/connexion": 2
+        },
+        "/apporteurs": {
+          "/explorer/[id]": 9,
+          "/aide": 7,
+          "/explorer": 1
+        },
+        "/a-propos": {
+          "/aide": 5
+        },
+        "/aide": {
+          "/contact": 9,
+          "/auth/connexion": 6,
+          "/apporteurs": 2
+        },
+        "/contact": {
+          "/aide": 5,
+          "/explorer": 4
+        },
+        "/auth/connexion": {
+          "/": 1,
+          "/auth/inscription": 5
+        },
+        "/vendre": {
+          "/apporteurs": 1
+        }
+      },
+      "apporteur": {
+        "/explorer": {
+          "/apporteurs": 1
+        },
+        "/apporteurs": {
+          "/explorer/[id]": 16
+        },
+        "/": {
+          "/auth/inscription": 7
+        },
+        "/auth/inscription": {
+          "/conditions": 14
+        },
+        "/conditions": {
+          "/apporteurs": 14
+        },
+        "/vendre": {
+          "/auth/connexion": 7
+        },
+        "/auth/connexion": {
+          "/auth/inscription": 7
+        }
+      },
+      "vendeur": {
+        "/apporteurs": {
+          "/aide": 7
+        },
+        "/aide": {
+          "/contact": 7
+        },
+        "/contact": {
+          "/auth/connexion": 2,
+          "/explorer": 6,
+          "/": 6
+        },
+        "/auth/connexion": {
+          "/contact": 1,
+          "/auth/inscription": 10,
+          "/tarifs": 6,
+          "/": 9
+        },
+        "/auth/inscription": {
+          "/auth/connexion": 1,
+          "/confidentialite": 9
+        },
+        "/vendre": {
+          "/tarifs": 4,
+          "/auth/connexion": 3
+        },
+        "/explorer": {
+          "/auth/connexion": 6
+        },
+        "/confidentialite": {
+          "/": 6,
+          "/auth/connexion": 3
+        },
+        "/": {
+          "/tarifs": 6,
+          "/contact": 6,
+          "/vendre": 6,
+          "/auth/connexion": 3
+        },
+        "/tarifs": {
+          "/auth/connexion": 12
+        }
+      },
+      "curieux": {
+        "/": {
+          "/apporteurs": 14
+        },
+        "/apporteurs": {
+          "/aide": 21,
+          "/auth/connexion": 7,
+          "/explorer/[id]": 7
+        },
+        "/aide": {
+          "/apporteurs": 14,
+          "/explorer": 7
+        },
+        "/auth/connexion": {
+          "/apporteurs": 7,
+          "/auth/inscription": 13,
+          "/conditions": 2
+        },
+        "/explorer": {
+          "/explorer/[id]": 7
+        },
+        "/explorer/[id]": {
+          "/auth/inscription": 12,
+          "/auth/connexion": 2
+        },
+        "/auth/inscription": {
+          "/confidentialite": 3,
+          "/auth/connexion": 11,
+          "/conditions": 2
+        },
+        "/conditions": {
+          "/auth/connexion": 2
+        }
+      },
+      "bailleur": {
+        "/": {
+          "/aide": 7
+        },
+        "/aide": {
+          "/auth/connexion": 7
+        },
+        "/auth/connexion": {
+          "/auth/inscription": 7
+        },
+        "/auth/inscription": {
+          "/auth/connexion": 7
+        }
+      }
+    }
+  },
+  "entry": {
+    "/": 51,
+    "/explorer": 10,
+    "/apporteurs": 15,
+    "/vendre": 15
+  },
+  "pages": {
+    "/": {
+      "arrivals": 89,
+      "dwellMs": 1519,
+      "extraActions": 0.011,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/explorer": {
+      "arrivals": 57,
+      "dwellMs": 2801,
+      "extraActions": 0.018,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/explorer/[id]": {
+      "arrivals": 80,
+      "dwellMs": 5545,
+      "extraActions": 1.363,
+      "consoleErrorRate": 0,
+      "missingRate": 0.038
+    },
+    "/auth/connexion": {
+      "arrivals": 83,
+      "dwellMs": 2245,
+      "extraActions": 0.325,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/auth/inscription": {
+      "arrivals": 71,
+      "dwellMs": 1371,
+      "extraActions": 0.07,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/conditions": {
+      "arrivals": 21,
+      "dwellMs": 2882,
+      "extraActions": 0.381,
+      "consoleErrorRate": 0,
+      "missingRate": 0.095
+    },
+    "/apporteurs": {
+      "arrivals": 82,
+      "dwellMs": 3478,
+      "extraActions": 0.256,
+      "consoleErrorRate": 0,
+      "missingRate": 0.012
+    },
+    "/aide": {
+      "arrivals": 53,
+      "dwellMs": 3506,
+      "extraActions": 0.585,
+      "consoleErrorRate": 0,
+      "missingRate": 0.057
+    },
+    "/contact": {
+      "arrivals": 23,
+      "dwellMs": 2785,
+      "extraActions": 0.652,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/vendre": {
+      "arrivals": 21,
+      "dwellMs": 1387,
+      "extraActions": 0,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/tarifs": {
+      "arrivals": 16,
+      "dwellMs": 2531,
+      "extraActions": 0,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/confidentialite": {
+      "arrivals": 12,
+      "dwellMs": 952,
+      "extraActions": 0,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    },
+    "/a-propos": {
+      "arrivals": 5,
+      "dwellMs": 5264,
+      "extraActions": 2,
+      "consoleErrorRate": 0,
+      "missingRate": 0
+    }
+  },
+  "authFrustrationRate": 0.916,
+  "contactFillRate": {
+    "locataire": 0.348,
+    "acheteur": 0.333,
+    "apporteur": 0,
+    "curieux": 0
+  },
+  "funnel": {
+    "global": {
+      "n": 91,
+      "decouverte": 0.9120879120879121,
+      "intention": 0.7692307692307693,
+      "mur": 0.6703296703296703,
+      "succes": 0.6153846153846154,
+      "abandon": 0.38461538461538464,
+      "pagesMoyennes": 5.263736263736264,
+      "pasMoyens": 9.175824175824175,
+      "raisons": {
+        "boucle": 6,
+        "sans_progres": 8,
+        "frustration": 21
+      },
+      "pagesAbandon": {
+        "/auth/connexion": 14,
+        "/conditions": 4,
+        "/confidentialite": 3,
+        "/auth/inscription": 14
+      }
+    },
+    "byRole": {
+      "locataire": {
+        "n": 16,
+        "decouverte": 1,
+        "intention": 0.5625,
+        "mur": 0.125,
+        "succes": 0.9375,
+        "abandon": 0.0625,
+        "pagesMoyennes": 3.6875,
+        "pasMoyens": 8.5625,
+        "raisons": {
+          "boucle": 1
+        },
+        "pagesAbandon": {
+          "/auth/connexion": 1
+        }
+      },
+      "acheteur": {
+        "n": 24,
+        "decouverte": 1,
+        "intention": 0.6666666666666666,
+        "mur": 0.5833333333333334,
+        "succes": 0.625,
+        "abandon": 0.375,
+        "pagesMoyennes": 5.25,
+        "pasMoyens": 9.541666666666666,
+        "raisons": {
+          "boucle": 1,
+          "sans_progres": 1,
+          "frustration": 7
+        },
+        "pagesAbandon": {
+          "/conditions": 2,
+          "/auth/inscription": 5,
+          "/auth/connexion": 2
+        }
+      },
+      "apporteur": {
+        "n": 16,
+        "decouverte": 1,
+        "intention": 0.875,
+        "mur": 0.875,
+        "succes": 1,
+        "abandon": 0,
+        "pagesMoyennes": 5.125,
+        "pasMoyens": 5.75,
+        "raisons": {},
+        "pagesAbandon": {}
+      },
+      "vendeur": {
+        "n": 14,
+        "decouverte": 0.9285714285714286,
+        "intention": 0.7142857142857143,
+        "mur": 0.7142857142857143,
+        "succes": 0.7142857142857143,
+        "abandon": 0.2857142857142857,
+        "pagesMoyennes": 6.285714285714286,
+        "pasMoyens": 11.428571428571429,
+        "raisons": {
+          "boucle": 4
+        },
+        "pagesAbandon": {
+          "/auth/connexion": 4
+        }
+      },
+      "curieux": {
+        "n": 14,
+        "decouverte": 1,
+        "intention": 1,
+        "mur": 1,
+        "succes": 0,
+        "abandon": 1,
+        "pagesMoyennes": 6.857142857142857,
+        "pasMoyens": 13,
+        "raisons": {
+          "sans_progres": 7,
+          "frustration": 7
+        },
+        "pagesAbandon": {
+          "/confidentialite": 3,
+          "/auth/inscription": 9,
+          "/conditions": 2
+        }
+      },
+      "bailleur": {
+        "n": 7,
+        "decouverte": 0,
+        "intention": 1,
+        "mur": 1,
+        "succes": 0,
+        "abandon": 1,
+        "pagesMoyennes": 4,
+        "pasMoyens": 5,
+        "raisons": {
+          "frustration": 7
+        },
+        "pagesAbandon": {
+          "/auth/connexion": 7
+        }
+      }
+    }
+  },
+  "kappa": 1.25,
+  "kappaFit": {
+    "kappa": 1.25,
+    "grid": [
+      [
+        0,
+        0.1211
+      ],
+      [
+        0.25,
+        0.0832
+      ],
+      [
+        0.5,
+        0.0584
+      ],
+      [
+        0.75,
+        0.0308
+      ],
+      [
+        1,
+        0.0111
+      ],
+      [
+        1.25,
+        0.0063
+      ],
+      [
+        1.5,
+        0.0202
+      ],
+      [
+        1.75,
+        0.0583
+      ],
+      [
+        2,
+        0.1016
+      ],
+      [
+        2.25,
+        0.1498
+      ],
+      [
+        2.5,
+        0.1814
+      ],
+      [
+        2.75,
+        0.2166
+      ],
+      [
+        3,
+        0.2468
+      ]
+    ],
+    "agents": 4000,
+    "seed": 42,
+    "method": "grille 0 → 3 (pas 0,25), moindres carrés sur les grandes étapes globales"
+  }
+}

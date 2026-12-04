@@ -17,7 +17,8 @@ export function quotas(count, pairs) {
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const cohort = (age) => (age < 30 ? "jeune" : age < 62 ? "adulte" : "senior");
 
-function makePersona(i, role, extreme, seed, campaign) {
+/** Un persona isolé (rôle imposé). Exporté pour le niveau 0 : visiteurs recommandés, ambassadeurs. */
+export function makePersona(i, role, extreme, seed, campaign) {
   const pseed = hash32(`${seed}:persona:${i}`);
   const rng = createRng(pseed);
   const [am, asd] = AGE[role];

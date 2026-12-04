@@ -1,0 +1,9 @@
+{
+  "id": "lancement-ambassadeurs",
+  "label": "Lancement + ambassadeurs",
+  "description": "Le lancement prêt, plus 25 apporteurs actifs dès le premier jour (comptes créés, lien pris, partages plus nombreux qu'un apporteur ordinaire).",
+  "extends": "lancement-pret",
+  "comparer": true,
+  "ordre": 3,
+  "params": { "ambassadeurs": 25 }
+}

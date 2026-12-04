@@ -4,7 +4,8 @@ Une population d'utilisateurs **fictifs** (personas suisses romands) parcourt E-
 pour révéler bugs, obstacles et abandons, **sans jamais toucher la production**.
 Conception complète : [`docs/LABO-IA.md`](../docs/LABO-IA.md). Ce dossier contient les
 étapes 1 à 5 du plan (§8) : socle et garde-fous, module partagé, personas, niveau 1 en
-lecture seule, analyse et rapport.
+lecture seule, analyse et rapport ; et l'étape 9 : le **niveau 0**, une simulation de
+population sans navigateur (voir plus bas).
 
 ## Lancer
 
@@ -15,6 +16,7 @@ npm run lab:test                         # tests unitaires (node --test, aucune 
 npm run lab:run -- --agents 12 --seed 42 --concurrency 5 --minutes 3
 npm run lab:report                       # régénère le rapport de la dernière campagne
 npm run lab:report -- lab/runs/<horodatage> --compare lab/runs/<autre>
+npm run lab:sim:compare -- --agents 10000 --seed 42   # niveau 0 : sans serveur (voir plus bas)
 ```
 
 Options de `lab:run` :
@@ -70,7 +72,8 @@ sont exclus des actions possibles, et les champs de mot de passe ne sont jamais 
 | `observers/` | console, `pageerror`, réponses 4xx/5xx du même hôte, requêtes échouées |
 | `runner/` | `browser-agent.mjs` (un agent = un contexte Playwright), `campaign.mjs` (CLI) |
 | `analysis/` | signatures, gravité, entonnoirs, couverture, abandons, comparaison |
-| `report/` | rapport HTML statique |
+| `report/` | rapport HTML statique (feuille de style `REPORT_CSS` partagée avec le niveau 0) |
+| `sim/` | niveau 0 : graphe du site, moteur à pas de temps, scénarios, étalonnage, rapport de simulation |
 
 ### Niveau 1 en lecture seule (implémenté)
 
@@ -94,6 +97,68 @@ mineur) avec captures, entonnoirs par rôle et objectif, couverture des pages et
 transitions entre pages, tableau filtrable des agents avec leur frise, abandons, requêtes
 bloquées, comparaison avec la campagne précédente de même population.
 
+## Niveau 0 : simulation de population (`lab/sim/`)
+
+« Si 10 000 utilisateurs différents découvraient E-Dome demain, que se passerait-il ? »
+Le niveau 0 fait « découvrir » E-Dome à des milliers de personas, **sans navigateur, sans
+réseau, sans LLM et sans Supabase** : un moteur Node à pas de temps (1 pas = 1 heure
+simulée), étalonné sur les journaux réels du niveau 1. C'est une **simulation**, pas une
+prédiction : le rapport le dit en tête et liste chaque hypothèse.
+
+```bash
+npm run lab:sim -- --scenario lancement-pret --agents 10000 --seed 42   # un scénario (+ events.jsonl)
+npm run lab:sim:compare -- --agents 10000 --seed 42                     # 5 scénarios + leviers + étalonnage + rapport
+npm run lab:sim:calibrate                                               # réétalonne sur lab/runs et compare au niveau 1
+npm run lab:sim -- --list                                               # scénarios disponibles
+```
+
+Options : `--agents` (défaut 10 000, plafond 100 000), `--seed` (défaut 42), `--scenario`
+(run), `--no-journal` (run), `--journal` (compare : écrit aussi le journal). Sorties dans
+`lab/runs/sim-<horodatage>/` : `summary.json`, `rapport.html`, `events.jsonl` (niveau 0,
+même schéma que le niveau 1, horodatage simulé), `calibration-comparaison.json` (calibrate).
+Sur ce poste, `lab:sim:compare` à 10 000 agents prend environ 8 s (5 scénarios, 5 leviers,
+étalonnage compris).
+
+| Fichier | Rôle |
+|---|---|
+| `sim/model/site.mjs` | graphe d'états : pages publiques, auth et membres (`src/lib/nav.ts`, `config/routes.json`), liens déclarés, fonctions et migrations requises (014 à 017), sens d'un mur d'inscription selon la page et le rôle, points d'entrée, étape « découverte » par rôle |
+| `sim/model/assumptions.mjs` | **registre des paramètres** : chaque valeur porte sa source (« mesuré au niveau 1 », « hypothèse », « paramètre du scénario ») et une note |
+| `sim/calibration.mjs` | lit `runs/*/events.jsonl` (campagnes complètes, sans bug injecté), en tire transitions par rôle, temps par page, actions par page, incidents, taux de contact, entonnoir mesuré ; comparaison N1/N0 |
+| `sim/calibration.json` | étalonnage versionné (régénéré par `lab:sim:calibrate`) ; contient κ et la grille qui l'a choisi |
+| `sim/engine.mjs` | moteur : agents = personas du générateur commun (même graine), patience, frustration, boucle, absence de progrès et récupération repris de `policies/decide.mjs` et `policies/goals.mjs` ; murs d'inscription, confirmation d'e-mail, marché, alertes, réseau d'apporteurs |
+| `sim/scenarios/*.json` | scénarios (héritage `extends`, leviers à un facteur) |
+| `sim/scenarios.mjs` | lecture, fusion, validation stricte (clé inconnue = erreur) |
+| `sim/report.mjs` | rapport HTML comparatif |
+| `sim/cli.mjs` | commandes `run`, `compare`, `calibrate` |
+
+**Scénarios** : `aujourdhui` (1 annonce, confirmation bloquante, migrations absentes),
+`lancement-pret` (confirmation non bloquante, migrations appliquées, 30 annonces à
+Neuchâtel et 30 à Lausanne), `lancement-ambassadeurs` (+ 25 apporteurs actifs),
+`marche-vide-sans-alertes` / `marche-vide-avec-alertes` (1 annonce puis 2 par jour,
+sans ou avec la migration 015). `aujourdhui-lecture-seule` sert à l'étalonnage.
+
+**Comment marche un agent.** Il arrive le premier jour à une heure tirée, entre par
+l'accueil, l'Explorer, une page ville, `/apporteurs` ou `/vendre` (poids du niveau 1), ou
+directement sur une fiche (attraction des annonces). À chaque page, il choisit la suivante
+selon les transitions mesurées au niveau 1 pour son rôle, lissées (α vers la moyenne, β vers
+les liens déclarés) et orientées vers ses objectifs par un facteur exp(κ·bonus) qui reprend
+la pertinence du niveau 1 (+2 vers une cible, −0,8 vers une page vue). κ est **le seul
+paramètre ajusté** (grille, moindres carrés sur les grandes étapes globales). Un clic vers
+`/auth/*` est un mur d'inscription ; son sens dépend de la page et du rôle (publier,
+recommander, alerte, espace membre). Contacter un propriétaire ne demande pas de compte.
+
+**Étalonnage** (`lab:sim:calibrate`) : le scénario `aujourdhui-lecture-seule` (visiteurs
+anonymes, inscription impossible, agents qui imitent le niveau 1) est comparé aux sessions
+réelles du niveau 1, dans l'échantillon et hors échantillon (étalonné sur les journées
+précédentes, comparé à la dernière). Tolérance : ±10 points pour un taux, ±10 % pour une
+moyenne. Limites, dites aussi dans le rapport : 91 sessions de **19 personas seulement**
+(la population de graine 42 rejouée), agents scriptés et non humains, accord par rôle
+mauvais (erreurs qui se compensent), rien de mesuré après un mur d'inscription.
+
+**Déterminisme** : aucune horloge réelle ni `Math.random` ; un agent garde le même flux
+aléatoire d'un scénario à l'autre (nombres aléatoires communs), d'où des leviers comparables.
+Chaque résultat porte une empreinte (`fingerprint`).
+
 ## Ce qui attend les décisions du client (étapes 6 et suivantes)
 
 Voir `docs/LABO-IA.md` §9. Sans ces décisions, le labo reste en lecture seule, en visiteur anonyme.
@@ -103,6 +168,7 @@ Voir `docs/LABO-IA.md` §9. Sans ces décisions, le labo reste en lecture seule,
    `test-real.mjs`, registre et `cleanup.mjs`) et du niveau 3.
 2. **Clé Anthropic distincte, modèle et budget** : niveau 2 (agents pilotés par Claude,
    interview, juge), étape 7, puis pont N2 → N1 (étape 8).
-3. **Niveau 0** (simulation sans navigateur, étape 9) et **niveau 3** (charge k6, étape 10,
-   uniquement sur une cible de test).
+3. **Niveau 3** (charge k6, étape 10, uniquement sur une cible de test). Le niveau 0
+   (étape 9) est livré ; il gagnera en crédibilité avec les mesures du mode écriture
+   (inscription, publication, partage réels) qui remplaceront ses hypothèses.
 4. Copilote dans le labo, langues allemande et italienne, machine dédiée au-delà de 10 agents.

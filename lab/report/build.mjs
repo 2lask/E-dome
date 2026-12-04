@@ -12,17 +12,57 @@ import { readEvents, aggregate, compare } from "../analysis/aggregate.mjs";
 import { SEVERITY_LABELS } from "../analysis/signature.mjs";
 import { ROLE_LABELS } from "../personas/dimensions.mjs";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const pct = (x) => `${Math.round(x * 100)} %`;
+/** Feuille de style commune aux rapports du labo (niveau 1 et simulation du niveau 0). */
+export const REPORT_CSS = `:root{--bg:#f7f7f5;--surface:#fff;--ink:#1c1f1e;--muted:#5d6563;--line:#e3e5e2;--accent:#0d5f58;--accent-soft:#e3efed;
+--crit:#a3261d;--crit-bg:#fbeae8;--serious:#9a4a00;--serious-bg:#fdf0e1;--warn:#6d5a00;--warn-bg:#fbf5d9;--info:#3f4a48;--info-bg:#eef0ef;--ok:#1f6b3a;--ok-bg:#e6f3ea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:20px 16px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:26px;margin:0 0 4px}
+h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:20px;margin:36px 0 12px;padding-top:8px}
+h3{font-size:15px;margin:0 0 6px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+nav.tabs a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;background:var(--surface)}
+nav.tabs a:hover{background:var(--accent-soft)}
+.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.tile .v{font-size:26px;font-weight:600;color:var(--ink)}.tile .s{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
+.verdict li{margin:4px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
+.funnels{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}
+.frow{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 56px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.bar{height:10px;background:var(--accent-soft);border-radius:4px;overflow:hidden;min-width:60px}.bar-fill{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;background:#fafaf8;position:sticky;top:0}
+td.num,th.num{text-align:right;white-space:nowrap}td.warn{color:var(--serious)}td.detail{max-width:360px;word-break:break-word}
+.sev,.res{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.sev-bloquant{background:var(--crit-bg);color:var(--crit)}.sev-majeur{background:var(--serious-bg);color:var(--serious)}.sev-mineur{background:var(--warn-bg);color:var(--warn)}.sev-cosmetique{background:var(--info-bg);color:var(--info)}
+.res-success{background:var(--ok-bg);color:var(--ok)}.res-abandon{background:var(--serious-bg);color:var(--serious)}.res-timeout,.res-not_started,.res-killed{background:var(--info-bg);color:var(--info)}.res-error{background:var(--crit-bg);color:var(--crit)}
+.heat{display:inline-block;min-width:42px;text-align:center;border-radius:4px;padding:1px 6px;background:color-mix(in srgb,var(--serious) calc(var(--h)*55%),#fff);color:var(--ink)}
+img.shot{display:block;max-width:520px;width:100%;border:1px solid var(--line);border-radius:6px;margin-top:6px}
+details summary{cursor:pointer;color:var(--accent)}
+.timeline{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.chip{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px}.arrow{color:var(--muted);font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.filters select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.cover{display:flex;flex-wrap:wrap;gap:6px}.cover span{font-family:ui-monospace,Consolas,monospace;font-size:12px;border-radius:4px;padding:2px 8px}
+.cover .yes{background:var(--accent-soft);color:var(--accent)}.cover .no{background:var(--info-bg);color:var(--muted);text-decoration:line-through}
+footer{margin:40px 0;color:var(--muted);font-size:12px}
+@media (max-width:640px){.frow{grid-template-columns:1fr 1fr 44px}h1{font-size:22px}}
+`;
+
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export const pct = (x) => `${Math.round(x * 100)} %`;
 const sec = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
-const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+export const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
 
 const RESULT_LABELS = { success: "Réussite", abandon: "Abandon", timeout: "Temps écoulé", killed: "Arrêté", error: "Erreur", not_started: "Non lancé", inconnu: "Inconnu" };
 const REASON_LABELS = { frustration: "Frustration au-delà du seuil", patience: "Patience épuisée", boucle: "Boucle de navigation", sans_progres: "Aucun progrès", duree: "Durée de session atteinte", pas_max: "Nombre de pas maximal", duree_campagne: "Fin de campagne" };
 const RULE_LABELS = { "methode-ecriture": "Méthode d'écriture (POST, PUT…)", "server-action": "Server action Next (en-tête Next-Action)", "chemin-interdit": "Chemin interdit (/api, /admin…)", "supabase-ecriture": "Écriture Supabase", "supabase-hors-lecture": "Supabase hors lecture publique", "hote-hors-liste": "Hôte hors liste blanche", "hote-production": "Hôte de production", websocket: "WebSocket", "navigation-interdite": "Navigation interdite", "schema-interdit": "Schéma interdit" };
 
 /** Barre horizontale (une seule série, accent) avec info-bulle native. */
-function bar(value, max, label, tip) {
+export function bar(value, max, label, tip) {
   const w = max > 0 ? Math.max(value > 0 ? 2 : 0, Math.round((value / max) * 100)) : 0;
   return `<div class="bar" title="${esc(tip ?? `${label} : ${value}`)}"><span class="bar-fill" style="width:${w}%"></span></div>`;
 }
@@ -159,44 +199,7 @@ export function renderHtml(summary, { runDir, comparison }) {
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapport du labo E-Dome</title>
 <style>
-:root{--bg:#f7f7f5;--surface:#fff;--ink:#1c1f1e;--muted:#5d6563;--line:#e3e5e2;--accent:#0d5f58;--accent-soft:#e3efed;
---crit:#a3261d;--crit-bg:#fbeae8;--serious:#9a4a00;--serious-bg:#fdf0e1;--warn:#6d5a00;--warn-bg:#fbf5d9;--info:#3f4a48;--info-bg:#eef0ef;--ok:#1f6b3a;--ok-bg:#e6f3ea}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{background:var(--surface);border-bottom:1px solid var(--line);padding:20px 16px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:26px;margin:0 0 4px}
-h2{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:20px;margin:36px 0 12px;padding-top:8px}
-h3{font-size:15px;margin:0 0 6px}
-nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
-nav.tabs a{color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;background:var(--surface)}
-nav.tabs a:hover{background:var(--accent-soft)}
-.muted{color:var(--muted)}.small{font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:16px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.tile .v{font-size:26px;font-weight:600;color:var(--ink)}.tile .s{font-size:12px;color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px}
-.verdict li{margin:4px 0}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
-.funnels{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}
-.frow{display:grid;grid-template-columns:minmax(120px,1.4fr) 2fr 56px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
-.bar{height:10px;background:var(--accent-soft);border-radius:4px;overflow:hidden;min-width:60px}.bar-fill{display:block;height:100%;background:var(--accent);border-radius:0 4px 4px 0}
-.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600;background:#fafaf8;position:sticky;top:0}
-td.num,th.num{text-align:right;white-space:nowrap}td.warn{color:var(--serious)}td.detail{max-width:360px;word-break:break-word}
-.sev,.res{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.sev-bloquant{background:var(--crit-bg);color:var(--crit)}.sev-majeur{background:var(--serious-bg);color:var(--serious)}.sev-mineur{background:var(--warn-bg);color:var(--warn)}.sev-cosmetique{background:var(--info-bg);color:var(--info)}
-.res-success{background:var(--ok-bg);color:var(--ok)}.res-abandon{background:var(--serious-bg);color:var(--serious)}.res-timeout,.res-not_started,.res-killed{background:var(--info-bg);color:var(--info)}.res-error{background:var(--crit-bg);color:var(--crit)}
-.heat{display:inline-block;min-width:42px;text-align:center;border-radius:4px;padding:1px 6px;background:color-mix(in srgb,var(--serious) calc(var(--h)*55%),#fff);color:var(--ink)}
-img.shot{display:block;max-width:520px;width:100%;border:1px solid var(--line);border-radius:6px;margin-top:6px}
-details summary{cursor:pointer;color:var(--accent)}
-.timeline{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:6px}.chip{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px}.arrow{color:var(--muted);font-size:12px}
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}.filters select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
-.cover{display:flex;flex-wrap:wrap;gap:6px}.cover span{font-family:ui-monospace,Consolas,monospace;font-size:12px;border-radius:4px;padding:2px 8px}
-.cover .yes{background:var(--accent-soft);color:var(--accent)}.cover .no{background:var(--info-bg);color:var(--muted);text-decoration:line-through}
-footer{margin:40px 0;color:var(--muted);font-size:12px}
-@media (max-width:640px){.frow{grid-template-columns:1fr 1fr 44px}h1{font-size:22px}}
-</style></head>
+${REPORT_CSS}</style></head>
 <body>
 <header><div class="wrap">
 <h1>Rapport du laboratoire d'utilisateurs</h1>
@@ -258,7 +261,7 @@ function previousRun(runDir, fingerprint) {
   const runs = join(LAB_DIR, "runs");
   if (!existsSync(runs)) return null;
   const me = basename(runDir);
-  const prev = readdirSync(runs).filter((d) => d < me && existsSync(join(runs, d, "summary.json"))).sort();
+  const prev = readdirSync(runs).filter((d) => !d.startsWith("sim-") && d < me && existsSync(join(runs, d, "summary.json"))).sort();
   const same = prev.filter((d) => {
     try {
       return JSON.parse(readFileSync(join(runs, d, "summary.json"), "utf8")).config?.populationFingerprint === fingerprint;
@@ -273,7 +276,8 @@ function previousRun(runDir, fingerprint) {
 export function latestRun() {
   const runs = join(LAB_DIR, "runs");
   if (!existsSync(runs)) return null;
-  const dirs = readdirSync(runs).filter((d) => statSync(join(runs, d)).isDirectory() && existsSync(join(runs, d, "events.jsonl"))).sort();
+  // Les dossiers sim-* sont des simulations du niveau 0 (lab/sim), pas des campagnes du niveau 1.
+  const dirs = readdirSync(runs).filter((d) => !d.startsWith("sim-") && statSync(join(runs, d)).isDirectory() && existsSync(join(runs, d, "events.jsonl"))).sort();
   return dirs.length ? join(runs, dirs.pop()) : null;
 }
 

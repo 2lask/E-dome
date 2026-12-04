@@ -18,7 +18,10 @@
     "test:real": "node scripts/test-real.mjs",
     "lab:test": "node --test \"lab/test/*.test.mjs\"",
     "lab:run": "node lab/runner/campaign.mjs",
-    "lab:report": "node lab/report/build.mjs"
+    "lab:report": "node lab/report/build.mjs",
+    "lab:sim": "node lab/sim/cli.mjs run",
+    "lab:sim:compare": "node lab/sim/cli.mjs compare",
+    "lab:sim:calibrate": "node lab/sim/cli.mjs calibrate"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",

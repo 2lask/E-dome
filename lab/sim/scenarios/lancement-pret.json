@@ -1,0 +1,17 @@
+{
+  "id": "lancement-pret",
+  "label": "Lancement prêt",
+  "description": "Confirmation d'e-mail désactivée (non bloquante), migrations 014 à 017 appliquées, 30 annonces par ville sur 2 villes (Neuchâtel et Lausanne, moitié vente, moitié location).",
+  "extends": "aujourdhui",
+  "comparer": true,
+  "ordre": 2,
+  "params": {
+    "annonces": { "NE": { "vente": 15, "location": 15 }, "VD": { "vente": 15, "location": 15 } },
+    "confirmationEmail": "non_bloquante",
+    "migrations": { "014": true, "015": true, "016": true, "017": true }
+  },
+  "leviers": [
+    { "id": "ambassadeurs", "label": "+ 25 apporteurs actifs (ambassadeurs)", "params": { "ambassadeurs": 25 } },
+    { "id": "confirmation-bloquante", "label": "Confirmation d'e-mail remise en bloquante", "params": { "confirmationEmail": "bloquante" } }
+  ]
+}

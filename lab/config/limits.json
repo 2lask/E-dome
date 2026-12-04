@@ -15,5 +15,12 @@
   "maxRps": 5,
   "humanDelayScale": 0.3,
   "errorBreaker": { "windowMs": 60000, "rate": 0.2, "minSamples": 20 },
-  "deadLinkCheckMax": 150
+  "deadLinkCheckMax": 150,
+  "sim": {
+    "_doc": "Niveau 0 (simulation sans navigateur). Plafonds durs : une demande plus grande est refusée.",
+    "agents": { "default": 10000, "max": 100000 },
+    "jours": { "default": 7, "max": 30 },
+    "maxSessionsParAgent": 6,
+    "recommandesParAgentMax": 3
+  }
 }

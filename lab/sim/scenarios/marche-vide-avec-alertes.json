@@ -1,0 +1,13 @@
+{
+  "id": "marche-vide-avec-alertes",
+  "label": "Marché vide avec « Prévenez-moi »",
+  "description": "Le même marché quasi vide, avec la migration 015 : une recherche vide propose « Prévenez-moi » ; chaque nouvelle annonce adéquate déclenche l'e-mail d'alerte. Attention : les propriétaires de la population simulée publient aussi ; le marché se remplit donc en partie de lui-même, ce qui limite l'effet mesurable des alertes.",
+  "extends": "marche-vide-sans-alertes",
+  "comparer": true,
+  "ordre": 5,
+  "params": {
+    "migrations": {
+      "015": true
+    }
+  }
+}

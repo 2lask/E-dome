@@ -1,0 +1,145 @@
+// Niveau 0 — modèle du site sous forme de graphe d'états (docs/LABO-IA.md §4.3).
+//
+// Sources :
+//  - pages et accès : src/lib/nav.ts (entrées memberOnly), lab/config/routes.json
+//    (publiques, membres, parquées), routes de src/app/(app)/ ;
+//  - liens déclarés (`links`) : a priori de navigation, utilisé seulement là où le
+//    niveau 1 n'a rien mesuré (lissage, voir sim/engine.mjs). Ce sont des HYPOTHÈSES
+//    tirées de la structure des pages, pas des mesures ;
+//  - fonctions (`FEATURES`) : composants réellement présents dans src/ (cités), avec
+//    leur besoin d'un compte et de migrations (supabase/migrations/014 à 017) ;
+//  - visibilité d'une fonction : HYPOTHÈSE (probabilité qu'un visiteur la remarque).
+
+/** Pages du graphe. access : public | auth | member. */
+export const PAGES = {
+  "/": { access: "public", label: "Accueil", links: ["/explorer", "/apporteurs", "/vendre", "/tarifs", "/aide", "/a-propos", "/contact", "/auth/connexion", "/auth/inscription", "/explorer/[id]", "/ville/neuchatel", "/ville/lausanne"] },
+  "/explorer": { access: "public", label: "Explorer", links: ["/explorer/[id]", "/", "/apporteurs", "/auth/connexion"] },
+  "/explorer/[id]": { access: "public", label: "Fiche d'un bien", links: ["/explorer", "/explorer/[id]", "/", "/apporteurs", "/auth/inscription", "/auth/connexion"] },
+  "/ville/neuchatel": { access: "public", label: "Ville : Neuchâtel", links: ["/explorer", "/explorer/[id]", "/", "/vendre"] },
+  "/ville/lausanne": { access: "public", label: "Ville : Lausanne", links: ["/explorer", "/explorer/[id]", "/", "/vendre"] },
+  "/apporteurs": { access: "public", label: "Gagner (apporteurs)", links: ["/explorer/[id]", "/explorer", "/aide", "/tarifs", "/auth/inscription", "/auth/connexion", "/"] },
+  "/vendre": { access: "public", label: "Vendre", links: ["/tarifs", "/auth/connexion", "/apporteurs", "/aide", "/"] },
+  "/tarifs": { access: "public", label: "Tarifs", links: ["/auth/connexion", "/auth/inscription", "/vendre", "/aide", "/"] },
+  "/aide": { access: "public", label: "Aide", links: ["/contact", "/apporteurs", "/explorer", "/auth/connexion", "/"] },
+  "/a-propos": { access: "public", label: "À propos", links: ["/aide", "/", "/explorer"] },
+  "/contact": { access: "public", label: "Contact", links: ["/aide", "/explorer", "/"] },
+  "/conditions": { access: "public", label: "Conditions", links: ["/apporteurs", "/", "/auth/connexion"] },
+  "/confidentialite": { access: "public", label: "Confidentialité", links: ["/", "/auth/connexion", "/apporteurs"] },
+  "/agences": { access: "public", label: "Agences", links: ["/", "/tarifs", "/contact"] },
+  "/demenagement": { access: "public", label: "Déménagement", links: ["/", "/explorer"] },
+  "/recherches": { access: "public", label: "Recherches", links: ["/explorer", "/"] },
+  "/auth/connexion": { access: "auth", label: "Connexion", links: ["/auth/inscription", "/", "/apporteurs", "/tarifs", "/conditions"] },
+  "/auth/inscription": { access: "auth", label: "Inscription", links: ["/auth/connexion", "/conditions", "/confidentialite", "/"] },
+  // Pages membres (src/lib/nav.ts : memberOnly ; fermées par le proxy pour un visiteur).
+  "/bienvenue": { access: "member", label: "Bienvenue", links: ["/publier", "/explorer", "/apporteurs", "/tableau-de-bord"] },
+  "/publier": { access: "member", label: "Publier un bien", links: ["/mes-biens"] },
+  "/mes-biens": { access: "member", label: "Mes biens", links: ["/tableau-de-bord", "/demandes"] },
+  "/tableau-de-bord": { access: "member", label: "Tableau de bord", links: ["/demandes", "/messages", "/reglements"] },
+  "/demandes": { access: "member", label: "Demandes", links: ["/messages", "/tableau-de-bord"] },
+  "/messages": { access: "member", label: "Messages", links: ["/demandes"] },
+  "/mes-demandes": { access: "member", label: "Mes demandes (acheteur)", links: ["/explorer"] },
+  "/favoris": { access: "member", label: "Favoris", links: ["/explorer/[id]", "/alertes"] },
+  "/alertes": { access: "member", label: "Alertes", links: ["/explorer"] },
+  "/reglements": { access: "member", label: "Règlements", links: ["/tableau-de-bord"] },
+  "/dossier": { access: "member", label: "Dossier locataire", links: ["/explorer"] },
+};
+
+/** Pages du graphe dont l'accès est réservé aux membres (src/lib/nav.ts). */
+export const MEMBER_PAGES = Object.keys(PAGES).filter((p) => PAGES[p].access === "member");
+export const AUTH_PAGES = ["/auth/connexion", "/auth/inscription"];
+export const isAuthPage = (p) => p === "/auth/connexion" || p === "/auth/inscription";
+
+/**
+ * Fonctions découvrables. requires : migrations nécessaires ; account : compte
+ * obligatoire pour l'UTILISER (la voir reste possible) ; visibility : probabilité
+ * qu'un visiteur présent sur la page la remarque (HYPOTHÈSE, modulée par la curiosité).
+ */
+export const FEATURES = {
+  contact: { label: "Contacter le propriétaire", page: "/explorer/[id]", requires: [], account: false, visibility: 0.9, src: "src/components/listing/inquiry-form.tsx (visiteurs compris, sans compte)" },
+  demande_visite: { label: "Demander une visite", page: "/explorer/[id]", requires: [], account: false, visibility: 0.45, src: "inquiry-form.tsx (type « visite »)" },
+  recommander: { label: "Recommander (lien d'apporteur)", page: "/explorer/[id]", requires: [], account: true, visibility: 0.6, src: "src/components/listing/apporteur-card.tsx (« Créer mon compte gratuit »)" },
+  partager: { label: "Partager l'annonce", page: "/explorer/[id]", requires: [], account: false, visibility: 0.3, src: "src/components/listing/share-button.tsx" },
+  favori: { label: "Ajouter aux favoris", page: "/explorer/[id]", requires: ["015"], account: true, visibility: 0.55, src: "src/components/listing/favorite-button.tsx (migration 015)" },
+  alerte: { label: "Créer une alerte de recherche", page: "/explorer", requires: ["015"], account: true, visibility: 0.3, src: "src/components/listing/alert-create.tsx (variante bouton)" },
+  prevenez_moi: { label: "« Prévenez-moi » (recherche vide)", page: "/explorer", requires: ["015"], account: true, visibility: 0.8, onlyEmpty: true, src: "alert-create.tsx (variante notify, recherche vide)" },
+  signaler: { label: "Signaler une annonce", page: "/explorer/[id]", requires: ["014"], account: false, visibility: 0.08, src: "src/components/listing/report-listing.tsx (migration 014)" },
+  annonce_verifiee: { label: "Badge « annonce vérifiée »", page: "/explorer/[id]", requires: ["014"], account: false, visibility: 0.35, src: "src/components/listing/trust-blocks.tsx (migration 014)" },
+  carte: { label: "Carte de localisation", page: "/explorer/[id]", requires: ["017"], account: false, visibility: 0.5, src: "src/components/listing/location-map.tsx (migration 017)" },
+  capacite: { label: "Capacité financière", page: "/explorer/[id]", requires: [], account: false, visibility: 0.3, src: "src/components/listing/affordability-card.tsx" },
+  copilote: { label: "Copilote IA", page: "/explorer/[id]", requires: [], account: false, visibility: 0.15, src: "src/components/home/copilot-button.tsx" },
+  messagerie: { label: "Messagerie acheteur-propriétaire", page: "/mes-demandes", requires: ["016"], account: true, visibility: 0.7, src: "src/components/demandes/inquiry-thread.tsx (migration 016)" },
+  creneaux_visite: { label: "Créneaux de visite", page: "/mes-demandes", requires: ["016"], account: true, visibility: 0.5, src: "inquiry-thread.tsx (migration 016)" },
+  publier: { label: "Publier un bien", page: "/publier", requires: [], account: true, visibility: 1, src: "src/app/(app)/publier" },
+  tableau_de_bord: { label: "Tableau de bord", page: "/tableau-de-bord", requires: [], account: true, visibility: 1, src: "src/lib/nav.ts (memberOnly)" },
+  dossier: { label: "Dossier locataire", page: "/dossier", requires: [], account: true, visibility: 1, src: "src/app/(app)/dossier" },
+  demenagement: { label: "Déménagement", page: "/demenagement", requires: [], account: false, visibility: 1, src: "src/app/(app)/demenagement" },
+  agences: { label: "Espace agences", page: "/agences", requires: [], account: false, visibility: 1, src: "src/app/(app)/agences" },
+  recherches: { label: "Recherches (demande publique)", page: "/recherches", requires: [], account: false, visibility: 1, src: "src/app/(app)/recherches" },
+  reglements: { label: "Règlements des commissions", page: "/reglements", requires: [], account: true, visibility: 1, src: "src/app/(app)/reglements" },
+};
+
+/** Fonctions présentes sur chaque page (index inverse). */
+export const FEATURES_BY_PAGE = Object.entries(FEATURES).reduce((acc, [id, f]) => {
+  (acc[f.page] ??= []).push(id);
+  return acc;
+}, {});
+
+/** Une fonction est-elle disponible (migrations appliquées) ? */
+export const featureAvailable = (id, migrations) => FEATURES[id].requires.every((m) => migrations[m]);
+
+/**
+ * Intention portée par un « mur d'inscription » selon la page d'où vient le clic et
+ * le rôle. Au niveau 1, un clic vers /auth/* est un lien membre (Publier, Recommander,
+ * Tableau de bord…) ; on lui donne ici un SENS selon la page (HYPOTHÈSE documentée) :
+ *  - vendeur, bailleur : publier (le CTA « Publier » est partout sur les pages vendeurs) ;
+ *  - apporteur : recommander ;
+ *  - depuis une fiche : recommander (module « Recommander », apporteur-card.tsx) ;
+ *  - depuis l'Explorer : alerte (si la migration 015 est là), sinon navigation membre ;
+ *  - curieux depuis /apporteurs : recommander ; sinon : navigation vers un espace membre.
+ */
+export function wallIntent(fromPage, role, migrations) {
+  if (role === "vendeur" || role === "bailleur") return fromPage === "/explorer/[id]" ? "recommander" : "publier";
+  if (role === "apporteur") return "recommander";
+  if (fromPage === "/explorer/[id]") return "recommander";
+  if (fromPage === "/apporteurs") return "recommander";
+  if (fromPage === "/explorer") return migrations["015"] ? "alerte" : "membre";
+  return "membre";
+}
+
+/** Libellés des intentions. */
+export const INTENT_LABELS = {
+  contact: "Contacter un propriétaire",
+  publier: "Publier un bien",
+  recommander: "Prendre un lien d'apporteur",
+  alerte: "Créer une alerte",
+  favori: "Ajouter un favori",
+  membre: "Ouvrir un espace membre",
+};
+
+/**
+ * Points d'entrée. Au niveau 1, ces poids sont un PARAMÈTRE du labo
+ * (lab/runner/browser-agent.mjs : entryPath), pas une mesure de vrais visiteurs ;
+ * le niveau 0 les reprend tels quels (hypothèse), plus les arrivées directes sur une
+ * fiche que crée la présence d'annonces (paramètre attractionAnnonce).
+ */
+export function entryWeights(persona) {
+  return [
+    ["/", 0.6],
+    ["/explorer", 0.18],
+    ["/ville/neuchatel", 0.06],
+    ["/ville/lausanne", 0.06],
+    ["/apporteurs", persona.role === "apporteur" ? 0.2 : 0.05],
+    ["/vendre", ["vendeur", "bailleur"].includes(persona.role) ? 0.15 : 0.03],
+  ];
+}
+
+/** Page « clé » de découverte par rôle (étape « découverte » de l'entonnoir). */
+export function discoveryReached(role, visited) {
+  if (role === "acheteur" || role === "locataire") return visited.has("/explorer/[id]") || visited.has("/explorer");
+  if (role === "vendeur" || role === "bailleur") return visited.has("/vendre") || visited.has("/tarifs") || visited.has("/publier");
+  if (role === "apporteur") return visited.has("/apporteurs") || visited.has("/explorer/[id]");
+  return visited.size >= 4;
+}
+
+/** Ville d'une page /ville/* → canton (pour les annonces vues). */
+export const CITY_CANTON = { neuchatel: "NE", lausanne: "VD", geneve: "GE", fribourg: "FR", sion: "VS" };

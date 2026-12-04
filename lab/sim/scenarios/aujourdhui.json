@@ -1,0 +1,20 @@
+{
+  "id": "aujourdhui",
+  "label": "Aujourd'hui",
+  "description": "L'état actuel : 1 annonce publique (vente, Neuchâtel), confirmation d'e-mail bloquante, migrations 014 à 017 absentes (pas de favoris, d'alertes, de messagerie, de carte ni de signalement).",
+  "comparer": true,
+  "ordre": 1,
+  "params": {
+    "jours": 14,
+    "annonces": { "NE": { "vente": 1 } },
+    "nouvellesAnnoncesParJour": 0,
+    "confirmationEmail": "bloquante",
+    "migrations": { "014": false, "015": false, "016": false, "017": false },
+    "ambassadeurs": 0
+  },
+  "leviers": [
+    { "id": "confirmation", "label": "Confirmation d'e-mail non bloquante", "params": { "confirmationEmail": "non_bloquante" } },
+    { "id": "migrations", "label": "Migrations 014 à 017 appliquées", "params": { "migrations": { "014": true, "015": true, "016": true, "017": true } } },
+    { "id": "annonces", "label": "30 annonces à Neuchâtel et 30 à Lausanne", "params": { "annonces": { "NE": { "vente": 15, "location": 15 }, "VD": { "vente": 15, "location": 15 } } } }
+  ]
+}

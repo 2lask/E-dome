@@ -1,6 +1,6 @@
 # Laboratoire d'utilisateurs IA — étude et architecture
 
-> Statut : **étapes 1 à 5 implémentées** (2026-12-02), voir « État d'avancement » en fin de document. Étapes 6 et suivantes en attente des décisions du §9.
+> Statut : **étapes 1 à 5 implémentées** (2026-12-02) et **étape 9 (niveau 0) implémentée** (2026-12-04), voir « État d'avancement » en fin de document. Étapes 6 à 8, 10 et suivantes en attente des décisions du §9.
 > Périmètre : une population d'utilisateurs artificiels (personas) qui découvrent et utilisent
 > E-Dome pour révéler bugs, problèmes d'ergonomie et obstacles, **sans jamais toucher la
 > production**.
@@ -482,4 +482,33 @@ Vérification (poste local, `npm start` sur le port 3002) :
 - Relance avec la même graine : même empreinte de population, 12 premières décisions sur 12 identiques.
 - `--inject-bug` : exceptions (bloquant), 404 sur l'URL inexistante, lien mort et erreurs console détectés, regroupés et capturés.
 - Observation sur l'application : `src/components/listing/track.tsx` appelle `void fetch("/api/track")` dans un `try` qui n'intercepte pas le rejet ; quand l'appel échoue (bloqueur de publicité, réseau), la page lève une exception non interceptée « Failed to fetch ». Exclue des problèmes du labo, car provoquée par son blocage, mais réelle pour les visiteurs.
+
+### Étape 9 — niveau 0, simulation de population (2026-12-04)
+
+Livrée dans `lab/sim/` (mode d'emploi : `lab/README.md`, section « Niveau 0 »). Node seul, aucune dépendance ajoutée, aucune requête réseau, ni Supabase ni navigateur. Rien n'est modifié dans `src/`, `supabase/`, `tests/e2e/` ni `scripts/test-real.mjs`.
+
+| Élément | État | Écarts par rapport au plan |
+|---|---|---|
+| Graphe d'états | fait | `lab/sim/model/site.mjs` : 18 pages publiques et d'authentification, 11 pages membres, 21 fonctions avec leur besoin de compte et de migration (014 à 017). Le plan prévoyait `runner/sim.mjs` et `lab/model/calibration.json` : tout le niveau 0 vit dans `lab/sim/`. |
+| Moteur à pas de temps | fait | 1 pas = 1 heure, horizon de 14 jours dans les scénarios. Les règles d'abandon sont celles du niveau 1 (`policies/decide.mjs`, `policies/goals.mjs`), pas une réécriture. |
+| Étalonnage sur le niveau 1 | fait | Transitions par rôle, temps et actions par page, incidents, taux de contact, frustration au mur, depuis `lab/runs/*/events.jsonl`. Un seul paramètre ajusté : κ, l'intensité de l'orientation vers l'objectif. |
+| Scénarios et leviers | fait | 5 scénarios comparés + 1 d'étalonnage, en JSON avec héritage ; 5 leviers à un facteur. |
+| Rapport | fait | `rapport.html` autonome, même feuille de style que le niveau 1 (`REPORT_CSS` exportée par `report/build.mjs`), encadré « simulation, pas une prédiction », hypothèses listées avec leur source. |
+| Registre des hypothèses | fait | `lab/sim/model/assumptions.mjs` : chaque paramètre est marqué « mesuré au niveau 1 », « hypothèse » ou « paramètre du scénario ». 31 hypothèses non mesurées. |
+
+Modifications d'appui dans `lab/` : `core/journal.mjs` accepte une horloge simulée et une écriture groupée (`clock`, `buffered`, `flush`) ; `personas/generate.mjs` exporte `makePersona` ; `report/build.mjs` exporte sa feuille de style et ignore les dossiers `sim-*` ; `config/limits.json` gagne une section `sim` (100 000 agents, 30 jours, 6 sessions par agent, 3 visiteurs recommandés par agent au plus).
+
+Vérification (poste local, Windows, Node 24) :
+- `npm run lab:test` : 36 tests, tous réussis (26 anciens, 10 nouveaux : déterminisme, conservation, plafonds, lecture des scénarios, frictions, transitions, étalonnage, journal, rapport).
+- `npm run lab:sim:compare -- --agents 10000 --seed 42` : 5 scénarios, 5 leviers et l'étalonnage en **8,4 s** de temps réel (moins de 1 s par scénario).
+- Deux exécutions de suite avec la même graine : empreintes identiques pour les 5 scénarios et les 5 leviers ; le journal du niveau 0 est identique octet pour octet (test).
+- `npm run lab:sim:calibrate` : sur les 5 grandes étapes (découverte, intention, mur d'inscription, objectifs du niveau 1 atteints, abandon), écarts de −4,3 à +5,4 points dans l'échantillon et de −6,8 à +3,4 points hors échantillon (étalonné sur les journées du 2 décembre, comparé à celle du 3) : 5/5 dans ±10 points. Pages par session : +11 % (+8,8 % hors échantillon) ; pas par session : +11 % (+13 %), hors tolérance.
+- `npx tsc --noEmit -p .` sans erreur ; `npm run test:data` : 208 tests réussis.
+
+Limites, à garder en tête avant de citer un chiffre :
+- **Étalonné sur des robots, pas sur des humains** : 91 sessions de 19 personas seulement (la population de graine 42 rejouée), en lecture seule. Rien n'est mesuré après un mur d'inscription : s'inscrire, confirmer, publier, partager, contacter et répondre sont des hypothèses.
+- **Accord par rôle mauvais** malgré l'accord global : réussite simulée des bailleurs 54 % contre 0 % mesuré, curieux 30 % contre 0 %, apporteurs 60 % contre 100 %. Ces cibles reposent sur 1 à 3 personas chacune.
+- **Intention probablement surestimée** : elle hérite de la fréquence à laquelle les agents scriptés cliquent vers un espace membre (mur atteint dans 67 % des sessions du niveau 1). Le premier frein simulé, « refuse l'inscription obligatoire », l'est donc aussi.
+- **La population suit les quotas du générateur** (24 % de propriétaires, 18 % d'apporteurs), pas une étude de marché : les propriétaires simulés publient eux-mêmes des centaines d'annonces, ce qui remplit aussi les « marchés vides ».
+- Pages et fonctions jamais atteintes au niveau 1 (`/agences`, `/demenagement`, `/recherches`, `/dossier`, `/reglements`) n'ont que des liens déclarés : leur absence dans la simulation reflète ce manque de données autant que le site.
 
