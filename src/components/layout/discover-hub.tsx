@@ -57,7 +57,7 @@ export function DiscoverHub() {
             onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-secondary)")}
           >
             <Icon size={22} strokeWidth={1.8} />
-            <span className="text-[11px] font-medium tracking-tight whitespace-nowrap">
+            <span className="text-[12px] font-medium tracking-tight whitespace-nowrap">
               {label}
             </span>
           </Link>

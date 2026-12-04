@@ -7,7 +7,9 @@ import { formatNumber } from "@/lib/format";
    Le levier d'acquisition n°1 : c'est cette image qui s'affiche quand un lien
    d'apporteur est collé dans une conversation. Format standard 1200×630,
    thème clair : à gauche type · ville, titre, prix et, s'il y en a une, la
-   commission dans un petit badge laiton ; à droite la photo, sans voile.
+   commission dans un petit badge laiton ; à droite la VRAIE photo, sans voile.
+   Sans photo : un visuel typographique sur toute la largeur, jamais une image
+   de banque d'images (elle ferait croire que c'est le bien).
    Satori : positions absolues explicites (top, left, width, height). */
 
 export const alt = "Annonce immobilière sur E-Dome";
@@ -34,7 +36,7 @@ const C = {
 function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-      <div style={{ width: 36, height: 36, borderRadius: 9, background: C.leman, display: "flex", alignItems: "center", justifyContent: "center", color: C.surface, fontSize: 20, fontWeight: 600 }}>E</div>
+      <div style={{ width: 36, height: 36, borderRadius: 9, background: C.ink, display: "flex", alignItems: "center", justifyContent: "center", color: C.paper, fontSize: 20, fontWeight: 600 }}>E</div>
       <div style={{ display: "flex", fontSize: 26, fontWeight: 600, letterSpacing: -0.5, color: C.ink }}>E-Dome</div>
     </div>
   );
@@ -64,13 +66,52 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       : `Commission ${formatNumber(p.activePrimeChf)} CHF`
     : null;
 
+  const cover = coverOf(p);
+  const price = `CHF ${formatNumber(p.price)}${UNIT[p.transactionType] ?? ""}`;
+  const footer = (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {commission ? (
+        <div style={{ display: "flex" }}>
+          <div style={{ display: "flex", alignItems: "center", background: C.laitonSoft, color: C.laiton, border: `1px solid ${C.laitonBorder}`, borderRadius: 8, padding: "8px 14px", fontSize: 22, fontWeight: 600 }}>
+            {commission}
+          </div>
+        </div>
+      ) : null}
+      <div style={{ display: "flex", fontSize: 20, color: C.muted }}>Sans commission d&apos;agence · en direct du propriétaire</div>
+    </div>
+  );
+
+  /* Sans photo : visuel typographique sobre. La marque, puis la localité en
+     sur-titre, le titre en grand, un filet, le prix et les faits déclarés. */
+  if (!cover) {
+    return new ImageResponse(
+      (
+        <div style={{ width: 1200, height: 630, display: "flex", flexDirection: "column", justifyContent: "space-between", background: C.paper, padding: "56px 72px" }}>
+          <Brand />
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", fontSize: 24, fontWeight: 600, letterSpacing: 1.5, textTransform: "uppercase", color: C.lemanText }}>{`${label} · ${p.city}`}</div>
+            <div style={{ display: "flex", marginTop: 16, fontSize: 60, fontWeight: 600, lineHeight: 1.1, letterSpacing: -1.5, color: C.ink, maxWidth: 1000 }}>{clip(p.title, 70)}</div>
+            <div style={{ display: "flex", marginTop: 28, width: 96, height: 2, background: C.leman }} />
+            <div style={{ display: "flex", alignItems: "baseline", gap: 24, marginTop: 28 }}>
+              <div style={{ display: "flex", fontSize: 40, fontWeight: 600, letterSpacing: -0.8, color: C.ink }}>{price}</div>
+              {facts ? <div style={{ display: "flex", fontSize: 24, color: C.secondary }}>{facts}</div> : null}
+            </div>
+            {reprise?.availableFrom ? <div style={{ display: "flex", marginTop: 8, fontSize: 22, color: C.lemanText }}>{`Libre dès le ${frDay(reprise.availableFrom)}`}</div> : null}
+          </div>
+          {footer}
+        </div>
+      ),
+      size,
+    );
+  }
+
   /* Photo à droite (600 × 630), texte à gauche sur le fond clair : lisible
      quelle que soit la photo, sans voile ni dégradé. */
   return new ImageResponse(
     (
       <div style={{ width: 1200, height: 630, display: "flex", position: "relative", background: C.paper }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={coverOf(p)} alt="" width={600} height={630} style={{ position: "absolute", top: 0, left: 600, width: 600, height: 630, objectFit: "cover" }} />
+        <img src={cover} alt="" width={600} height={630} style={{ position: "absolute", top: 0, left: 600, width: 600, height: 630, objectFit: "cover" }} />
         <div style={{ position: "absolute", top: 0, left: 599, width: 1, height: 630, display: "flex", background: C.line }} />
 
         <div style={{ position: "absolute", top: 0, left: 0, width: 600, height: 630, display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "52px 56px" }}>
@@ -80,22 +121,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             <div style={{ display: "flex", fontSize: 22, color: C.muted }}>{`${label} · ${p.city}`}</div>
             <div style={{ display: "flex", marginTop: 12, fontSize: 44, fontWeight: 600, lineHeight: 1.15, letterSpacing: -1, color: C.ink }}>{clip(p.title, 60)}</div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 16, marginTop: 24 }}>
-              <div style={{ display: "flex", fontSize: 40, fontWeight: 600, letterSpacing: -0.8, color: C.ink }}>{`CHF ${formatNumber(p.price)}${UNIT[p.transactionType] ?? ""}`}</div>
+              <div style={{ display: "flex", fontSize: 40, fontWeight: 600, letterSpacing: -0.8, color: C.ink }}>{price}</div>
             </div>
             {facts ? <div style={{ display: "flex", marginTop: 8, fontSize: 22, color: C.secondary }}>{facts}</div> : null}
             {reprise?.availableFrom ? <div style={{ display: "flex", marginTop: 8, fontSize: 22, color: C.lemanText }}>{`Libre dès le ${frDay(reprise.availableFrom)}`}</div> : null}
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {commission ? (
-              <div style={{ display: "flex" }}>
-                <div style={{ display: "flex", alignItems: "center", background: C.laitonSoft, color: C.laiton, border: `1px solid ${C.laitonBorder}`, borderRadius: 8, padding: "8px 14px", fontSize: 22, fontWeight: 600 }}>
-                  {commission}
-                </div>
-              </div>
-            ) : null}
-            <div style={{ display: "flex", fontSize: 20, color: C.muted }}>Sans commission d&apos;agence · en direct du propriétaire</div>
-          </div>
+          {footer}
         </div>
       </div>
     ),

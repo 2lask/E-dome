@@ -138,7 +138,9 @@ test("P2.6 — publier un bien le met au catalogue de session, avec sa fiche et 
   assert.equal(listings.length, 1);
   assert.equal(listings[0]!.id, "s-bien-1");
   assert.equal(listings[0]!.host.id, LEO);
-  assert.ok(listings[0]!.images.length > 0, "une image par défaut, jamais une fiche vide");
+  /* DESIGN.md v2 §5.14 : un bien sans photo reste sans photo (PhotoPlaceholder à
+     l'affichage), jamais une image de banque d'images qui ferait croire que c'est lui. */
+  assert.deepEqual(listings[0]!.images, [], "sans photo : aucune image inventée");
   const n = notificationsFor(s, LEO).find((x) => x.fromSession)!;
   assert.equal(n.href, "/explorer/s-bien-1", "la notification mène à SA fiche");
 });

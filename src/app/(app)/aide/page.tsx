@@ -127,41 +127,43 @@ export default function AidePage() {
         title="Aide"
         lead={<>
           <p>Les réponses aux questions les plus fréquentes. Pour le reste, <Link href="/contact" className="font-medium text-leman underline underline-offset-4">écrivez-nous</Link>.</p>
-          <p className="mt-2 text-[13px] tabular-nums text-muted-foreground">{total} réponses, en {SECTIONS.length} thèmes</p>
+          <p className="num mt-3 text-[13px] text-muted-foreground">{total} réponses, en {SECTIONS.length} thèmes</p>
         </>}
       />
 
-      <nav aria-label="Sections de l'aide" className="flex flex-wrap gap-2 pt-6 lg:hidden">
+      <nav aria-label="Sections de l'aide" className="flex flex-wrap gap-2 pt-8 lg:hidden">
         {SECTIONS.map((s) => (
-          <a key={s.title} href={`#${slug(s.title)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border bg-card px-3.5 text-[14px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground">
+          <a key={s.title} href={`#${slug(s.title)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border bg-card px-3.5 text-[14px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             {s.title}
           </a>
         ))}
       </nav>
 
-      <div className="grid gap-10 pb-4 pt-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16 lg:pt-12">
+      <div className="grid gap-12 pb-4 pt-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-20 lg:pt-16">
         <aside className="hidden lg:block">
           <div className="sticky top-8 space-y-8">
-            <TocNav items={toc} label="Sommaire de l'aide" title="Sommaire" />
-            <div className="border-t pt-5 pl-4">
+            <TocNav items={toc} label="Sommaire de l'aide" />
+            <div className="border-t pl-4 pt-5">
               <p className="text-[13px] font-medium text-foreground">Pas de réponse ici ?</p>
-              <Link href="/contact" className="mt-1 inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-leman underline-offset-4 hover:underline">
-                Écrivez-nous <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              <Link href="/contact" className="group/l mt-1 inline-flex min-h-10 items-center gap-1.5 rounded-md text-[13px] font-medium text-leman focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                Écrivez-nous <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover/l:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
               </Link>
             </div>
           </div>
         </aside>
 
-        <div className="min-w-0 max-w-3xl space-y-12">
+        <div className="min-w-0 max-w-3xl space-y-16 md:space-y-20">
           {SECTIONS.map((s) => (
             <section key={s.title} id={slug(s.title)} aria-labelledby={`${slug(s.title)}-t`} className="scroll-mt-20">
-              <h2 id={`${slug(s.title)}-t`} className="mb-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{s.title}</h2>
+              <h2 id={`${slug(s.title)}-t`} className="mb-5 font-[family-name:var(--font-display)] text-[26px] font-medium leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">{s.title}</h2>
               <FaqList items={s.items} />
             </section>
           ))}
 
           <CtaBand title="Une question sans réponse ?" text="Décrivez-la depuis la page Contact : nous vous répondons par e-mail.">
-            <Button asChild size="lg"><Link href="/contact">Nous écrire <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
+            <Button asChild size="lg" className="group/cta">
+              <Link href="/contact">Nous écrire <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+            </Button>
           </CtaBand>
         </div>
       </div>

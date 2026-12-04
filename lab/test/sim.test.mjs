@@ -10,8 +10,8 @@ import { createJournal, validateEvent } from "../core/journal.mjs";
 import { simulate, buildTransitions, STAGES } from "../sim/engine.mjs";
 import { loadScenarios, resolveScenario, readScenarioFiles, applyParams, ScenarioError } from "../sim/scenarios.mjs";
 import { defaultParams, PARAMS } from "../sim/model/assumptions.mjs";
-import { compareFunnels, funnelOf } from "../sim/calibration.mjs";
-import { PAGES, FEATURES } from "../sim/model/site.mjs";
+import { compareFunnels, funnelOf, level1Record, legacyBlocked } from "../sim/calibration.mjs";
+import { PAGES, FEATURES, wallKind } from "../sim/model/site.mjs";
 import { renderSimReport } from "../sim/report.mjs";
 
 const cfg = loadConfig();
@@ -190,4 +190,39 @@ test("rapport : HTML autonome, encadré « simulation », hypothèses listées",
   assert.match(html, /#0d5f58/);
   assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(html), "aucune ressource réseau");
   mkdirSync(tmpdir(), { recursive: true });
+});
+
+test("inscription intégrée : /publier public, boîte sur place, vendeur bloqué (pas abandonné) en lecture seule", () => {
+  assert.equal(PAGES["/publier"].access, "public");
+  assert.equal(wallKind("/vendre", "publier"), "formulaire");
+  assert.equal(wallKind("/publier", "publier"), "dialogue");
+  assert.equal(wallKind("/explorer/[id]", "recommander"), "dialogue");
+  assert.equal(wallKind("/explorer", "alerte"), "dialogue");
+  assert.equal(wallKind("/", "membre"), "page");
+  const ro = run("aujourdhui-lecture-seule", { records: true });
+  const sellers = ro.records.filter((r) => r.role === "vendeur" || r.role === "bailleur");
+  const blocked = sellers.filter((r) => r.result === "blocked");
+  assert.ok(blocked.length > 0, "des vendeurs atteignent la boîte au clic sur Publier");
+  assert.ok(blocked.every((r) => r.reason === "inscription_au_publier" && r.wall && r.intention));
+  assert.ok(ro.records.filter((r) => r.result === "blocked").every((r) => r.role === "vendeur" || r.role === "bailleur"), "seuls les vendeurs et bailleurs publient");
+  assert.ok(ro.kpis.signupDialogs > 0);
+  assert.equal(ro.kpis.signupsFormOk, 0, "aucune inscription en lecture seule");
+  // Avec inscription possible : on publie depuis la boîte, sans passer par /auth/inscription.
+  const pret = run("lancement-pret");
+  assert.ok(pret.kpis.publications > 0);
+});
+
+test("étalonnage : journaux antérieurs, un vendeur arrêté au mur de publication compte « bloqué »", () => {
+  const base = { role: "vendeur", result: "abandon", reason: "sans_progres", endPage: "/auth/connexion", steps: 8, pages: new Set(["/", "/vendre", "/auth/connexion"]), flags: { publishAttempt: true, loginWall: true } };
+  assert.equal(legacyBlocked(base), true);
+  assert.equal(level1Record(base).result, "blocked");
+  assert.equal(level1Record({ ...base, endPage: "/publier" }).result, "blocked");
+  assert.equal(level1Record({ ...base, reason: "frustration" }).result, "blocked", "au mur de publication, la frustration aussi");
+  assert.equal(level1Record({ ...base, flags: { publishAttempt: true, loginWall: false } }).result, "abandon", "mur jamais atteint");
+  assert.equal(level1Record({ ...base, role: "curieux" }).result, "abandon", "seuls vendeurs et bailleurs publient");
+  assert.equal(level1Record({ ...base, endPage: "/conditions" }).result, "abandon", "parti ailleurs : abandon");
+  assert.equal(level1Record({ ...base, flags: { publishAttempt: false } }).result, "abandon");
+  const f = funnelOf([level1Record(base), level1Record({ ...base, role: "curieux" })].map((r) => ({ ...r, pagesCount: 3, discovered: true })));
+  assert.equal(f.bloque, 0.5);
+  assert.equal(f.abandon, 0.5);
 });

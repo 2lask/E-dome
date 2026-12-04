@@ -118,10 +118,11 @@ export function aggregate(events, { routes = { public: [] } } = {}) {
     const role = a.persona.role;
     funnels[role] ??= { label: ROLE_LABELS[role] ?? role, goals: {} };
     for (const g of a.persona.goals) {
-      const f = (funnels[role].goals[g] ??= { label: GOALS[g].label, agents: 0, success: 0, steps: GOALS[g].steps.map((s) => ({ id: s.id, label: s.label, optional: !!s.optional, reached: 0 })) });
+      const f = (funnels[role].goals[g] ??= { label: GOALS[g].label, agents: 0, success: 0, blocked: 0, steps: GOALS[g].steps.map((s) => ({ id: s.id, label: s.label, optional: !!s.optional, reached: 0 })) });
       f.agents++;
       const got = a.goals[g];
       if (got?.success) f.success++;
+      else if (got?.blocked) f.blocked++; // intention atteinte, arrêtée par la lecture seule
       for (const st of f.steps) if (got?.steps?.includes(st.id)) st.reached++;
     }
   }

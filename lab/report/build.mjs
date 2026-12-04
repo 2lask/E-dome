@@ -40,7 +40,7 @@ th{font-size:12px;color:var(--muted);font-weight:600;background:#fafaf8;position
 td.num,th.num{text-align:right;white-space:nowrap}td.warn{color:var(--serious)}td.detail{max-width:360px;word-break:break-word}
 .sev,.res{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
 .sev-bloquant{background:var(--crit-bg);color:var(--crit)}.sev-majeur{background:var(--serious-bg);color:var(--serious)}.sev-mineur{background:var(--warn-bg);color:var(--warn)}.sev-cosmetique{background:var(--info-bg);color:var(--info)}.sev-coherence{background:var(--accent-soft);color:var(--accent)}
-.res-success{background:var(--ok-bg);color:var(--ok)}.res-abandon{background:var(--serious-bg);color:var(--serious)}.res-timeout,.res-not_started,.res-killed{background:var(--info-bg);color:var(--info)}.res-error{background:var(--crit-bg);color:var(--crit)}
+.res-success{background:var(--ok-bg);color:var(--ok)}.res-abandon{background:var(--serious-bg);color:var(--serious)}.res-timeout,.res-not_started,.res-killed,.res-blocked{background:var(--info-bg);color:var(--info)}.res-error{background:var(--crit-bg);color:var(--crit)}
 .heat{display:inline-block;min-width:42px;text-align:center;border-radius:4px;padding:1px 6px;background:color-mix(in srgb,var(--serious) calc(var(--h)*55%),#fff);color:var(--ink)}
 img.shot{display:block;max-width:520px;width:100%;border:1px solid var(--line);border-radius:6px;margin-top:6px}
 details summary{cursor:pointer;color:var(--accent)}
@@ -63,8 +63,8 @@ export const pct = (x) => `${Math.round(x * 100)} %`;
 const sec = (ms) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
 export const num = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
 
-const RESULT_LABELS = { success: "Réussite", abandon: "Abandon", timeout: "Temps écoulé", killed: "Arrêté", error: "Erreur", not_started: "Non lancé", inconnu: "Inconnu" };
-const REASON_LABELS = { frustration: "Frustration au-delà du seuil", patience: "Patience épuisée", boucle: "Boucle de navigation", sans_progres: "Aucun progrès", duree: "Durée de session atteinte", pas_max: "Nombre de pas maximal", duree_campagne: "Fin de campagne" };
+const RESULT_LABELS = { success: "Réussite", abandon: "Abandon", blocked: "Bloqué par la lecture seule", timeout: "Temps écoulé", killed: "Arrêté", error: "Erreur", not_started: "Non lancé", inconnu: "Inconnu" };
+const REASON_LABELS = { frustration: "Frustration au-delà du seuil", patience: "Patience épuisée", boucle: "Boucle de navigation", sans_progres: "Aucun progrès", inscription_au_publier: "Inscription atteinte au clic sur « Publier le bien » (intention atteinte)", duree: "Durée de session atteinte", pas_max: "Nombre de pas maximal", duree_campagne: "Fin de campagne" };
 const RULE_LABELS = { "methode-ecriture": "Méthode d'écriture (POST, PUT…)", "server-action": "Server action Next (en-tête Next-Action)", "chemin-interdit": "Chemin interdit (/api, /admin…)", "supabase-ecriture": "Écriture Supabase", "supabase-hors-lecture": "Supabase hors lecture publique", "hote-hors-liste": "Hôte hors liste blanche", "hote-production": "Hôte de production", websocket: "WebSocket", "navigation-interdite": "Navigation interdite", "schema-interdit": "Schéma interdit" };
 
 /** Barre horizontale (une seule série, accent) avec info-bulle native. */
@@ -188,7 +188,7 @@ export function renderHtml(summary, { runDir, comparison }) {
   ).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)[0];
 
   const verdict = [
-    `${t.sessions} sessions jouées sur ${t.agents} agents ; réussite des objectifs : ${pct(t.successRate)} (${t.results.abandon ?? 0} abandon(s), ${t.results.timeout ?? 0} temps écoulé(s)).`,
+    `${t.sessions} sessions jouées sur ${t.agents} agents ; réussite des objectifs : ${pct(t.successRate)} (${t.results.abandon ?? 0} abandon(s), ${t.results.blocked ?? 0} intention(s) bloquée(s) par la lecture seule, ${t.results.timeout ?? 0} temps écoulé(s)).`,
     `${t.problemsUnique} problème(s) unique(s) pour ${t.problemOccurrences} occurrence(s) : ${t.problemsBySeverity.bloquant} bloquant(s), ${t.problemsBySeverity.majeur} majeur(s), ${t.problemsBySeverity.mineur} mineur(s).`,
     topBlocking.length ? `Bloquants : ${topBlocking.map((p) => `${p.typeLabel} sur ${p.page}`).join(" ; ")}.` : "Aucun problème bloquant détecté.",
     roleDifficulty ? `Profil le plus en difficulté : ${ROLE_LABELS[roleDifficulty[0]] ?? roleDifficulty[0]} (${roleDifficulty[1].ok}/${roleDifficulty[1].n} réussite).` : "—",
@@ -233,7 +233,7 @@ export function renderHtml(summary, { runDir, comparison }) {
           const rows = g.steps
             .map((s) => `<div class="frow"><span class="flabel">${esc(s.label)}${s.optional ? ' <span class="muted">(facultatif)</span>' : ""}</span>${bar(s.reached, g.agents, s.label, `${s.label} : ${s.reached}/${g.agents} agents`)}<span class="num">${s.reached}/${g.agents}</span></div>`)
             .join("");
-          return `<div class="card"><h3>${esc(f.label)} · ${esc(g.label)}</h3><p class="muted">${g.agents} agent(s) · ${g.success} réussite(s)</p>${rows}</div>`;
+          return `<div class="card"><h3>${esc(f.label)} · ${esc(g.label)}</h3><p class="muted">${g.agents} agent(s) · ${g.success} réussite(s)${g.blocked ? ` · ${g.blocked} bloqué(s) par la lecture seule` : ""}</p>${rows}</div>`;
         })
         .join(""),
     )

@@ -37,7 +37,10 @@ export function FilterChip({
     >
       {children}
       {count !== undefined && (
-        <span className="tabular-nums opacity-70">{count}</span>
+        /* Couleur pleine, jamais d'opacité : `opacity-70` sur le texte
+           secondaire donnait 4,07:1 sur blanc (labo, Explorer). Gris légende
+           (5,7:1) au repos ; léman (8,1:1 sur fond doux) quand actif. */
+        <span className={cn("tabular-nums font-normal", active ? "text-leman-text" : "text-muted-foreground")}>{count}</span>
       )}
     </button>
   );

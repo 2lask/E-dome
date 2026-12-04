@@ -1,5 +1,6 @@
 {
   "v": 1,
+  "modelVersion": "2026-12-inscription-integree",
   "source": "lab/runs/*/events.jsonl (niveau 1, lecture seule, visiteurs anonymes)",
   "runs": [
     "20261202-221615",
@@ -11,103 +12,130 @@
     "20261202-232208",
     "20261203-150931",
     "20261203-161303",
-    "20261203-223829"
+    "20261203-223829",
+    "20261204-223750",
+    "20261204-225405",
+    "20261204-225654"
   ],
-  "sessions": 91,
+  "sessions": 127,
   "distinctPersonas": 19,
   "transitions": {
     "global": {
       "/": {
-        "/explorer": 25,
-        "/explorer/[id]": 1,
-        "/apporteurs": 23,
-        "/aide": 7,
+        "/explorer": 30,
+        "/explorer/[id]": 3,
+        "/apporteurs": 31,
+        "/aide": 10,
         "/a-propos": 5,
         "/auth/inscription": 7,
-        "/tarifs": 6,
+        "/tarifs": 7,
         "/contact": 6,
-        "/vendre": 6,
-        "/auth/connexion": 3
+        "/vendre": 8,
+        "/auth/connexion": 4,
+        "/publier": 4
       },
       "/explorer": {
-        "/explorer/[id]": 33,
-        "/apporteurs": 3,
-        "/auth/connexion": 6
+        "/explorer/[id]": 48,
+        "/apporteurs": 5,
+        "/auth/connexion": 6,
+        "/publier": 3,
+        "/": 1
       },
       "/explorer/[id]": {
-        "/auth/connexion": 4,
+        "/auth/connexion": 6,
         "/": 10,
         "/auth/inscription": 22,
-        "/apporteurs": 3,
-        "/explorer": 4
+        "/apporteurs": 8,
+        "/explorer": 12,
+        "/publier": 1,
+        "/aide": 1
       },
       "/auth/connexion": {
         "/explorer/[id]": 1,
         "/contact": 1,
-        "/auth/inscription": 42,
-        "/apporteurs": 7,
-        "/": 10,
+        "/auth/inscription": 48,
+        "/apporteurs": 9,
+        "/": 12,
         "/tarifs": 6,
-        "/conditions": 2
+        "/conditions": 2,
+        "/publier": 1
       },
       "/auth/inscription": {
-        "/conditions": 19,
-        "/auth/connexion": 21,
-        "/confidentialite": 12,
+        "/conditions": 23,
+        "/auth/connexion": 22,
+        "/confidentialite": 14,
         "/": 5
       },
       "/apporteurs": {
-        "/explorer/[id]": 39,
-        "/aide": 35,
-        "/auth/connexion": 7,
-        "/explorer": 1
+        "/explorer/[id]": 52,
+        "/aide": 50,
+        "/auth/connexion": 9,
+        "/explorer": 2,
+        "/": 1,
+        "/auth/inscription": 1,
+        "/publier": 1
       },
       "/conditions": {
         "/aide": 1,
-        "/apporteurs": 14,
-        "/auth/connexion": 2
+        "/apporteurs": 16,
+        "/auth/connexion": 2,
+        "/explorer": 1,
+        "/": 1
       },
       "/aide": {
         "/": 1,
-        "/contact": 16,
-        "/apporteurs": 16,
-        "/explorer": 7,
-        "/auth/connexion": 13
+        "/contact": 17,
+        "/apporteurs": 21,
+        "/explorer": 15,
+        "/auth/connexion": 14,
+        "/publier": 4
       },
       "/contact": {
         "/auth/connexion": 2,
         "/aide": 5,
-        "/explorer": 10,
+        "/explorer": 11,
         "/": 6
       },
       "/vendre": {
-        "/tarifs": 4,
-        "/auth/connexion": 10,
-        "/apporteurs": 1
+        "/tarifs": 6,
+        "/auth/connexion": 12,
+        "/apporteurs": 2,
+        "/publier": 1,
+        "/explorer": 2
       },
       "/a-propos": {
         "/aide": 5
       },
       "/confidentialite": {
         "/": 6,
-        "/auth/connexion": 3
+        "/auth/connexion": 3,
+        "/auth/inscription": 1,
+        "/aide": 1
       },
       "/tarifs": {
-        "/auth/connexion": 12
+        "/auth/connexion": 12,
+        "/explorer": 1
+      },
+      "/publier": {
+        "/auth/connexion": 3,
+        "/conditions": 1,
+        "/apporteurs": 4
       }
     },
     "byRole": {
       "locataire": {
         "/": {
-          "/explorer": 16
+          "/explorer": 20
         },
         "/explorer": {
-          "/explorer/[id]": 9
+          "/explorer/[id]": 13,
+          "/": 1
         },
         "/explorer/[id]": {
           "/auth/connexion": 2,
           "/auth/inscription": 1,
-          "/": 7
+          "/": 7,
+          "/explorer": 2
         },
         "/auth/connexion": {
           "/explorer/[id]": 1
@@ -122,34 +150,39 @@
           "/": 1
         },
         "/apporteurs": {
-          "/explorer/[id]": 7
+          "/explorer/[id]": 9,
+          "/explorer": 1
         }
       },
       "acheteur": {
         "/explorer": {
-          "/explorer/[id]": 17,
+          "/explorer/[id]": 23,
           "/apporteurs": 2
         },
         "/explorer/[id]": {
           "/": 3,
           "/auth/inscription": 9,
           "/apporteurs": 3,
-          "/explorer": 4
+          "/explorer": 9,
+          "/auth/connexion": 1
         },
         "/": {
-          "/explorer/[id]": 1,
+          "/explorer/[id]": 3,
           "/explorer": 9,
-          "/apporteurs": 9,
-          "/a-propos": 5
+          "/apporteurs": 11,
+          "/a-propos": 5,
+          "/auth/connexion": 1,
+          "/tarifs": 1,
+          "/vendre": 1
         },
         "/auth/inscription": {
-          "/conditions": 2,
+          "/conditions": 3,
           "/": 5,
           "/auth/connexion": 2
         },
         "/apporteurs": {
-          "/explorer/[id]": 9,
-          "/aide": 7,
+          "/explorer/[id]": 11,
+          "/aide": 8,
           "/explorer": 1
         },
         "/a-propos": {
@@ -158,7 +191,8 @@
         "/aide": {
           "/contact": 9,
           "/auth/connexion": 6,
-          "/apporteurs": 2
+          "/apporteurs": 2,
+          "/explorer": 1
         },
         "/contact": {
           "/aide": 5,
@@ -166,21 +200,30 @@
         },
         "/auth/connexion": {
           "/": 1,
-          "/auth/inscription": 5
+          "/auth/inscription": 7
         },
         "/vendre": {
-          "/apporteurs": 1
+          "/apporteurs": 2
+        },
+        "/conditions": {
+          "/": 1
+        },
+        "/tarifs": {
+          "/explorer": 1
         }
       },
       "apporteur": {
         "/explorer": {
-          "/apporteurs": 1
+          "/apporteurs": 3,
+          "/explorer/[id]": 1
         },
         "/apporteurs": {
-          "/explorer/[id]": 16
+          "/explorer/[id]": 21
         },
         "/": {
-          "/auth/inscription": 7
+          "/auth/inscription": 7,
+          "/publier": 2,
+          "/explorer": 1
         },
         "/auth/inscription": {
           "/conditions": 14
@@ -189,40 +232,52 @@
           "/apporteurs": 14
         },
         "/vendre": {
-          "/auth/connexion": 7
+          "/auth/connexion": 7,
+          "/publier": 1,
+          "/explorer": 2
         },
         "/auth/connexion": {
           "/auth/inscription": 7
+        },
+        "/publier": {
+          "/apporteurs": 3
+        },
+        "/explorer/[id]": {
+          "/apporteurs": 1
         }
       },
       "vendeur": {
         "/apporteurs": {
-          "/aide": 7
+          "/aide": 9,
+          "/": 1
         },
         "/aide": {
-          "/contact": 7
+          "/contact": 8,
+          "/publier": 1
         },
         "/contact": {
           "/auth/connexion": 2,
-          "/explorer": 6,
+          "/explorer": 7,
           "/": 6
         },
         "/auth/connexion": {
           "/contact": 1,
           "/auth/inscription": 10,
           "/tarifs": 6,
-          "/": 9
+          "/": 11,
+          "/publier": 1
         },
         "/auth/inscription": {
           "/auth/connexion": 1,
           "/confidentialite": 9
         },
         "/vendre": {
-          "/tarifs": 4,
-          "/auth/connexion": 3
+          "/tarifs": 6,
+          "/auth/connexion": 5
         },
         "/explorer": {
-          "/auth/connexion": 6
+          "/auth/connexion": 6,
+          "/publier": 1
         },
         "/confidentialite": {
           "/": 6,
@@ -231,150 +286,185 @@
         "/": {
           "/tarifs": 6,
           "/contact": 6,
-          "/vendre": 6,
-          "/auth/connexion": 3
+          "/vendre": 7,
+          "/auth/connexion": 3,
+          "/publier": 2
         },
         "/tarifs": {
           "/auth/connexion": 12
+        },
+        "/publier": {
+          "/auth/connexion": 1,
+          "/conditions": 1
+        },
+        "/conditions": {
+          "/explorer": 1
         }
       },
       "curieux": {
         "/": {
-          "/apporteurs": 14
+          "/apporteurs": 20
         },
         "/apporteurs": {
-          "/aide": 21,
-          "/auth/connexion": 7,
-          "/explorer/[id]": 7
+          "/aide": 31,
+          "/auth/connexion": 9,
+          "/explorer/[id]": 11,
+          "/auth/inscription": 1,
+          "/publier": 1
         },
         "/aide": {
-          "/apporteurs": 14,
-          "/explorer": 7
+          "/apporteurs": 19,
+          "/explorer": 12,
+          "/auth/connexion": 1
         },
         "/auth/connexion": {
-          "/apporteurs": 7,
-          "/auth/inscription": 13,
+          "/apporteurs": 9,
+          "/auth/inscription": 15,
           "/conditions": 2
         },
         "/explorer": {
-          "/explorer/[id]": 7
+          "/explorer/[id]": 11,
+          "/publier": 2
         },
         "/explorer/[id]": {
           "/auth/inscription": 12,
-          "/auth/connexion": 2
+          "/auth/connexion": 3,
+          "/publier": 1,
+          "/apporteurs": 4,
+          "/explorer": 1,
+          "/aide": 1
         },
         "/auth/inscription": {
-          "/confidentialite": 3,
-          "/auth/connexion": 11,
-          "/conditions": 2
+          "/confidentialite": 5,
+          "/auth/connexion": 12,
+          "/conditions": 3
         },
         "/conditions": {
           "/auth/connexion": 2
+        },
+        "/confidentialite": {
+          "/auth/inscription": 1,
+          "/aide": 1
+        },
+        "/publier": {
+          "/apporteurs": 1
         }
       },
       "bailleur": {
         "/": {
-          "/aide": 7
+          "/aide": 10
         },
         "/aide": {
-          "/auth/connexion": 7
+          "/auth/connexion": 7,
+          "/publier": 3,
+          "/explorer": 2
         },
         "/auth/connexion": {
-          "/auth/inscription": 7
+          "/auth/inscription": 9
         },
         "/auth/inscription": {
-          "/auth/connexion": 7
+          "/auth/connexion": 7,
+          "/conditions": 2
+        },
+        "/publier": {
+          "/auth/connexion": 2
+        },
+        "/conditions": {
+          "/apporteurs": 2
+        },
+        "/apporteurs": {
+          "/aide": 2
         }
       }
     }
   },
   "entry": {
-    "/": 51,
-    "/explorer": 10,
-    "/apporteurs": 15,
-    "/vendre": 15
+    "/": 72,
+    "/explorer": 13,
+    "/apporteurs": 21,
+    "/vendre": 21
   },
   "pages": {
     "/": {
-      "arrivals": 89,
-      "dwellMs": 1519,
-      "extraActions": 0.011,
+      "arrivals": 115,
+      "dwellMs": 1493,
+      "extraActions": 0.017,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/explorer": {
-      "arrivals": 57,
-      "dwellMs": 2801,
-      "extraActions": 0.018,
+      "arrivals": 91,
+      "dwellMs": 3139,
+      "extraActions": 0.165,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/explorer/[id]": {
-      "arrivals": 80,
-      "dwellMs": 5545,
-      "extraActions": 1.363,
+      "arrivals": 110,
+      "dwellMs": 5958,
+      "extraActions": 1.445,
       "consoleErrorRate": 0,
-      "missingRate": 0.038
+      "missingRate": 0.027
     },
     "/auth/connexion": {
-      "arrivals": 83,
-      "dwellMs": 2245,
-      "extraActions": 0.325,
+      "arrivals": 95,
+      "dwellMs": 2300,
+      "extraActions": 0.326,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/auth/inscription": {
-      "arrivals": 71,
-      "dwellMs": 1371,
-      "extraActions": 0.07,
+      "arrivals": 79,
+      "dwellMs": 1446,
+      "extraActions": 0.101,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/conditions": {
-      "arrivals": 21,
-      "dwellMs": 2882,
-      "extraActions": 0.381,
+      "arrivals": 26,
+      "dwellMs": 2933,
+      "extraActions": 0.385,
       "consoleErrorRate": 0,
-      "missingRate": 0.095
+      "missingRate": 0.077
     },
     "/apporteurs": {
-      "arrivals": 82,
-      "dwellMs": 3478,
-      "extraActions": 0.256,
+      "arrivals": 117,
+      "dwellMs": 3363,
+      "extraActions": 0.214,
       "consoleErrorRate": 0,
-      "missingRate": 0.012
+      "missingRate": 0.017
     },
     "/aide": {
-      "arrivals": 53,
-      "dwellMs": 3506,
-      "extraActions": 0.585,
+      "arrivals": 73,
+      "dwellMs": 3537,
+      "extraActions": 0.616,
       "consoleErrorRate": 0,
-      "missingRate": 0.057
+      "missingRate": 0.041
     },
     "/contact": {
-      "arrivals": 23,
-      "dwellMs": 2785,
-      "extraActions": 0.652,
+      "arrivals": 24,
+      "dwellMs": 2830,
+      "extraActions": 0.667,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/vendre": {
-      "arrivals": 21,
-      "dwellMs": 1387,
+      "arrivals": 29,
+      "dwellMs": 1608,
       "extraActions": 0,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/tarifs": {
-      "arrivals": 16,
-      "dwellMs": 2531,
+      "arrivals": 19,
+      "dwellMs": 2668,
       "extraActions": 0,
       "consoleErrorRate": 0,
       "missingRate": 0
     },
     "/confidentialite": {
-      "arrivals": 12,
-      "dwellMs": 952,
+      "arrivals": 14,
+      "dwellMs": 1057,
       "extraActions": 0,
       "consoleErrorRate": 0,
       "missingRate": 0
@@ -385,47 +475,66 @@
       "extraActions": 2,
       "consoleErrorRate": 0,
       "missingRate": 0
+    },
+    "/publier": {
+      "arrivals": 15,
+      "dwellMs": 20979,
+      "extraActions": 3.333,
+      "consoleErrorRate": 0,
+      "missingRate": 0.2
     }
   },
-  "authFrustrationRate": 0.916,
+  "authFrustrationRate": 0.831,
   "contactFillRate": {
-    "locataire": 0.348,
-    "acheteur": 0.333,
+    "locataire": 0.276,
+    "acheteur": 0.378,
     "apporteur": 0,
-    "curieux": 0
+    "curieux": 0.045
   },
+  "publishWallRate": {
+    "vendeur": 0.5,
+    "bailleur": 1,
+    "_all": 0.75
+  },
+  "publishWallSessions": 4,
   "funnel": {
     "global": {
-      "n": 91,
-      "decouverte": 0.9120879120879121,
-      "intention": 0.7692307692307693,
-      "mur": 0.6703296703296703,
-      "succes": 0.6153846153846154,
-      "abandon": 0.38461538461538464,
-      "pagesMoyennes": 5.263736263736264,
-      "pasMoyens": 9.175824175824175,
+      "n": 127,
+      "decouverte": 0.937007874015748,
+      "intention": 0.7007874015748031,
+      "mur": 0.5196850393700787,
+      "succes": 0.6062992125984252,
+      "abandon": 0.28346456692913385,
+      "bloque": 0.11023622047244094,
+      "pagesMoyennes": 5.062992125984252,
+      "pasMoyens": 9.236220472440944,
       "raisons": {
-        "boucle": 6,
-        "sans_progres": 8,
-        "frustration": 21
+        "boucle": 3,
+        "sans_progres": 17,
+        "frustration": 14,
+        "patience": 2
       },
       "pagesAbandon": {
-        "/auth/connexion": 14,
-        "/conditions": 4,
+        "/auth/connexion": 4,
+        "/conditions": 5,
         "/confidentialite": 3,
-        "/auth/inscription": 14
+        "/auth/inscription": 15,
+        "/publier": 5,
+        "/explorer": 3,
+        "/aide": 1
       }
     },
     "byRole": {
       "locataire": {
-        "n": 16,
+        "n": 22,
         "decouverte": 1,
-        "intention": 0.5625,
-        "mur": 0.125,
-        "succes": 0.9375,
-        "abandon": 0.0625,
-        "pagesMoyennes": 3.6875,
-        "pasMoyens": 8.5625,
+        "intention": 0.4090909090909091,
+        "mur": 0.09090909090909091,
+        "succes": 0.9545454545454546,
+        "abandon": 0.045454545454545456,
+        "bloque": 0,
+        "pagesMoyennes": 3.5454545454545454,
+        "pasMoyens": 7.363636363636363,
         "raisons": {
           "boucle": 1
         },
@@ -434,86 +543,97 @@
         }
       },
       "acheteur": {
-        "n": 24,
+        "n": 33,
         "decouverte": 1,
-        "intention": 0.6666666666666666,
-        "mur": 0.5833333333333334,
-        "succes": 0.625,
-        "abandon": 0.375,
-        "pagesMoyennes": 5.25,
-        "pasMoyens": 9.541666666666666,
+        "intention": 0.6363636363636364,
+        "mur": 0.45454545454545453,
+        "succes": 0.6666666666666666,
+        "abandon": 0.3333333333333333,
+        "bloque": 0,
+        "pagesMoyennes": 4.878787878787879,
+        "pasMoyens": 9.181818181818182,
         "raisons": {
-          "boucle": 1,
-          "sans_progres": 1,
+          "boucle": 2,
+          "sans_progres": 2,
           "frustration": 7
         },
         "pagesAbandon": {
           "/conditions": 2,
-          "/auth/inscription": 5,
-          "/auth/connexion": 2
+          "/auth/inscription": 6,
+          "/auth/connexion": 2,
+          "/explorer": 1
         }
       },
       "apporteur": {
-        "n": 16,
+        "n": 22,
         "decouverte": 1,
-        "intention": 0.875,
-        "mur": 0.875,
+        "intention": 0.7727272727272727,
+        "mur": 0.6363636363636364,
         "succes": 1,
         "abandon": 0,
-        "pagesMoyennes": 5.125,
-        "pasMoyens": 5.75,
+        "bloque": 0,
+        "pagesMoyennes": 4.818181818181818,
+        "pasMoyens": 5.545454545454546,
         "raisons": {},
         "pagesAbandon": {}
       },
       "vendeur": {
-        "n": 14,
-        "decouverte": 0.9285714285714286,
-        "intention": 0.7142857142857143,
-        "mur": 0.7142857142857143,
-        "succes": 0.7142857142857143,
-        "abandon": 0.2857142857142857,
-        "pagesMoyennes": 6.285714285714286,
-        "pasMoyens": 11.428571428571429,
+        "n": 20,
+        "decouverte": 0.95,
+        "intention": 0.7,
+        "mur": 0.55,
+        "succes": 0.6,
+        "abandon": 0.15,
+        "bloque": 0.25,
+        "pagesMoyennes": 5.65,
+        "pasMoyens": 10.5,
         "raisons": {
-          "boucle": 4
+          "sans_progres": 3
         },
         "pagesAbandon": {
-          "/auth/connexion": 4
+          "/publier": 2,
+          "/explorer": 1
         }
       },
       "curieux": {
-        "n": 14,
+        "n": 20,
         "decouverte": 1,
-        "intention": 1,
-        "mur": 1,
+        "intention": 0.9,
+        "mur": 0.75,
         "succes": 0,
         "abandon": 1,
-        "pagesMoyennes": 6.857142857142857,
-        "pasMoyens": 13,
+        "bloque": 0,
+        "pagesMoyennes": 6.9,
+        "pasMoyens": 15,
         "raisons": {
-          "sans_progres": 7,
-          "frustration": 7
+          "sans_progres": 11,
+          "frustration": 7,
+          "patience": 2
         },
         "pagesAbandon": {
           "/confidentialite": 3,
           "/auth/inscription": 9,
-          "/conditions": 2
+          "/conditions": 3,
+          "/publier": 3,
+          "/auth/connexion": 1,
+          "/aide": 1
         }
       },
       "bailleur": {
-        "n": 7,
-        "decouverte": 0,
+        "n": 10,
+        "decouverte": 0.3,
         "intention": 1,
-        "mur": 1,
+        "mur": 0.9,
         "succes": 0,
-        "abandon": 1,
-        "pagesMoyennes": 4,
-        "pasMoyens": 5,
+        "abandon": 0.1,
+        "bloque": 0.9,
+        "pagesMoyennes": 4.7,
+        "pasMoyens": 7.6,
         "raisons": {
-          "frustration": 7
+          "sans_progres": 1
         },
         "pagesAbandon": {
-          "/auth/connexion": 7
+          "/explorer": 1
         }
       }
     }
@@ -524,55 +644,55 @@
     "grid": [
       [
         0,
-        0.1211
+        0.0923
       ],
       [
         0.25,
-        0.0832
+        0.0653
       ],
       [
         0.5,
-        0.0584
+        0.0426
       ],
       [
         0.75,
-        0.0308
+        0.0268
       ],
       [
         1,
-        0.0111
+        0.0142
       ],
       [
         1.25,
-        0.0063
+        0.0062
       ],
       [
         1.5,
-        0.0202
+        0.0069
       ],
       [
         1.75,
-        0.0583
+        0.0155
       ],
       [
         2,
-        0.1016
+        0.03
       ],
       [
         2.25,
-        0.1498
+        0.0544
       ],
       [
         2.5,
-        0.1814
+        0.0706
       ],
       [
         2.75,
-        0.2166
+        0.0925
       ],
       [
         3,
-        0.2468
+        0.1104
       ]
     ],
     "agents": 4000,

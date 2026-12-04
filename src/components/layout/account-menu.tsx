@@ -71,7 +71,7 @@ export function AccountMenu({
             <img src={avatarOf(user)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium leading-tight">{displayName(user)}</span>
-              <span className="block truncate text-[11.5px] text-muted-foreground">{user.email}</span>
+              <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>
             </span>
             <ChevronsUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           </button>
@@ -94,14 +94,14 @@ export function AccountMenu({
       >
         <DropdownMenuLabel className="font-normal">
           <span className="block truncate text-[13px] font-medium">{displayName(user)}</span>
-          <span className="block truncate text-[11.5px] text-muted-foreground">{user.email}</span>
+          <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <MenuLink href="/tableau-de-bord" icon={LayoutDashboard}>Tableau de bord</MenuLink>
         <MenuLink href="/favoris" icon={Heart}>
           <span className="flex-1">Favoris et alertes</span>
           {alertCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[12px] font-semibold tabular-nums text-white">
               {alertCount > 99 ? "99+" : alertCount}
               <span className="sr-only"> nouveaux biens</span>
             </span>

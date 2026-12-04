@@ -46,6 +46,7 @@ const PRINT_CSS = `
   .app-content > main { padding: 0 !important; }
   #accord a { color: inherit; text-decoration: none; }
   #accord section { break-inside: avoid; }
+  #accord article { border: 0 !important; padding: 0 !important; }
 }`;
 
 function leadCommission(l: AccordLead): { gross: number; net: number } | null {
@@ -82,30 +83,50 @@ export default async function AccordPage({ params }: { params: Promise<{ linkId:
         <PrintButton />
       </div>
 
-      <header>
-        <p className="eyebrow">Récapitulatif d&apos;accord d&apos;apport</p>
-        <h1 className="mt-1.5 text-balance text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] md:text-[28px]">
-          {p?.title ?? "Bien"}
-        </h1>
-        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
-          {a.viewer === "apporteur"
-            ? "Ce que le propriétaire a promis pour les contacts venus par votre lien, et où en sont ces contacts."
-            : "Ce que vous avez promis à cet apporteur pour les contacts venus par son lien, et où en sont ces contacts."}{" "}
-          Généré le {generatedLabel}.
-        </p>
-      </header>
+      <article className="rounded-xl border bg-card px-5 py-7 sm:px-8 md:px-12 md:py-12 print:border-0 print:p-0">
+        <header>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <p className="eyebrow">Récapitulatif d&apos;accord d&apos;apport</p>
+            <p className="num text-[12.5px] text-muted-foreground">Généré le {generatedLabel}</p>
+          </div>
+          <h1 className="mt-3 text-balance text-[24px] font-semibold leading-[1.2] tracking-[-0.022em] md:text-[28px]">
+            {p?.title ?? "Bien"}
+          </h1>
+          <p className="mt-2 max-w-[60ch] text-[15px] leading-relaxed text-muted-foreground">
+            {a.viewer === "apporteur"
+              ? "Ce que le propriétaire a promis pour les contacts venus par votre lien, et où en sont ces contacts."
+              : "Ce que vous avez promis à cet apporteur pour les contacts venus par son lien, et où en sont ces contacts."}
+          </p>
 
-      <div className="mt-8 space-y-4">
+          {/* Les trois chiffres de l'accord, en rangée sans cadre. */}
+          <dl className="mt-8 grid grid-cols-1 gap-y-4 border-y py-5 sm:grid-cols-3 sm:gap-y-0 sm:py-6">
+            <div className="min-w-0 sm:pr-6">
+              <dt className="text-[13px] text-muted-foreground">Commission en vigueur</dt>
+              <dd className={`num mt-1.5 text-[20px] font-semibold leading-tight tracking-[-0.015em] md:text-[22px] ${a.current ? "text-laiton" : "text-foreground"}`}>
+                {a.current ? commissionLabel(a.current) : "—"}
+              </dd>
+            </div>
+            <div className="min-w-0 sm:border-l sm:px-6">
+              <dt className="text-[13px] text-muted-foreground">Leads attribués</dt>
+              <dd className="num mt-1.5 text-[20px] font-semibold leading-tight tracking-[-0.015em] md:text-[22px]">{a.leadsFailed ? "—" : a.leads.length}</dd>
+            </div>
+            <div className="min-w-0 sm:border-l sm:pl-6">
+              <dt className="text-[13px] text-muted-foreground">Conclus</dt>
+              <dd className="num mt-1.5 text-[20px] font-semibold leading-tight tracking-[-0.015em] md:text-[22px]">{a.leadsFailed ? "—" : concluded.length}</dd>
+            </div>
+          </dl>
+        </header>
+
         {/* ── Le bien et les parties ─────────────────────────────────────── */}
-        <section aria-labelledby="bien-titre" className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 id="bien-titre" className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Le bien et les parties</h2>
-          <dl className="mt-4 grid gap-x-8 gap-y-3 text-[14px] sm:grid-cols-2">
+        <section aria-labelledby="bien-titre" className="mt-10">
+          <h2 id="bien-titre" className={H2}>Le bien et les parties</h2>
+          <dl className="mt-4 grid gap-x-10 gap-y-4 text-[14px] sm:grid-cols-2">
             <Row label="Bien">
               {p ? <Link href={`/explorer/${p.id}`} className="font-medium text-leman hover:underline">{p.title}</Link> : "—"}
             </Row>
             <Row label="Localité">{p ? formatLocality(p.postalCode, p.city) : "—"}</Row>
             <Row label={tx === "vente" ? "Prix demandé" : "Loyer demandé"}>
-              {p ? <span className="tabular-nums">{chf(p.price)}{UNIT[tx] ?? ""}</span> : "—"}
+              {p ? <span className="num whitespace-nowrap">{chf(p.price)}{UNIT[tx] ?? ""}</span> : "—"}
             </Row>
             <Row label="Lien personnel">
               <span className="font-mono text-[13px]">ref={a.code}</span>
@@ -117,17 +138,18 @@ export default async function AccordPage({ params }: { params: Promise<{ linkId:
         </section>
 
         {/* ── Conditions en vigueur ──────────────────────────────────────── */}
-        <section aria-labelledby="conditions-titre" className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 id="conditions-titre" className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Conditions de la commission en vigueur</h2>
+        <section aria-labelledby="conditions-titre" className={SECTION}>
+          <h2 id="conditions-titre" className={H2}>Conditions de la commission en vigueur</h2>
           {a.current ? (
             <>
-              <p className="mt-3 text-[20px] font-semibold leading-tight tracking-[-0.01em] tabular-nums text-laiton">{commissionLabel(a.current)}</p>
-              <p className="mt-1 text-[14px] text-secondary-text">
-                {dueLabel(a.current, tx)}
-                {a.current.acceptedAt ? ` · conditions acceptées par le propriétaire le ${day(a.current.acceptedAt)}` : ""}
+              <p className="mt-3 text-[15px] leading-relaxed text-foreground">
+                <span className="num font-semibold text-laiton">{commissionLabel(a.current)}</span>, {dueLabel(a.current, tx)}.
               </p>
+              {a.current.acceptedAt && (
+                <p className="mt-1 text-[14px] text-muted-foreground">Conditions acceptées par le propriétaire le {day(a.current.acceptedAt)}.</p>
+              )}
               {!a.current.active && (
-                <p className="mt-3 rounded-lg border bg-subtle px-3 py-2 text-[13px] text-secondary-text">
+                <p className="mt-4 rounded-lg bg-subtle px-4 py-3 text-[13px] leading-relaxed text-secondary-text">
                   La commission n&apos;est plus active sur ce bien : les nouveaux contacts ne sont plus rémunérés. Les leads déjà
                   attribués gardent leurs conditions figées, ci-dessous.
                 </p>
@@ -139,28 +161,27 @@ export default async function AccordPage({ params }: { params: Promise<{ linkId:
         </section>
 
         {/* ── Leads attribués ────────────────────────────────────────────── */}
-        <section aria-labelledby="leads-titre" className="overflow-hidden rounded-xl border bg-card">
-          <div className="p-5 sm:p-6">
-            <h2 id="leads-titre" className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Leads attribués à ce lien</h2>
-            <p className="mt-1 text-[13px] text-muted-foreground">
-              {a.leadsFailed
-                ? "La liste n'a pas pu être lue pour le moment. Réessayez plus tard."
-                : `${a.leads.length} lead${a.leads.length > 1 ? "s" : ""}${concluded.length ? `, dont ${concluded.length} conclu${concluded.length > 1 ? "s" : ""}` : ""}. Aucune donnée de l'acheteur n'apparaît ici.`}
-            </p>
-          </div>
+        <section aria-labelledby="leads-titre" className={SECTION}>
+          <h2 id="leads-titre" className={H2}>Leads attribués à ce lien</h2>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            {a.leadsFailed
+              ? "La liste n'a pas pu être lue pour le moment. Réessayez plus tard."
+              : `${a.leads.length} lead${a.leads.length > 1 ? "s" : ""}${concluded.length ? `, dont ${concluded.length} conclu${concluded.length > 1 ? "s" : ""}` : ""}. Aucune donnée de l'acheteur n'apparaît ici.`}
+          </p>
           {!a.leadsFailed && a.leads.length === 0 && (
-            <p className="border-t px-5 py-6 text-[14px] text-muted-foreground sm:px-6">Aucun lead attribué à ce lien pour l&apos;instant.</p>
+            <p className="mt-4 text-[14px] text-muted-foreground">Aucun lead attribué à ce lien pour l&apos;instant.</p>
           )}
           {a.leads.length > 0 && (
-            <div className="overflow-x-auto border-t">
-              <table className="w-full min-w-[560px] text-[13px]">
+            <>
+              {/* Bureau et impression : un tableau. */}
+              <table className="mt-4 hidden w-full text-[13px] sm:table print:table">
                 <thead>
-                  <tr className="bg-subtle text-left text-[12px] font-medium text-muted-foreground">
-                    <th scope="col" className="px-5 py-2.5 font-medium sm:px-6">Lead</th>
+                  <tr className="border-b text-left text-[12px] text-muted-foreground">
+                    <th scope="col" className="py-2.5 pr-3 font-medium">Lead</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">Attribué le</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">Conditions figées</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">Statut</th>
-                    <th scope="col" className="px-5 py-2.5 text-right font-medium sm:px-6">Conclusion</th>
+                    <th scope="col" className="py-2.5 pl-3 text-right font-medium">Conclusion</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -168,90 +189,100 @@ export default async function AccordPage({ params }: { params: Promise<{ linkId:
                     const c = leadCommission(l);
                     return (
                       <tr key={l.id} className="align-top">
-                        <td className="px-5 py-3 font-mono text-[12px] text-muted-foreground sm:px-6">#{l.id.slice(0, 8)}</td>
-                        <td className="px-3 py-3 tabular-nums">{day(l.createdAt)}</td>
+                        <td className="py-3 pr-3 font-mono text-[12px] text-muted-foreground">#{l.id.slice(0, 8)}</td>
+                        <td className="num px-3 py-3 whitespace-nowrap">{day(l.createdAt)}</td>
                         <td className="px-3 py-3">{l.terms ? `${commissionLabel(l.terms)}, ${dueLabel(l.terms, tx)}` : "—"}</td>
                         <td className="px-3 py-3">{statusLabel(l.status)}</td>
-                        <td className="px-5 py-3 text-right sm:px-6">
-                          {l.status === "conclue" && l.closedAt ? (
-                            <>
-                              <span className="tabular-nums">{day(l.closedAt)}</span>
-                              {l.salePrice ? <span className="block text-[12px] tabular-nums text-muted-foreground">prix final {chf(l.salePrice)}</span> : null}
-                              {c ? <span className="block text-[12px] tabular-nums">commission <span className="font-semibold text-laiton">{chf(c.gross)}</span>, dont {chf(c.net)} net pour l&apos;apporteur</span> : null}
-                            </>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
+                        <td className="py-3 pl-3 text-right"><Conclusion l={l} c={c} /></td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
+              {/* Mobile : une ligne par lead, sans défilement horizontal. */}
+              <ul className="mt-4 divide-y border-y sm:hidden print:hidden">
+                {a.leads.map((l) => {
+                  const c = leadCommission(l);
+                  return (
+                    <li key={l.id} className="py-3.5 text-[13px]">
+                      <p className="flex items-baseline justify-between gap-3">
+                        <span className="font-mono text-[12px] text-muted-foreground">#{l.id.slice(0, 8)}</span>
+                        <span className="font-medium">{statusLabel(l.status)}</span>
+                      </p>
+                      <p className="mt-1 text-secondary-text">Attribué le <span className="num">{day(l.createdAt)}</span></p>
+                      <p className="mt-0.5 text-secondary-text">{l.terms ? `${commissionLabel(l.terms)}, ${dueLabel(l.terms, tx)}` : "—"}</p>
+                      {l.status === "conclue" && l.closedAt ? <div className="mt-1.5"><Conclusion l={l} c={c} /></div> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </section>
 
         {/* ── Règles ─────────────────────────────────────────────────────── */}
-        <section aria-labelledby="regles-titre" className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 id="regles-titre" className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Les règles de l&apos;accord</h2>
-          <ul className="mt-3 space-y-3 text-[14px] leading-relaxed text-secondary-text">
-            <li>
-              <span className="font-medium text-foreground">Attribution de {REF_DAYS} jours.</span> Une personne qui ouvre ce lien puis écrit
-              au propriétaire dans les {REF_DAYS} jours est attribuée à l&apos;apporteur (le dernier lien utilisé compte).
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Conditions figées.</span> Les conditions en vigueur à l&apos;arrivée du lead sont
-              enregistrées avec lui : le propriétaire ne peut ni retirer l&apos;apporteur de ce lead, ni modifier la commission promise
-              pour ce lead. Une vente indiquée conclue est définitive, sauf correction par E-Dome.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Répartition {NET_PCT} / {SHARE_PCT}.</span> La part d&apos;E-Dome, {SHARE_PCT} %
-              ({FLOOR_CHF} CHF au minimum), est comprise dans la commission, jamais ajoutée au prix : l&apos;apporteur reçoit {NET_PCT} % de la
-              commission.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Paiement.</span> Quand le propriétaire indique la vente ou le bail conclu et son
-              prix final, la commission est calculée et un règlement dû est créé. Le propriétaire la verse directement à l&apos;apporteur,
-              qui en confirme la réception. E-Dome ne détient jamais les fonds.
-            </li>
-            <li>
-              <span className="font-medium text-foreground">Désaccord.</span> Les parties peuvent saisir E-Dome, qui met l&apos;historique à
-              leur disposition, sans se prononcer sur le fond.
-            </li>
-          </ul>
+        <section aria-labelledby="regles-titre" className={SECTION}>
+          <h2 id="regles-titre" className={H2}>Les règles de l&apos;accord</h2>
+          <ol className="mt-4 space-y-4 text-[14px] leading-relaxed text-secondary-text">
+            {[
+              [`Attribution de ${REF_DAYS} jours.`, `Une personne qui ouvre ce lien puis écrit au propriétaire dans les ${REF_DAYS} jours est attribuée à l'apporteur (le dernier lien utilisé compte).`],
+              ["Conditions figées.", "Les conditions en vigueur à l'arrivée du lead sont enregistrées avec lui : le propriétaire ne peut ni retirer l'apporteur de ce lead, ni modifier la commission promise pour ce lead. Une vente indiquée conclue est définitive, sauf correction par E-Dome."],
+              [`Répartition ${NET_PCT} / ${SHARE_PCT}.`, `La part d'E-Dome, ${SHARE_PCT}\u00a0% (${FLOOR_CHF}\u00a0CHF au minimum), est comprise dans la commission, jamais ajoutée au prix : l'apporteur reçoit ${NET_PCT}\u00a0% de la commission.`],
+              ["Paiement.", "Quand le propriétaire indique la vente ou le bail conclu et son prix final, la commission est calculée et un règlement dû est créé. Le propriétaire la verse directement à l'apporteur, qui en confirme la réception. E-Dome ne détient jamais les fonds."],
+              ["Désaccord.", "Les parties peuvent saisir E-Dome, qui met l'historique à leur disposition, sans se prononcer sur le fond."],
+            ].map(([t, d], i) => (
+              <li key={t} className="grid grid-cols-[1.75rem_minmax(0,1fr)]">
+                <span className="num pt-px text-[13px] text-muted-foreground">{i + 1}.</span>
+                <span className="max-w-[68ch]"><span className="font-medium text-foreground">{t}</span> {d}</span>
+              </li>
+            ))}
+          </ol>
         </section>
 
         {/* ── Références ─────────────────────────────────────────────────── */}
-        <section aria-labelledby="refs-titre" className="rounded-xl border bg-card p-5 sm:p-6">
-          <h2 id="refs-titre" className="text-[15px] font-semibold leading-snug tracking-[-0.01em]">Références</h2>
+        <section aria-labelledby="refs-titre" className={SECTION}>
+          <h2 id="refs-titre" className={H2}>Références</h2>
           <ul className="mt-3 space-y-2 text-[14px] leading-relaxed text-secondary-text">
             <li>
               Conditions générales d&apos;E-Dome, section 7 « Programme d&apos;apporteurs » :{" "}
-              <Link href="/conditions#apporteurs" className="font-medium text-leman hover:underline">{site}/conditions#apporteurs</Link>
+              <Link href="/conditions#apporteurs" className="break-words font-medium text-leman hover:underline">{site}/conditions#apporteurs</Link>
             </li>
             <li>
               Conditions générales d&apos;E-Dome, section 6 « Rémunération d&apos;E-Dome et prix » :{" "}
-              <Link href="/conditions#remuneration" className="font-medium text-leman hover:underline">{site}/conditions#remuneration</Link>
+              <Link href="/conditions#remuneration" className="break-words font-medium text-leman hover:underline">{site}/conditions#remuneration</Link>
             </li>
             <li>Code des obligations : art. 412 ss (courtage), art. 413 (commission due quand le contrat est conclu grâce à l&apos;indication), art. 417 (réduction d&apos;une commission excessive).</li>
           </ul>
         </section>
 
-        <p className="pt-2 text-[12px] leading-relaxed text-muted-foreground">
+        <p className="mt-10 border-t pt-5 text-[12px] leading-relaxed text-muted-foreground">
           Ce document récapitule les données enregistrées sur E-Dome à la date indiquée. Il ne constitue pas un contrat distinct :
           l&apos;accord résulte des conditions acceptées en ligne par le propriétaire et des conditions générales.
         </p>
-      </div>
+      </article>
     </div>
+  );
+}
+
+const H2 = "text-[15px] font-semibold leading-snug tracking-[-0.01em]";
+const SECTION = "mt-10 border-t pt-8";
+
+function Conclusion({ l, c }: { l: AccordLead; c: { gross: number; net: number } | null }) {
+  if (!(l.status === "conclue" && l.closedAt)) return <span className="text-muted-foreground">—</span>;
+  return (
+    <>
+      <span className="num">{day(l.closedAt)}</span>
+      {l.salePrice ? <span className="num block text-[12px] text-muted-foreground">prix final {chf(l.salePrice)}</span> : null}
+      {c ? <span className="num block text-[12px]">commission <span className="font-semibold text-laiton">{chf(c.gross)}</span>, dont {chf(c.net)} net pour l&apos;apporteur</span> : null}
+    </>
   );
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 border-b pb-3">
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 break-words">{children}</dd>
+      <dd className="mt-1 break-words">{children}</dd>
     </div>
   );
 }

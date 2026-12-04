@@ -26,7 +26,7 @@ export function SavedTabs({ active, alertCount = 0 }: { active: "favoris" | "ale
         >
           {t.label}
           {t.key === "alertes" && alertCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[12px] font-semibold tabular-nums text-white">
               {alertCount > 99 ? "99+" : alertCount}
               <span className="sr-only"> nouveau{alertCount > 1 ? "x" : ""} bien{alertCount > 1 ? "s" : ""}</span>
             </span>
@@ -37,16 +37,17 @@ export function SavedTabs({ active, alertCount = 0 }: { active: "favoris" | "ale
   );
 }
 
-/** Sans la migration 015 : la fonction est annoncée, pas cassée. */
+/** Fonction pas encore active côté base : annoncée, jamais présentée comme
+    cassée, et sans jargon technique (docs/CRITIQUE-DESIGN.md, n° 9). */
 export function MigrationNotice({ what }: { what: string }) {
   return (
-    <div role="status" className="mt-6 flex items-start gap-3 rounded-xl border bg-card p-5">
+    <div role="status" className="mt-8 flex items-start gap-3">
       <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0">
-        <p className="text-[15px] font-semibold leading-snug">{what} arrivent bientôt</p>
-        <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
-          Cette fonction attend la mise à jour de la base de données (migration 015). Rien n&apos;est perdu : elle
-          s&apos;activera d&apos;elle-même dès que la mise à jour sera appliquée.
+        <p className="text-[15px] font-semibold leading-snug">{what} arrivent très bientôt</p>
+        <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted-foreground">
+          Cette fonction arrive très bientôt. Vous n&apos;avez rien à faire : elle s&apos;activera d&apos;elle-même, et
+          tout ce que vous enregistrerez ensuite sera conservé.
         </p>
       </div>
     </div>
@@ -55,7 +56,7 @@ export function MigrationNotice({ what }: { what: string }) {
 
 export function LoadError({ title }: { title: string }) {
   return (
-    <div role="alert" className="mt-6 flex items-start gap-3 rounded-xl border bg-card p-5">
+    <div role="alert" className="mt-8 flex items-start gap-3 rounded-xl border bg-card p-5">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
       <div className="min-w-0">
         <p className="text-[15px] font-semibold leading-snug">{title}</p>

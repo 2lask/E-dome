@@ -64,7 +64,8 @@ export function runCalibration({ agents, seed, cfg, scenarios, write = false, ex
   if (!loaded.sessions.length) return null;
   const sc = scenarios.find((s) => s.id === CALIBRATION_SCENARIO);
   const calib = buildCalibration(loaded);
-  const fit = existing?.kappaFit && existing.sessions === calib.sessions ? existing.kappaFit : fitKappa(calib, sc, cfg, { seed });
+  // κ est réajusté dès que les sessions ou le modèle (sim/model/site.mjs : MODEL_VERSION) changent.
+  const fit = existing?.kappaFit && existing.sessions === calib.sessions && existing.modelVersion === calib.modelVersion ? existing.kappaFit : fitKappa(calib, sc, cfg, { seed });
   calib.kappa = fit.kappa;
   calib.kappaFit = fit;
   if (write) writeCalibration(CALIBRATION_FILE, calib);

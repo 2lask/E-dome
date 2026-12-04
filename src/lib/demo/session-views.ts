@@ -599,14 +599,9 @@ export function unreadNotificationCount(state: SessionState, viewerId: string): 
 
 /* ── LE CATALOGUE DE SESSION ───────────────────────────────────────────── */
 
-const DEFAULT_LISTING_IMAGE: Record<string, string> = {
-  appartement: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&h=600&fit=crop",
-  studio: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&h=600&fit=crop",
-  maison: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&h=600&fit=crop",
-  villa: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&h=600&fit=crop",
-  chalet: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=800&h=600&fit=crop",
-};
-const FALLBACK_LISTING_IMAGE = DEFAULT_LISTING_IMAGE.appartement!;
+/* Un bien publié sans photo reste SANS photo : jamais d'image de banque
+   d'images à la place (docs/CRITIQUE-DESIGN.md, P0). L'affichage pose
+   `PhotoPlaceholder` (via `<Cover>`) quand la liste est vide. */
 
 const byNewest = <T extends { seq: number }>(a: T, b: T) => b.seq - a.seq;
 
@@ -627,7 +622,7 @@ export function sessionListings(state: SessionState): Property[] {
       price: d.price,
       currency: d.currency,
       location: { city: d.city, country: host.country || "Suisse", address: d.address },
-      images: d.images.length > 0 ? d.images : [DEFAULT_LISTING_IMAGE[d.type] ?? FALLBACK_LISTING_IMAGE],
+      images: d.images.filter(Boolean),
       host,
       bedrooms: d.bedrooms,
       bathrooms: d.bathrooms,
@@ -819,7 +814,7 @@ export function sessionShowcaseOf(state: SessionState, personId: string) {
     biens: mine.listings.map((p) => ({
       id: p.id,
       title: p.title,
-      cover: p.images[0] ?? FALLBACK_LISTING_IMAGE,
+      cover: p.images[0] ?? "",
       price: p.price,
       currency: p.currency,
       unit: p.transactionType === "vente" ? "" : p.transactionType === "location-lt" ? "/mois" : "/nuit",
@@ -837,7 +832,7 @@ export function sessionShowcaseOf(state: SessionState, personId: string) {
     services: mine.services.map((s) => ({
       id: s.id,
       title: s.title,
-      cover: DEFAULT_LISTING_IMAGE.appartement!,
+      cover: "",
       price: s.price,
       currency: "CHF",
       unit: s.unit,

@@ -84,9 +84,9 @@ export function DealPanel({
     }, "Offre enregistrée.");
 
   return (
-    <section aria-label="Offres et étapes jusqu'à l'acte" className="divide-y rounded-lg border bg-card">
+    <section aria-label="Offres et étapes jusqu'à l'acte" className="-mx-5 -mb-5 divide-y border-t sm:-mx-6 sm:-mb-6">
       {/* ── Offres ── */}
-      <div className="p-4 sm:p-5">
+      <div className="px-5 py-5 sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]"><Gavel className="h-4 w-4 text-muted-foreground" aria-hidden /> Offres</h3>
           {!closed && !adding && (
@@ -95,7 +95,7 @@ export function DealPanel({
         </div>
 
         {adding && (
-          <div className="mt-3 space-y-4 rounded-lg bg-subtle/50 p-4">
+          <div className="mt-3 space-y-4 rounded-lg border p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className="mb-1.5 block text-[13px] font-medium">Montant proposé</span>
@@ -136,7 +136,7 @@ export function DealPanel({
         {deal.offers.length === 0 && !adding ? (
           <p className="mt-2 max-w-2xl text-[13px] text-muted-foreground">Une offre reçue par écrit, au téléphone ou par e-mail ? Notez-la : vous gardez la trace, et l&apos;offre acceptée pré-remplit le prix final.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 divide-y border-y">
             {deal.offers.map((o) => (
               <OfferRow key={o.id} o={o} askingPrice={askingPrice} closed={closed} pending={isPending}
                 counterOpen={counterFor === o.id} counter={counter} counterNum={counterNum}
@@ -160,7 +160,7 @@ export function DealPanel({
       </div>
 
       {/* ── Étapes jusqu'à l'acte ── */}
-      <div className="p-4 sm:p-5">
+      <div className="px-5 py-5 sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]"><FileSignature className="h-4 w-4 text-muted-foreground" aria-hidden /> Jusqu&apos;à l&apos;acte</h3>
           <span className="text-[13px] font-medium tabular-nums text-muted-foreground">{done}/{DEAL_STEPS.length} étapes</span>
@@ -196,10 +196,10 @@ export function DealPanel({
             Acte signé : confirmer la vente{accepted ? ` à ${chf(accepted)}` : ""}
           </Button>
         )}
-        <details className="mt-3 rounded-lg border px-3.5">
+        <details className="mt-3 border-t">
           <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium">Documents à réunir pour le notaire</summary>
           <ul className="space-y-1 pb-3 text-[13px] text-muted-foreground">
-            {SELLER_DOCUMENTS.map((d) => <li key={d} className="flex gap-2"><span aria-hidden>·</span>{d}</li>)}
+            {SELLER_DOCUMENTS.map((d) => <li key={d} className="flex gap-2"><span aria-hidden>–</span>{d}</li>)}
           </ul>
         </details>
         <p className="mt-3 text-[12px] leading-relaxed text-muted-foreground">
@@ -227,12 +227,12 @@ function OfferRow({
 }) {
   const expired = isExpired(o, today());
   const open = !closed && (o.status === "en-attente" || o.status === "contre-offre");
-  const tone = o.status === "acceptee" ? "border-leman-border" : o.status === "refusee" || o.status === "retiree" ? "bg-subtle/40" : "";
+  const tone = o.status === "refusee" || o.status === "retiree" ? "opacity-70" : "";
   const badgeTone: StatusTone = o.status === "acceptee" ? "success" : expired || o.status === "contre-offre" ? "warning" : "neutral";
   return (
-    <li className={cn("rounded-lg border p-3.5", tone)}>
+    <li className={cn("py-3.5", tone)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className={cn("text-[15px] font-semibold tabular-nums", (o.status === "refusee" || o.status === "retiree") && "text-muted-foreground")}>{chf(o.amountChf)}</p>
+        <p className={cn("num text-[15px] font-semibold", (o.status === "refusee" || o.status === "retiree") && "text-muted-foreground")}>{chf(o.amountChf)}</p>
         <StatusBadge tone={badgeTone} dot={o.status === "acceptee"}>
           {expired ? "Expirée" : OFFER_STATUS_LABEL[o.status]}
           {o.status === "contre-offre" && o.counterAmountChf ? ` à ${chf(o.counterAmountChf)}` : ""}

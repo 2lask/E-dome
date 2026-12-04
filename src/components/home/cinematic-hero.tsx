@@ -88,7 +88,7 @@ function ProductPreview() {
             <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-success" />
             <p className="truncate text-[13px] font-medium text-foreground">Villa à Corcelles · tableau de bord</p>
           </div>
-          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Illustration</span>
+          <span className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Illustration</span>
         </div>
 
         <dl className="grid grid-cols-3 divide-x border-b">
@@ -113,7 +113,7 @@ function ProductPreview() {
             {SERIES.map((v, i) => (
               <span
                 key={i}
-                className={cn("flex-1 rounded-[3px]", i === SERIES.length - 1 ? "bg-leman" : "bg-chart-2/55")}
+                className={cn("flex-1 rounded-sm", i === SERIES.length - 1 ? "bg-leman" : "bg-chart-2/55")}
                 style={{ height: `${Math.round((v / max) * 100)}%` }}
               />
             ))}

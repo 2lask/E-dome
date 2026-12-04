@@ -21,7 +21,7 @@ import { deleteAlert, markAlertSeen, setAlertActive, setAlertFrequency, type MyA
 
 export function AlertsList({ alerts }: { alerts: MyAlert[] }) {
   return (
-    <ul className="mt-6 divide-y overflow-hidden rounded-xl border bg-card">
+    <ul className="mt-8 divide-y overflow-hidden rounded-xl border bg-card">
       {alerts.map((a) => (
         <AlertRow key={a.id} alert={a} />
       ))}
@@ -56,7 +56,7 @@ function AlertRow({ alert: a }: { alert: MyAlert }) {
           {!a.active ? (
             <StatusBadge tone="neutral">En pause</StatusBadge>
           ) : fresh ? (
-            <span className="inline-flex items-center rounded-md bg-leman-soft px-2 py-0.5 text-[12px] font-medium tabular-nums text-leman-text">
+            <span className="inline-flex min-h-[22px] items-center rounded-md bg-leman-soft px-2 py-0.5 text-[12px] font-medium tabular-nums text-leman-text">
               {formatNumber(a.newCount!)} nouveau{a.newCount! > 1 ? "x" : ""} bien{a.newCount! > 1 ? "s" : ""}
             </span>
           ) : a.newCount === null ? (

@@ -8,7 +8,8 @@
 //     lissées vers la moyenne tous rôles puis vers les liens déclarés du graphe ;
 //   - patience, frustration, boucle, absence de progrès et récupération : les MÊMES
 //     fonctions que le niveau 1 (lab/policies/decide.mjs, lab/policies/goals.mjs) ;
-//   - murs d'inscription, confirmation d'e-mail, marché vide, fonctions soumises aux
+//   - murs d'inscription (page /auth/* ou boîte d'inscription intégrée sur place :
+//     publier, recommander, alerte, favori ; sim/model/site.mjs : wallKind), confirmation d'e-mail, marché vide, fonctions soumises aux
 //     migrations : paramètres du scénario ; probabilités humaines : hypothèses
 //     documentées (sim/model/assumptions.mjs).
 // Effets de réseau : partages des apporteurs → visiteurs recommandés ; annonces → arrivées
@@ -19,9 +20,9 @@
 import { createRng, hash32, hashJson } from "../core/rng.mjs";
 import { generatePopulation, makePersona } from "../personas/generate.mjs";
 import { CANTONS } from "../personas/data-ch.mjs";
-import { initState, addFrustration, spendPatience, shouldAbandon } from "../policies/decide.mjs";
+import { initState, addFrustration, spendPatience, shouldAbandon, readOnlyOutcome } from "../policies/decide.mjs";
 import { goalSuccess, progression, pendingTargets } from "../policies/goals.mjs";
-import { PAGES, FEATURES, FEATURES_BY_PAGE, featureAvailable, wallIntent, entryWeights, discoveryReached, isAuthPage } from "./model/site.mjs";
+import { PAGES, FEATURES, FEATURES_BY_PAGE, featureAvailable, wallIntent, wallKind, PUBLISHERS, entryWeights, discoveryReached, isAuthPage } from "./model/site.mjs";
 
 export const STAGES = ["arrivee", "decouverte", "intention", "inscription", "action_cle", "succes"];
 export const STAGE_LABELS = {
@@ -115,6 +116,11 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
   const pageStats = calibration?.pages ?? {};
   const authFrustrationRate = calibration?.authFrustrationRate ?? 0.9;
   const contactFill = calibration?.contactFillRate ?? {};
+  // Part des vendeurs et bailleurs du niveau 1 arrivés sur /publier qui atteignent la
+  // boîte d'inscription au clic sur « Publier le bien » (mesurée dès qu'une campagne
+  // le permet : calibration.json, publishWallRate). Sans mesure : 1, la page n'ayant
+  // pas d'autre but pour eux (HYPOTHÈSE, dite dans le rapport d'étalonnage).
+  const publishWall = calibration?.publishWallRate ?? {};
   // Orientation vers l'objectif : même forme que la pertinence du niveau 1
   // (lab/policies/decide.mjs : +2 vers une cible en attente, −0,8 vers une page vue),
   // appliquée en facteur exp(κ·bonus) aux transitions mesurées. κ est ajusté sur le
@@ -137,7 +143,7 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
   const emailsPerHour = new Map();
   const K = {
     sessions: 0, sessionsEnded: 0, steps: 0, leads: 0, leadsBy: { organique: 0, apporteur: 0, alerte: 0, annonce: 0 },
-    signupsDecided: 0, signupsFormOk: 0, signupsConfirmed: 0, members: 0, confirmationsPending: 0, emailsCapped: 0,
+    signupsDecided: 0, signupDialogs: 0, signupsFormOk: 0, signupsConfirmed: 0, members: 0, confirmationsPending: 0, emailsCapped: 0,
     links: 0, sharers: 0, shares: 0, referredClicks: 0, referredSpawned: 0, referredDropped: 0,
     alerts: 0, alertsOnEmpty: 0, alertNotifications: 0, favorites: 0, publications: 0, publicationFailures: 0,
     emptySearches: 0, searches: 0, noFitSearches: 0, replies: 0, intentions: {}, intentionsAccepted: {}, intentionsRefused: {},
@@ -390,15 +396,16 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
     };
 
     /** Réalise une intention (compte actif). Renvoie true si la session se termine sur un succès. */
-    const performIntent = (intent) => {
+    const performIntent = (intent, { formDone = false } = {}) => {
       countIntent(K.intentionsAccepted, intent);
       if (intent === "publier") {
         st.visited.add("/publier");
         a.visited.add("/publier");
         used("publier");
-        let p = P.reussitePublication + 0.3 * persona.aisance;
-        if (persona.frustrations.includes("formulaire_long")) p *= 0.85;
-        spend(5);
+        // Visiteur : le formulaire est rempli AVANT la boîte d'inscription (formDone).
+        let p = formDone ? 1 : P.reussitePublication + 0.3 * persona.aisance;
+        if (!formDone && persona.frustrations.includes("formulaire_long")) p *= 0.85;
+        if (!formDone) spend(5);
         if (rng.next() < clamp01(p)) {
           const tx = role === "bailleur" ? "location" : role === "vendeur" ? "vente" : rng.chance(0.5) ? "vente" : "location";
           const l = publishListing(persona.canton, tx, t, a, "membre");
@@ -464,20 +471,36 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
       return false;
     };
 
-    /** Mur d'inscription. Renvoie { navigate: page|null, end: résultat|null }. */
-    const wall = (fromPage, toPage, intent) => {
+    /**
+     * Mur d'inscription. Renvoie { navigate: page|null, end: résultat|null }.
+     * dialog : boîte d'inscription intégrée, sur place (toPage = null) ; elle ne change
+     * pas de page, la frustration « inscription forcée » s'applique au même taux
+     * mesuré qu'une arrivée sur /auth/*. formDone : formulaire de publication déjà rempli.
+     */
+    const wall = (fromPage, toPage, intent, { dialog = false, formDone = false } = {}) => {
       countIntent(K.intentions, intent);
       if (intent === "publier") st.flags.publishAttempt = true;
       // Un clic de curiosité vers un espace membre n'est pas une intention métier.
       if (intent !== "membre") setStage(a, S_INT);
+      const stay = dialog ? null : toPage;
       if (a.member) {
-        const r = performIntent(intent);
+        const r = performIntent(intent, { formDone });
         if (r === true) return { end: "succes" };
         if (r === "fin") return { end: "echec_action" };
         return { navigate: null };
       }
-      if (!canSignup) return { navigate: toPage };
-      if (a.refused.has(intent) || a.pendingConfirm) return { navigate: toPage };
+      if (dialog) {
+        K.signupDialogs++;
+        st.flags.loginWall = true;
+        st.flags.signupDialog = true;
+        if (rng.next() < authFrustrationRate) addFrustration(st, persona, "login_wall");
+      }
+      if (!canSignup) {
+        // Lecture seule : au clic sur « Publier le bien », l'intention est atteinte et arrêtée.
+        if (dialog && intent === "publier") st.flags.publishBlocked = true;
+        return { navigate: stay };
+      }
+      if (a.refused.has(intent) || a.pendingConfirm) return { navigate: stay };
       const fi = P.forceIntention;
       let force;
       if (intent === "publier") force = fi.publier[role] ?? fi.publier.autres;
@@ -487,20 +510,22 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
       if (rng.next() >= p) {
         a.refused.add(intent);
         countIntent(K.intentionsRefused, intent);
-        friction(a, "refus_inscription", toPage);
-        return { navigate: toPage };
+        friction(a, "refus_inscription", toPage ?? fromPage);
+        return { navigate: stay };
       }
-      // Formulaire d'inscription.
+      // Formulaire d'inscription (page /auth/inscription, ou la boîte : prénom, e-mail, mot de passe).
       K.signupsDecided++;
-      st.visited.add("/auth/inscription");
-      a.visited.add("/auth/inscription");
-      spend(3);
+      if (!dialog) {
+        st.visited.add("/auth/inscription");
+        a.visited.add("/auth/inscription");
+      }
+      spend(dialog ? 2 : 3);
       const pForm = clamp01(P.reussiteFormulaireInscription + 0.1 * persona.aisance - (persona.device === "mobile" ? 0.05 : 0));
       if (rng.next() >= pForm) {
         addFrustration(st, persona, "form_long");
-        friction(a, "echec_formulaire_inscription", "/auth/inscription");
+        friction(a, "echec_formulaire_inscription", dialog ? fromPage : "/auth/inscription");
         a.refused.add(intent);
-        return { navigate: "/auth/inscription" };
+        return { navigate: dialog ? null : "/auth/inscription" };
       }
       K.signupsFormOk++;
       a.signedUp = true;
@@ -529,10 +554,44 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         friction(a, "intention_perdue", "/bienvenue");
         return { end: "sortie" };
       }
-      const r = performIntent(intent);
+      const r = performIntent(intent, { formDone });
       if (r === true) return { end: "succes" };
       if (r === "fin") return { end: "echec_action" };
       return { navigate: null };
+    };
+
+    /**
+     * /publier, ouvert aux visiteurs : un vendeur ou un bailleur remplit l'annonce
+     * (réussite du formulaire, hypothèse), puis clique « Publier le bien » : la boîte
+     * d'inscription s'ouvre. Imitation du niveau 1 : la boîte est atteinte au taux
+     * mesuré (publishWall), sans remplir le formulaire (lecture seule).
+     */
+    let publishTried = false;
+    const onPublishPage = (pg) => {
+      if (publishTried || !PUBLISHERS.has(role)) return null;
+      publishTried = true;
+      st.flags.publishAttempt = true;
+      if (a.member) {
+        const r = wall(pg, null, "publier", { dialog: true });
+        return r.end ?? null;
+      }
+      if (mimic) {
+        const pw = publishWall[role] ?? publishWall._all ?? 1;
+        if (rng.next() >= pw) return null;
+        wall(pg, null, "publier", { dialog: true, formDone: true });
+        return null;
+      }
+      used("publier");
+      let p = P.reussitePublication + 0.3 * persona.aisance;
+      if (persona.frustrations.includes("formulaire_long")) p *= 0.85;
+      spend(5);
+      if (rng.next() >= clamp01(p)) {
+        K.publicationFailures++;
+        friction(a, "echec_formulaire_publication", pg);
+        return null;
+      }
+      const r = wall(pg, null, "publier", { dialog: true, formDone: true });
+      return r.end ?? null;
     };
 
     /** Arrivée sur une page : visite, fonctions, incidents, murs, crochets métier. */
@@ -566,7 +625,7 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         discover(pg, emptySearch);
         if (emptySearch) {
           if (featureAvailable("prevenez_moi", M) && a.features.has("prevenez_moi") && rng.next() < P.probaPrevenezMoi) {
-            const r = wall(pg, "/auth/connexion", "alerte");
+            const r = wall(pg, null, "alerte", { dialog: true });
             if (r.end) return r.end;
             if (r.navigate) return { goto: r.navigate };
           } else {
@@ -575,13 +634,14 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
           }
         } else if (!searchFit) friction(a, "aucun_bien_adequat", pg);
         else if (featureAvailable("alerte", M) && a.features.has("alerte") && rng.next() < P.probaAlerteAvecResultats) {
-          const r = wall(pg, "/auth/connexion", "alerte");
+          const r = wall(pg, null, "alerte", { dialog: true });
           if (r.end) return r.end;
           if (r.navigate) return { goto: r.navigate };
         }
         return null;
       }
       discover(pg, false);
+      if (pg === "/publier") return onPublishPage(pg);
       if (pg === "/explorer/[id]") {
         visitListing();
         if (mimic) {
@@ -607,7 +667,7 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
           return "succes";
         }
         if (ficheMatch && featureAvailable("favori", M) && a.features.has("favori") && rng.next() < P.probaFavori) {
-          const r = wall(pg, "/auth/connexion", "favori");
+          const r = wall(pg, null, "favori", { dialog: true });
           if (r.end) return r.end;
           if (r.navigate) return { goto: r.navigate };
         }
@@ -712,7 +772,8 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
           }
           continue;
         }
-        end = `abandon:${why}`;
+        // Lecture seule : un vendeur arrêté à la boîte d'inscription n'abandonne pas.
+        end = readOnlyOutcome(st, why) ? "bloque" : `abandon:${why}`;
         break;
       }
       if (pendingExtra > 0) {
@@ -721,17 +782,23 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         updateProgress();
         continue;
       }
-      const next = sampleNext(page);
+      let next = sampleNext(page);
       if (isAuthPage(next) && !isAuthPage(page)) {
-        const r = wall(page, next, wallIntent(page, role, M));
-        if (r.end) {
-          end = r.end;
-          break;
-        }
-        if (!r.navigate) {
-          spend(1);
-          updateProgress();
-          continue;
+        const intent = wallIntent(page, role, M);
+        const kind = wallKind(page, intent);
+        if (kind === "formulaire") next = "/publier"; // le CTA « Publier » ouvre le formulaire, sans compte
+        else {
+          const r = wall(page, kind === "dialogue" ? null : next, intent, { dialog: kind === "dialogue" });
+          if (r.end) {
+            end = r.end;
+            break;
+          }
+          if (!r.navigate) {
+            spend(1);
+            updateProgress();
+            continue;
+          }
+          next = r.navigate;
         }
       }
       spend(1);
@@ -753,9 +820,9 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
     a.lastEnd = end;
     a.lastEndPage = page;
     if (records) {
-      const result = end === "success" ? "success" : end.startsWith("abandon:") ? "abandon" : end === "pas_max" ? "timeout" : end;
+      const result = end === "success" ? "success" : end.startsWith("abandon:") ? "abandon" : end === "pas_max" ? "timeout" : end === "bloque" ? "blocked" : end;
       sessionRecords.push({
-        role, kind: a.kind, result, reason: end.startsWith("abandon:") ? end.slice(8) : end === "pas_max" ? "pas_max" : null, endPage: page, steps: st.steps,
+        role, kind: a.kind, result, reason: end.startsWith("abandon:") ? end.slice(8) : end === "pas_max" ? "pas_max" : end === "bloque" ? "inscription_au_publier" : null, endPage: page, steps: st.steps,
         pagesCount: st.visited.size, discovered: discoveryReached(role, st.visited), intention: !!(st.flags.contactFilled || st.flags.publishAttempt || st.flags.loginWall), wall: !!st.flags.loginWall,
       });
     }
@@ -923,6 +990,7 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         favorites: K.favorites,
         publications: K.publications,
         publicationFailures: K.publicationFailures,
+        signupDialogs: K.signupDialogs,
         listingsStart: listings.filter((l) => l.origin === "depart").length,
         listingsEnd: listings.length,
         listingsWithLead: listings.filter((l) => l.leads > 0).length,

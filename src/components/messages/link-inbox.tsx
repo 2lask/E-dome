@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCheck, Info, Loader2, MessageSquare,
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PropertyThumb } from "@/components/publish/property-thumb";
 import { createClient } from "@/lib/supabase/client";
 import {
   getThreadMessages, markThreadRead, sendLinkMessage, type LinkMessage, type LinkThread,
@@ -125,7 +126,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
         title="Aucune conversation pour l'instant"
         description="Une conversation s'ouvre dès qu'un apporteur prend son lien sur l'un de vos biens, ou que vous prenez le vôtre sur un bien à commission."
         action={{ label: "Trouver un bien à recommander", href: "/apporteurs#biens" }}
-        className="py-14"
+        className="items-start rounded-none border-x-0 border-b-0 bg-transparent px-0 py-8 text-left"
       />
     );
   }
@@ -135,7 +136,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
       {/* ── Liste ── */}
       <div className={cn("flex min-h-0 flex-col md:border-r", active && "hidden md:flex")}>
         <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
-          <p className="text-sm font-semibold">Conversations</p>
+          <h2 className="text-sm font-semibold">Conversations</h2>
           <span className="text-[13px] tabular-nums text-muted-foreground">{threads.length}</span>
         </div>
         <ul className="min-h-0 flex-1 divide-y overflow-y-auto" aria-label="Conversations">
@@ -189,15 +190,12 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
                 <Link href={`/explorer/${thread.propertyId}`} className="font-medium text-secondary-text underline-offset-2 hover:text-leman hover:underline">{thread.propertyTitle}</Link>
               </p>
             </div>
-            {thread.cover && (
-              <Link href={`/explorer/${thread.propertyId}`} className="hidden shrink-0 sm:block" aria-label={`Voir le bien : ${thread.propertyTitle}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thread.cover} alt="" className="h-10 w-14 rounded-md border object-cover" />
-              </Link>
-            )}
+            <Link href={`/explorer/${thread.propertyId}`} className="hidden shrink-0 rounded-md sm:block" aria-label={`Voir le bien : ${thread.propertyTitle}`}>
+              <PropertyThumb src={thread.cover || null} className="h-10 w-14" />
+            </Link>
           </header>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6">
+          <div className="min-h-0 flex-1 overflow-y-auto bg-paper px-3 py-5 sm:px-6">
             {loading ? (
               <div className="space-y-3" role="status" aria-label="Chargement…">
                 {[62, 44, 70].map((w, i) => (
@@ -210,7 +208,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
               <div className="mx-auto max-w-sm py-8">
                 <p className="text-center text-sm font-semibold">Aucun message</p>
                 <p className="mt-1 text-center text-[13px] text-muted-foreground">Lancez la conversation avec une de ces phrases, ou écrivez la vôtre.</p>
-                <ul className="mt-4 divide-y overflow-hidden rounded-lg border">
+                <ul className="mt-4 divide-y overflow-hidden rounded-lg border bg-card">
                   {SUGGESTIONS[thread.role].map((sug) => (
                     <li key={sug}>
                       <button type="button" onClick={() => setDraft(sug)}
@@ -240,7 +238,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
                       )}
                       <div className={cn("flex", m.mine ? "justify-end" : "justify-start", grouped ? "mt-1" : "mt-3")}>
                         <div className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3.5 py-2 text-[15px] leading-relaxed sm:max-w-[70%] md:text-sm",
-                          m.mine ? "rounded-br-sm bg-leman text-primary-foreground" : "rounded-bl-sm bg-subtle text-foreground")}>
+                          m.mine ? "rounded-br-sm bg-leman text-primary-foreground" : "rounded-bl-sm border bg-card text-foreground")}>
                           {m.body}
                           <span className={cn("mt-0.5 flex items-center justify-end gap-1 text-[12px] tabular-nums", m.mine ? "text-primary-foreground/80" : "text-muted-foreground")}>
                             {time(m.createdAt)}

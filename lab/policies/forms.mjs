@@ -10,6 +10,37 @@ export function isForbiddenButton(c) {
   return FORBIDDEN_BUTTON.test(c.name ?? "");
 }
 
+/**
+ * Boutons interdits qui, pour un VISITEUR, n'écrivent rien : ils ouvrent la boîte
+ * d'inscription intégrée (src/components/auth/inline-auth.tsx). L'agent ne les
+ * presse jamais ; il peut les CHOISIR, comme action virtuelle « intent » : son
+ * intention est atteinte et arrêtée là par la lecture seule.
+ *  - « Publier le bien » sur /publier (publish-form.tsx) ;
+ *  - « Créer mon compte gratuit » ou « J'ai déjà un compte » du module
+ *    « Recommander » d'une fiche (apporteur-card.tsx).
+ * Favoris et alertes ouvrent la boîte par un bouton autorisé : la boîte est
+ * alors réellement ouverte, puis détectée (browser-agent.mjs).
+ */
+const READ_ONLY_INTENTS = [
+  { intent: "publier", page: "/publier", name: /^publier le bien$/i },
+  { intent: "recommander", page: "/explorer/[id]", name: /^(créer mon compte gratuit|j'ai déjà un compte)$/i },
+];
+
+/** Intention virtuelle portée par un bouton interdit sur cette page, ou null. */
+export function readOnlyIntentOf(c, page) {
+  const name = (c.name ?? "").trim();
+  return READ_ONLY_INTENTS.find((x) => x.page === page && x.name.test(name))?.intent ?? null;
+}
+
+/** Intention d'une boîte d'inscription ouverte par un bouton autorisé. */
+export function dialogIntentOf(buttonName) {
+  const n = (buttonName ?? "").toLowerCase();
+  if (/favori/.test(n)) return "favori";
+  if (/alerte|prévenez/.test(n)) return "alerte";
+  if (/recommand|lien/.test(n)) return "recommander";
+  return "autre";
+}
+
 /** Champs jamais remplis (mot de passe, fichier). */
 export function isSkippedField(c) {
   return ["password", "file", "hidden"].includes(c.type) || /mot de passe|password/i.test(c.name ?? "");

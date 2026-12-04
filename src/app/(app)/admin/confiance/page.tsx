@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { isAdminEmail } from "@/lib/supabase/admin-guard";
 import { loadTrustConsole } from "@/lib/supabase/trust-actions";
 import { TrustConsoleView } from "@/components/admin/trust-console";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const metadata: Metadata = { title: "Signalements et vérification", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function TrustAdminPage() {
   if (!isAdminEmail(user.email)) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
-        <h1 className="text-[20px] font-semibold">Accès réservé</h1>
+        <h1 className="text-[20px] font-semibold tracking-[-0.01em]">Accès réservé</h1>
         <p className="mt-2 text-[14px] text-muted-foreground">
           Réservé à l&apos;équipe (variable <code className="rounded bg-subtle px-1">EDOME_ADMIN_EMAILS</code>).
         </p>
@@ -32,18 +33,25 @@ export default async function TrustAdminPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <p className="eyebrow">Pilotage</p>
-      <h1 className="mt-1.5 text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] md:text-[28px]">Signalements et vérification</h1>
-      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">
-        Les annonces signalées par les visiteurs, et le badge « Vérifiée par E-Dome », à poser après un contrôle manuel
-        des informations et du propriétaire.{" "}
-        <Link href="/admin/traction" className="font-medium text-leman hover:underline">Traction</Link>
-        {" · "}
-        <Link href="/admin/demenagement" className="font-medium text-leman hover:underline">Déménagement</Link>
-      </p>
+      <PageHeader
+        eyebrow="Pilotage"
+        title="Signalements et vérification"
+        description={
+          <>
+            Les annonces signalées par les visiteurs, et le badge « Vérifiée par E-Dome », à poser après un contrôle manuel
+            des informations et du propriétaire.
+          </>
+        }
+        actions={
+          <nav aria-label="Pilotage" className="flex items-center gap-1 text-[14px]">
+            <Link href="/admin/traction" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Traction</Link>
+            <Link href="/admin/demenagement" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Déménagement</Link>
+          </nav>
+        }
+      />
 
       {!data.ready && (
-        <p role="status" className="mt-6 rounded-lg border chip-warning-soft px-4 py-3 text-[14px] leading-relaxed">
+        <p role="status" className="mt-8 rounded-lg chip-warning-soft px-4 py-3 text-[14px] leading-relaxed">
           <span className="font-semibold">Migration 014 à appliquer.</span> Les signalements et le badge vérifié ont besoin des
           tables de <code className="font-mono">supabase/migrations/014_confiance.sql</code> (ou de{" "}
           <code className="font-mono">APPLIQUER-TOUT.sql</code>). En attendant, la fiche affiche « indisponible pour le

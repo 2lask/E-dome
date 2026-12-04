@@ -136,7 +136,7 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
               <div className="flex min-w-0 items-center gap-2.5">
                 <Sparkles className="h-4 w-4 shrink-0 text-leman" aria-hidden />
                 <p className="shrink-0 text-[15px] font-semibold leading-tight tracking-[-0.01em]">Copilote</p>
-                <span className="hidden truncate text-[13px] text-muted-foreground min-[380px]:inline">Annonces · financement · vos chiffres</span>
+                <span className="hidden truncate text-[13px] text-muted-foreground sm:inline">Annonces · financement · vos chiffres</span>
               </div>
               <button onClick={() => setOpen(false)} aria-label="Fermer" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-subtle hover:text-foreground max-md:h-11 max-md:w-11">
                 <X className="h-5 w-5" aria-hidden />
@@ -150,7 +150,7 @@ export function AiAssistant({ hideTrigger = false }: { hideTrigger?: boolean } =
                   <div className="flex items-start gap-3">
                     <BotMark />
                     <p className="min-w-0 pt-0.5 text-[14px] leading-relaxed text-foreground">
-                      Bonjour, je suis le Copilote d&apos;E-Dome. Je m&apos;appuie sur les annonces réelles et sur vos propres chiffres pour <b className="font-semibold">trouver un bien</b>, <b className="font-semibold">vérifier un financement</b>, <b className="font-semibold">calculer un rendement</b> ou <b className="font-semibold">faire le point sur vos annonces</b>.
+                      Bonjour, je suis le Copilote d&apos;E-Dome. Je m&apos;appuie sur les annonces réelles et sur vos propres chiffres pour trouver un bien, vérifier un financement, calculer un rendement ou faire le point sur vos annonces.
                     </p>
                   </div>
                   <div>

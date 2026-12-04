@@ -1,6 +1,6 @@
 {
-  "_doc": "Oracles de routes repris de tests/e2e/smoke.spec.ts. Les pages publiques connues servent à la couverture ; une redirection d'une route membre ou parquée n'est pas un bug.",
-  "public": ["/", "/explorer", "/recherches", "/apporteurs", "/vendre", "/a-propos", "/aide", "/tarifs", "/agences", "/demenagement", "/ville/neuchatel", "/ville/lausanne", "/auth/connexion", "/auth/inscription", "/contact", "/conditions", "/confidentialite"],
-  "member": ["/demandes", "/mes-biens", "/publier", "/parametres", "/profil", "/recherches/nouvelle", "/agence", "/dossier", "/parametres/notifications", "/reglements", "/tableau-de-bord", "/messages", "/bienvenue"],
+  "_doc": "Oracles de routes repris de tests/e2e/smoke.spec.ts (/publier est public depuis l'inscription intégrée : formulaire ouvert, compte au clic sur Publier). Les pages publiques connues servent à la couverture ; une redirection d'une route membre ou parquée n'est pas un bug.",
+  "public": ["/", "/explorer", "/publier", "/recherches", "/apporteurs", "/vendre", "/a-propos", "/aide", "/tarifs", "/agences", "/demenagement", "/ville/neuchatel", "/ville/lausanne", "/auth/connexion", "/auth/inscription", "/contact", "/conditions", "/confidentialite"],
+  "member": ["/demandes", "/mes-biens", "/parametres", "/profil", "/recherches/nouvelle", "/agence", "/dossier", "/parametres/notifications", "/reglements", "/tableau-de-bord", "/messages", "/bienvenue"],
   "parked": ["/investisseurs", "/services", "/evenements", "/feed", "/formations", "/boutique", "/dashboard", "/recherche", "/vendre/accompagnement", "/agence/abonnement"]
 }

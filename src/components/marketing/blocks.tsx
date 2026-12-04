@@ -1,13 +1,16 @@
+import { SectionHeading as BrandHeading } from "@/components/home/section-heading";
 import { cn } from "@/lib/utils";
 
 /* ── Briques de mise en page des pages publiques (Server Components) ─────────
-   DESIGN.md §5.0 et §3.3 : en-tête posé sur le fond de page, titres selon
-   l'échelle, sections séparées par un filet et un rythme régulier. Aucun
-   halo, aucune aurore, aucun bandeau sombre. Présentation seulement. */
+   DESIGN.md v2 §2.1, §3.5 et §5.0 : les pages de marque parlent avec la voix
+   de l'accueil refait. Accroche en Newsreader (`.display-l`), chapeau de
+   marque, sections ouvertes par un filet et posées sur la grille (64 / 96 px),
+   titres de section `.display-m`. Le cadre est réservé à ce qui se manipule
+   et à l'appel final. Aucun halo, aucune aurore, aucun bandeau sombre. */
 
-/* En-tête d'une page publique : sur-titre, titre d'accroche, chapeau, au plus
-   deux boutons (children). `aside` : un complément à droite sur grand écran
-   (une action secondaire, un partage). */
+/* En-tête d'une page publique : sur-titre (le seul de la page), titre
+   éditorial, chapeau, au plus deux boutons (children). `aside` : un
+   complément à droite sur grand écran (un partage, une action secondaire). */
 export function PageHero({
   eyebrow,
   title,
@@ -24,15 +27,13 @@ export function PageHero({
   className?: string;
 }) {
   return (
-    <header className={cn("border-b pb-10 pt-2 md:pb-14 md:pt-6", className)}>
-      <div className={cn(aside && "flex flex-col gap-6 md:flex-row md:items-start md:justify-between")}>
-        <div className="min-w-0 max-w-3xl">
+    <header className={cn("border-b pb-14 pt-2 md:pb-20 md:pt-10", className)}>
+      <div className={cn(aside && "flex flex-col gap-6 md:flex-row md:items-start md:justify-between md:gap-10")}>
+        <div className="min-w-0 max-w-[44rem]">
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h1 className="mt-3 text-[32px] font-semibold leading-[1.1] tracking-[-0.03em] text-foreground md:text-[48px]">
-            {title}
-          </h1>
+          <h1 className={cn("display-l", eyebrow && "mt-5")}>{title}</h1>
           {lead && (
-            <div className="mt-4 max-w-2xl text-base leading-relaxed text-secondary-text md:text-[17px]">{lead}</div>
+            <div className="mt-6 max-w-[36rem] text-[17px] leading-[1.6] text-secondary-text md:text-[18px]">{lead}</div>
           )}
           {children}
         </div>
@@ -42,34 +43,33 @@ export function PageHero({
   );
 }
 
-/* Rangée de boutons sous un en-tête. */
+/* Rangée de boutons sous un en-tête : pleine largeur sur téléphone, côte à
+   côte dès `sm`. Boutons de 48 px, comme l'accueil. */
 export function HeroActions({ children }: { children: React.ReactNode }) {
-  return <div className="mt-8 flex flex-wrap gap-3">{children}</div>;
+  return (
+    <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap [&>*]:h-12 [&>*]:px-6">{children}</div>
+  );
 }
 
-/* Titre de section d'une page publique. */
+/* Titre de section d'une page publique : celui de l'accueil (Newsreader
+   `.display-m`, chapeau de marque, action alignée sur la ligne de base). Un
+   sur-titre reste possible, mais la règle est d'un seul par page. */
 export function SectionHeading({
   eyebrow,
   title,
   lead,
+  action,
   id,
   className = "",
 }: {
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
   lead?: React.ReactNode;
-  id?: string;
+  action?: React.ReactNode;
+  id: string;
   className?: string;
 }) {
-  return (
-    <div className={cn("max-w-2xl", className)}>
-      {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
-      <h2 id={id} className="text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground md:text-[28px]">
-        {title}
-      </h2>
-      {lead && <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground md:text-base">{lead}</p>}
-    </div>
-  );
+  return <BrandHeading id={id} eyebrow={eyebrow} title={title} description={lead} action={action} className={className} />;
 }
 
 /* Section d'une page publique : 64 px / 96 px de rythme, filet en haut. */
@@ -94,19 +94,21 @@ export function Section({
       id={id}
       aria-labelledby={labelledBy}
       aria-label={label}
-      className={cn("py-12 md:py-16", !first && "border-t", className)}
+      className={cn("py-16 md:py-24", !first && "border-t", className)}
     >
       {children}
     </section>
   );
 }
 
-/* Panneau encadré (ex-bandeau sombre) : une carte blanche plus ample. */
+/* Panneau encadré : un aperçu ou un calcul qui mérite son cadre. */
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("rounded-xl border bg-card p-5 sm:p-8 md:p-10", className)}>{children}</div>;
 }
 
-/* Appel à l'action de fin de page : titre et texte à gauche, boutons à droite. */
+/* Appel final d'une page de marque (DESIGN.md §3.4) : le seul cadre de la
+   fin de page, titre éditorial à gauche, actions alignées sur la ligne de
+   base du texte. Boutons de 48 px, pleine largeur sur téléphone. */
 export function CtaBand({
   title,
   text,
@@ -119,13 +121,13 @@ export function CtaBand({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-xl border bg-card p-6 sm:p-8 md:p-10", className)}>
-      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
+    <section className={cn("mb-4 mt-2 rounded-xl border bg-card p-7 md:p-10", className)}>
+      <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end md:gap-10">
         <div className="max-w-xl">
-          <h2 className="text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-foreground md:text-[24px]">{title}</h2>
-          {text && <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{text}</p>}
+          <h2 className="display-m">{title}</h2>
+          {text && <p className="mt-3 text-[15px] leading-relaxed text-secondary-text md:text-base">{text}</p>}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-3">{children}</div>
+        <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row [&>*]:h-12 [&>*]:px-6">{children}</div>
       </div>
     </section>
   );

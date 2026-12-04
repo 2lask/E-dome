@@ -18,20 +18,20 @@ export function SearchCard({ s }: { s: Search }) {
   return (
     <Link
       href={`/recherches/${s.id}`}
-      className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-leman/30"
+      className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <div className="flex items-start justify-between gap-3">
         <Badge>
           <Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {KIND_LABEL[s.kind]}
         </Badge>
-        <Badge variant="prime" className="text-[13px] font-semibold">
-          {formatNumber(s.rewardChf)} CHF
+        <Badge variant="prime" className="num text-[13px] font-semibold">
+          {formatNumber(s.rewardChf)}&nbsp;CHF
         </Badge>
       </div>
-      <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-[-0.01em] group-hover:underline">{searchTitle(s)}</h3>
+      <h3 className="mt-3 text-[15px] font-semibold leading-snug tracking-[-0.01em] decoration-border-strong underline-offset-4 group-hover:underline">{searchTitle(s)}</h3>
       {s.area && <p className="mt-0.5 text-[13px] text-muted-foreground">{s.area}</p>}
       <p className="mt-2 line-clamp-3 flex-1 text-[13px] leading-relaxed text-secondary-text">{s.description}</p>
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+      <ul className="num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted-foreground">
         {s.budgetMax ? (
           <li className="inline-flex items-center gap-1"><Wallet className="h-3.5 w-3.5" aria-hidden />
             {s.kind === "vendeurs" ? "" : "max "}CHF {formatNumber(s.budgetMax)}{s.transaction === "location" && s.kind === "logement" ? " / mois" : ""}

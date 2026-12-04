@@ -2,7 +2,7 @@
 // patience, frustration, détection de boucle, abandon. Fonctions pures, testées.
 import { hash32 } from "../core/rng.mjs";
 import { normalizePath } from "../core/paths.mjs";
-import { GOALS, progression, pendingTargets } from "./goals.mjs";
+import { GOALS, PUBLISH_GOALS, progression, pendingTargets } from "./goals.mjs";
 
 const FRUSTRATION_CAUSES = {
   page_error: { gravity: 1.0, trigger: "erreur_sans_explication" },
@@ -28,7 +28,13 @@ export function initState(persona) {
     visited: new Set(),
     tried: new Set(),
     fingerprints: new Map(),
-    flags: { searched: false, filtered: false, contactFilled: false, publishAttempt: false, loginWall: false },
+    /* publishForm : un champ de /publier rempli ; signupDialog : boîte
+       d'inscription intégrée atteinte (ouverte, ou au clic d'un bouton que la
+       lecture seule interdit) ; publishBlocked : atteinte au clic sur
+       « Publier le bien » (intention atteinte, bloquée par la lecture seule). */
+    flags: { searched: false, filtered: false, contactFilled: false, publishAttempt: false, loginWall: false, publishForm: false, signupDialog: false, publishBlocked: false },
+    /** Intentions déjà arrêtées par la boîte d'inscription (une fois chacune). */
+    walls: new Set(),
     recovered: false,
   };
 }
@@ -89,6 +95,18 @@ export function shouldAbandon(state, { loopCount = 0 } = {}) {
   return null;
 }
 
+/**
+ * Issue d'une session arrêtée par la lecture seule. Un vendeur qui a atteint la
+ * boîte d'inscription au clic sur « Publier le bien » a atteint son intention ;
+ * la suite réelle serait l'inscription, que la lecture seule interdit. Tout ce
+ * que l'agent fait ensuite (tourner en rond, se lasser, s'agacer) est un effet
+ * du labo, pas un abandon : résultat « blocked », raison « inscription_au_publier ».
+ */
+export function readOnlyOutcome(state, why) {
+  if (state.flags.publishBlocked && why) return { result: "blocked", reason: "inscription_au_publier" };
+  return null;
+}
+
 export const candidateKey = (c) => `${c.kind}|${c.name}|${c.href ?? ""}`;
 
 /** Pertinence d'une action pour les objectifs (0..~4). */
@@ -109,6 +127,15 @@ export function relevance(c, goals, state, persona) {
     if (c.kind === "select" || /commission/i.test(c.name)) r += state.flags.filtered ? 0 : 1;
   }
   if (state.current === "/explorer/[id]" && goals.includes("trouver_bien") && c.kind === "field" && /nom|e-mail|message|téléphone/i.test(c.name)) r += 1.2;
+  /* /publier, ouvert aux visiteurs : un vendeur remplit l'annonce, puis clique
+     « Publier le bien » (action « intent » : la boîte d'inscription, que la
+     lecture seule n'ouvre pas). Mêmes poids que le contact d'une fiche. */
+  const publishes = goals.some((g) => PUBLISH_GOALS.includes(g));
+  if (state.current === "/publier" && publishes && !state.flags.publishBlocked) {
+    if (c.kind === "field" || c.kind === "select") r += state.flags.publishForm ? 0.3 : 1.2;
+    if (c.kind === "intent" && c.intent === "publier") r += state.flags.publishForm ? 1.5 : 0.3;
+  }
+  if (c.kind === "intent" && state.walls.has(c.intent)) r -= 2;
   if (c.kind === "back") r += persona.habitudes.includes("revient_souvent") ? 0.6 : -0.3;
   if (c.region === "footer") r -= 0.3;
   return r;
@@ -116,6 +143,7 @@ export function relevance(c, goals, state, persona) {
 
 /** Coût estimé d'une action (champ, liste, retour). */
 export function actionCost(c, persona) {
+  if (c.kind === "intent") return 0;
   if (c.kind === "field") return persona.aisance < 0.3 ? 0.6 : 0.3;
   if (c.kind === "select" || c.kind === "toggle") return 0.3;
   if (c.kind === "back") return 0.4;

@@ -183,8 +183,8 @@ function Slots({
   return (
     <div>
       <div className="mb-2.5 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-1.5 text-[13px] font-medium">
-          <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden /> Visite
+        <h3 className="flex items-center gap-1.5 text-[13px] font-semibold">
+          <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden /> Créneaux de visite
         </h3>
         {seller && !closed && !form && left > 0 && (
           <Button type="button" size="sm" variant="outline" className="max-md:h-11" onClick={() => setForm([blankRow()])}>
@@ -202,13 +202,13 @@ function Slots({
       )}
 
       {(upcoming.length > 0 || past.length > 0) && (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y border-y">
           {[...upcoming, ...past].map((s) => {
             const live = upcoming.includes(s);
             return (
-              <li key={s.id} className={cn("flex flex-col gap-2 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between", !live && "text-muted-foreground")}>
+              <li key={s.id} className={cn("flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between", !live && "text-muted-foreground")}>
                 <div className="min-w-0">
-                  <p className={cn("text-[14px] first-letter:uppercase", live && "font-medium text-foreground")}>
+                  <p className={cn("num text-[14px] first-letter:uppercase", live && "font-medium text-foreground")}>
                     {formatSlotRangeZurich(s.startsAt, s.durationMin, now)}
                   </p>
                   <p className="mt-0.5 flex items-center gap-2 text-[12px] text-muted-foreground">
@@ -290,7 +290,7 @@ function ProposeForm({
   };
 
   return (
-    <form onSubmit={submit} className="mt-3 space-y-3 rounded-lg border bg-subtle/40 p-4">
+    <form onSubmit={submit} className="mt-3 space-y-3 rounded-lg border p-4">
       <p className="text-[13px] text-secondary-text">
         Heure de Zurich. {left > 1 ? `Jusqu'à ${left} créneaux.` : "Un créneau."} L&apos;acheteur en choisit un ; les autres sont libérés.
       </p>
@@ -368,7 +368,7 @@ function Messages({
 
   return (
     <div>
-      <h3 className="mb-2.5 text-[13px] font-medium">Échange avec {otherName}</h3>
+      <h3 className="mb-2.5 text-[13px] font-semibold">Échange avec {otherName}</h3>
       {count === 0 ? (
         <p className="mb-3 text-[13px] text-muted-foreground">
           {thread.role === "vendeur"
@@ -376,7 +376,7 @@ function Messages({
             : "Le propriétaire vous répondra ici. Vous pouvez aussi lui écrire."}
         </p>
       ) : (
-        <ol ref={listRef} className="mb-3 max-h-[420px] space-y-1 overflow-y-auto rounded-lg border p-3" aria-label="Messages">
+        <ol ref={listRef} className="mb-3 max-h-[420px] space-y-1 overflow-y-auto rounded-lg bg-paper p-3 sm:p-4" aria-label="Messages">
           {thread.messages.map((m, i) => {
             const prev = thread.messages[i - 1];
             const newDay = !prev || dayKey(prev.createdAt) !== dayKey(m.createdAt);
@@ -391,7 +391,7 @@ function Messages({
                 )}
                 <div className={cn("flex", m.mine ? "justify-end" : "justify-start", !newDay && prev?.mine === m.mine ? "mt-1" : "mt-2.5")}>
                   <div className={cn("max-w-[85%] whitespace-pre-wrap break-words rounded-xl px-3.5 py-2 text-[15px] leading-relaxed sm:max-w-[75%] md:text-sm",
-                    m.mine ? "rounded-br-sm bg-leman text-primary-foreground" : "rounded-bl-sm bg-subtle text-foreground")}>
+                    m.mine ? "rounded-br-sm bg-leman text-primary-foreground" : "rounded-bl-sm border bg-card text-foreground")}>
                     <span className="sr-only">{m.mine ? "Vous : " : `${otherName} : `}</span>
                     {m.body}
                     <span className={cn("mt-0.5 flex items-center justify-end gap-1 text-[12px] tabular-nums", m.mine ? "text-primary-foreground/80" : "text-muted-foreground")}>

@@ -10,6 +10,7 @@ import { useApp } from "@/lib/context";
 import { PostsGrid } from "@/components/feed/posts-grid";
 import type { SocialPost } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { Cover } from "@/components/ui/cover";
 
 /* Vitrine du profil — 3 grands onglets (façon Instagram) :
    1. Parcours     : sections CV (fournies en prop).
@@ -80,11 +81,12 @@ const TAB_LINKS: Record<LinkKey, { seeAll?: string; add?: { href: string; label:
   avis: { empty: "Aucun avis" },
 };
 
+/* Image de carte : la vraie photo, ou le placeholder dessiné quand `src` est
+   vide (un bien sans photo n'affiche jamais d'image de banque d'images). */
 function CardImage({ src, alt = "", aspect = "4/3" }: { src: string; alt?: string; aspect?: string }) {
   return (
-    <div className="overflow-hidden bg-subtle" style={{ aspectRatio: aspect }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="h-full w-full object-cover" />
+    <div style={{ aspectRatio: aspect }}>
+      <Cover src={src} alt={alt} className="h-full w-full" />
     </div>
   );
 }

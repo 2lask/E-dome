@@ -6,7 +6,7 @@ import { ArrowLeft, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { PageHeader } from "@/components/ui/page-header";
 import { createMySearch } from "@/lib/supabase/search-actions";
@@ -78,7 +78,7 @@ export function SearchForm({ isAgency }: { isAgency: boolean }) {
       <div className="space-y-6">
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Ce que vous cherchez</CardTitle>
+            <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">Ce que vous cherchez</h2>
           </CardHeader>
           <CardContent className="space-y-5 pt-5 sm:pt-6">
             <div role="radiogroup" aria-label="Ce que vous cherchez" className="grid grid-cols-2 gap-0.5 rounded-lg bg-subtle p-1">
@@ -137,7 +137,7 @@ export function SearchForm({ isAgency }: { isAgency: boolean }) {
 
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Votre récompense</CardTitle>
+            <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">Votre récompense</h2>
             <CardDescription>
               Due quand vous acceptez une proposition qui vous convient, pas avant, et rien si vous refusez.
               Un montant fixe, jamais un pourcentage.

@@ -95,7 +95,7 @@ function Step({ n, title, text, children }: { n: number; title: string; text: st
 function Fragment({ label, example = true, children }: { label: string; example?: boolean; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border bg-paper p-3.5">
-      <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+      <div className="mb-2.5 flex items-center justify-between gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         <span>{label}</span>
         {example && <span>Exemple</span>}
       </div>

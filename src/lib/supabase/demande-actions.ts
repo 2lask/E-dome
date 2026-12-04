@@ -9,7 +9,6 @@ import { createAdminClient } from "./admin";
 import { createDossierShareFor } from "./dossier-server";
 import { attributionFor } from "./apport-server";
 import { coverOf } from "../my-property";
-import type { PropertyType } from "../types";
 import type {
   Demande,
   DemandeEvent,
@@ -46,7 +45,7 @@ const propOf = (p: PropJoin) => ({
   id: p?.id ?? "",
   title: p?.title ?? "Bien supprimé",
   city: p?.city ?? "",
-  cover: coverOf({ images: p?.images ?? [], type: (p?.type ?? "appartement") as PropertyType }),
+  cover: coverOf({ images: p?.images ?? [] }),
   price: p?.price == null ? 0 : Number(p.price),
   transactionType: p?.transaction_type ?? "vente",
 });

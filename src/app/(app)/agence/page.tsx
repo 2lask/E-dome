@@ -10,7 +10,7 @@ import { ShareButton } from "@/components/listing/share-button";
 import { SearchCard } from "@/components/recherches/search-card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
@@ -56,7 +56,7 @@ export default async function AgencePage() {
 
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Créer la fiche de votre agence</CardTitle>
+            <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">Créer la fiche de votre agence</h2>
             <CardDescription>Formule pilote : gratuite pour les premières agences. Aucun tarif ne sera facturé sans votre accord préalable.</CardDescription>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">

@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Inbox, ArrowLeft, Mail, Phone, CalendarDays, Coins, Check, X, Plus, MessageCircle,
+  ArrowLeft, Mail, Phone, CalendarDays, Coins, Check, X, Plus, MessageCircle,
   MessageSquareText, StickyNote, Building2, UserCheck, Database, FileCheck, Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { StatCard } from "@/components/ui/stat-card";
+import { PropertyThumb } from "@/components/publish/property-thumb";
 import { useToast } from "@/components/ui/toast";
 import {
   KIND_LABEL, STATUS_FLOW, STATUS_LABEL, isOpen, relativeFr, swissToIntl,
@@ -96,11 +97,11 @@ export function DemandesInbox({
       />
 
       {demandes.length + pending.length > 0 && (
-        <StatGrid cols={3} className="mb-10 grid-cols-3">
-          <StatCard label="Ouvertes" value={String(counts.ouvertes)} hint={fresh > 0 ? `dont ${fresh} nouvelle${fresh > 1 ? "s" : ""}` : undefined} />
-          <StatCard label="À décider" value={String(pending.length)} hint={pending.length > 0 ? "mises en relation" : undefined} />
-          <StatCard label="Closes" value={String(counts.closes)} />
-        </StatGrid>
+        <div className="mb-8 grid grid-cols-3 divide-x border-y py-4 sm:py-5">
+          <StatCard bare className="pr-3 sm:pr-6" label="Ouvertes" value={String(counts.ouvertes)} hint={fresh > 0 ? `dont ${fresh} nouvelle${fresh > 1 ? "s" : ""}` : "en cours"} />
+          <StatCard bare className="px-3 sm:px-6" label="À décider" value={String(pending.length)} hint={pending.length > 0 ? "mises en relation" : "rien en attente"} />
+          <StatCard bare className="pl-3 sm:pl-6" label="Closes" value={String(counts.closes)} hint="vendues ou sans suite" />
+        </div>
       )}
 
       {!ready && <MigrationNotice />}
@@ -124,7 +125,7 @@ export function DemandesInbox({
                     onClick={() => { setFilter(f); setSelectedId(null); }}
                     aria-pressed={filter === f}
                     className={cn(
-                      "inline-flex h-10 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors duration-150 md:h-8",
+                      "inline-flex h-11 items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors duration-150 md:h-8",
                       filter === f ? "bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -135,7 +136,7 @@ export function DemandesInbox({
               </div>
             </div>
 
-            <div className="md:grid md:min-h-[560px] md:grid-cols-[340px_minmax(0,1fr)]">
+            <div className="md:grid md:min-h-[600px] md:grid-cols-[320px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
               {/* Liste — sur mobile, masquée quand une demande est ouverte. */}
               <ul className={cn("divide-y md:border-r", selected && "hidden md:block")}>
                 {visible.length === 0 ? (
@@ -218,8 +219,7 @@ function PendingCard({ p }: { p: PendingIntroduction }) {
   return (
     <Card className="flex h-full flex-col p-5">
       <div className="flex items-start gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={p.property.cover} alt="" className="h-12 w-16 shrink-0 rounded-md border object-cover" />
+        <PropertyThumb src={p.property.cover || null} className="h-12 w-16" />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] text-muted-foreground">
             <span className="font-medium text-foreground">{p.apporteurName}</span> vous propose un contact
@@ -231,7 +231,7 @@ function PendingCard({ p }: { p: PendingIntroduction }) {
         <Badge variant="prime" className="shrink-0">{chf(p.amountChf)}</Badge>
       </div>
 
-      <p className="mt-4 rounded-lg bg-subtle px-3.5 py-3 text-[13px] leading-snug">{p.contactLabel}</p>
+      <p className="mt-4 border-l-2 border-border-strong pl-3.5 text-[14px] leading-relaxed">{p.contactLabel}</p>
       <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
         Coordonnées révélées si vous acceptez. La commission suit les conditions affichées sur votre annonce
         (figées à la présentation du contact). {relativeFr(p.createdAt)}.
@@ -294,7 +294,9 @@ function DemandeRow({ d, active, unread = 0, onClick }: { d: Demande; active: bo
       )}
     >
       {active && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-leman" />}
-      <KindIcon kind={d.kind} className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+      <span aria-hidden className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-subtle text-[12px] font-semibold text-secondary-text">
+        {initialsOf(d.sender.name)}
+      </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className={cn("truncate text-sm", fresh ? "font-semibold" : "font-medium")}>{d.sender.name}</span>
@@ -306,10 +308,11 @@ function DemandeRow({ d, active, unread = 0, onClick }: { d: Demande; active: bo
           )}
           <span className="ml-auto shrink-0 text-[12px] text-muted-foreground">{relativeFr(d.createdAt)}</span>
         </span>
-        <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
-          {KIND_LABEL[d.kind]} · {d.property.title}
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          <KindIcon kind={d.kind} className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">{KIND_LABEL[d.kind]} · {d.property.title}</span>
         </span>
-        {d.message && <span className="mt-0.5 block truncate text-[13px] text-secondary-text">{d.message}</span>}
+        {d.message && <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-secondary-text">{d.message}</span>}
         <span className="mt-2 flex flex-wrap items-center gap-1.5">
           <StatusBadge tone={STATUS_TONE[d.status]}>{STATUS_LABEL[d.status]}</StatusBadge>
           {d.attribution && (
@@ -380,7 +383,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
       <div className="border-b p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-subtle text-[13px] font-semibold text-secondary-text">
+            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-subtle text-[14px] font-semibold text-secondary-text">
               {initialsOf(d.sender.name)}
             </span>
             <div className="min-w-0">
@@ -388,14 +391,15 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
                 <h2 className="truncate text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{d.sender.name}</h2>
                 <Badge variant="outline">{KIND_LABEL[d.kind]}</Badge>
               </div>
+              <p className="mt-0.5 text-[12.5px] text-muted-foreground">Reçue {relativeFr(d.createdAt)}</p>
               <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
                 {d.sender.email && (
-                  <a href={`mailto:${d.sender.email}?subject=${encodeURIComponent(d.property.title)}`} className="inline-flex min-h-6 items-center gap-1.5 text-secondary-text hover:text-leman hover:underline">
+                  <a href={`mailto:${d.sender.email}?subject=${encodeURIComponent(d.property.title)}`} className="inline-flex min-h-11 max-w-full items-center break-all md:min-h-6 gap-1.5 text-secondary-text hover:text-leman hover:underline">
                     <Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {d.sender.email}
                   </a>
                 )}
                 {d.sender.phone && (
-                  <a href={`tel:${d.sender.phone.replace(/\s/g, "")}`} className="inline-flex min-h-6 items-center gap-1.5 tabular-nums text-secondary-text hover:text-leman hover:underline">
+                  <a href={`tel:${d.sender.phone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center md:min-h-6 gap-1.5 tabular-nums text-secondary-text hover:text-leman hover:underline">
                     <Phone className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> {d.sender.phone}
                   </a>
                 )}
@@ -406,8 +410,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
             href={`/explorer/${d.property.id}`}
             className="flex max-w-full shrink-0 items-center gap-2.5 rounded-lg border p-1.5 pr-3 transition-colors hover:border-border-strong lg:max-w-[260px]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={d.property.cover} alt="" className="h-10 w-14 shrink-0 rounded-md object-cover" />
+            <PropertyThumb src={d.property.cover || null} className="h-10 w-14" />
             <span className="min-w-0">
               <span className="block truncate text-[13px] font-medium">{d.property.title}</span>
               <span className="block text-[12px] text-muted-foreground">{d.property.city}</span>
@@ -448,7 +451,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
         <div className="space-y-3 p-5 sm:p-6">
           {/* Lead attribué à un apporteur (lien tracé ou mise en relation) */}
           {d.attribution && terms && (
-            <div className="flex items-start gap-3 rounded-lg border px-4 py-3 text-[13px] leading-relaxed">
+            <div className="flex items-start gap-3 rounded-lg bg-subtle/70 px-4 py-3 text-[13px] leading-relaxed">
               <Coins className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               <p>
                 Lead apporté par <strong className="font-semibold">{d.attribution.apporteurName}</strong>. Commission promise :{" "}
@@ -460,7 +463,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
 
           {/* Apport */}
           {d.introduction && !d.attribution && (
-            <div className="flex items-start gap-3 rounded-lg border px-4 py-3 text-[13px] leading-relaxed">
+            <div className="flex items-start gap-3 rounded-lg bg-subtle/70 px-4 py-3 text-[13px] leading-relaxed">
               <Coins className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               <p>
                 Apporté par <strong className="font-semibold">{d.introduction.apporteurName}</strong>. Prime de{" "}
@@ -483,9 +486,12 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
               Visite souhaitée le <span className="font-medium text-foreground">{new Date(d.preferredDate).toLocaleDateString("fr-CH", { weekday: "long", day: "numeric", month: "long" })}</span>
             </p>
           )}
-          <p className="whitespace-pre-line rounded-lg bg-subtle px-4 py-3.5 text-[15px] leading-relaxed md:text-sm">
-            {d.message || <span className="text-muted-foreground">Pas de message.</span>}
-          </p>
+          <figure>
+            <figcaption className="mb-1.5 text-[12.5px] text-muted-foreground">Message de {firstName}</figcaption>
+            <blockquote className="max-w-[65ch] whitespace-pre-line border-l-2 border-border-strong pl-4 text-[15px] leading-relaxed">
+              {d.message || <span className="text-muted-foreground">Pas de message.</span>}
+            </blockquote>
+          </figure>
         </div>
 
         {/* Échange avec l'acheteur connecté : créneaux de visite et fil (migration 016) */}
@@ -498,8 +504,8 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
         {/* Avancement */}
         <div className="space-y-4 p-5 sm:p-6">
           <div>
-            <h3 className="mb-2.5 text-[13px] font-medium">Avancement</h3>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Statut de la demande">
+            <h3 className="mb-2.5 text-[13px] font-semibold">Avancement</h3>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-subtle p-1 sm:grid-cols-6" role="radiogroup" aria-label="Statut de la demande">
               {STATUS_FLOW.map((s) => (
                 <button
                   key={s.value}
@@ -513,13 +519,13 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
                     else move(s.value);
                   }}
                   className={cn(
-                    "inline-flex h-11 items-center gap-1.5 rounded-md border px-3 text-[13px] transition-colors duration-150 md:h-8",
+                    "inline-flex h-11 items-center justify-center gap-1.5 rounded-md px-2 text-[13px] transition-colors duration-150 md:h-8",
                     d.status === s.value
-                      ? "border-leman-border bg-leman-soft font-medium text-leman-text"
-                      : "bg-card text-secondary-text hover:border-border-strong hover:text-foreground",
+                      ? "bg-card font-medium text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {d.status === s.value && <Check className="h-3.5 w-3.5" aria-hidden />}
+                  {d.status === s.value && <Check className="h-3.5 w-3.5 text-leman" aria-hidden />}
                   {s.short}
                 </button>
               ))}
@@ -527,7 +533,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
           </div>
 
           {closing && d.status !== "conclue" && (
-            <div className="space-y-3 rounded-lg border bg-subtle/40 p-4 sm:p-5">
+            <div className="space-y-3 rounded-lg border p-4 sm:p-5">
               <p className="text-[15px] font-semibold tracking-[-0.01em]">Conclure : {d.attribution ? "la commission est calculée sur le prix final" : "bravo !"}</p>
               <label className="block">
                 <span className="mb-1.5 block text-[13px] font-medium">Prix final (vente ou loyer signé)</span>
@@ -566,7 +572,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
 
         {/* Note */}
         <div className="p-5 sm:p-6">
-          <label htmlFor={`note-${d.id}`} className="mb-2.5 block text-[13px] font-medium">Note privée</label>
+          <label htmlFor={`note-${d.id}`} className="mb-2.5 block text-[13px] font-semibold">Note privée <span className="font-normal text-muted-foreground">· visible par vous seul</span></label>
           <div className="flex gap-2">
             <Input
               id={`note-${d.id}`}
@@ -584,7 +590,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
 
         {/* Historique */}
         <div className="p-5 sm:p-6">
-          <h3 className="mb-3 text-[13px] font-medium">Historique</h3>
+          <h3 className="mb-3 text-[13px] font-semibold">Historique</h3>
           {events === null ? (
             <div className="space-y-2" role="status" aria-label="Chargement…">
               <div className="skeleton h-4 w-2/3 rounded" />
@@ -644,12 +650,13 @@ function EventLine({ e }: { e: DemandeEvent }) {
 
 function EmptyInbox({ hasPending }: { hasPending: boolean }) {
   if (hasPending) return null;
+  /* Sans cadre (DESIGN.md v2 §5.9) : une phrase, deux actions, puis le
+     parcours réel d'une demande, posé sur la grille. */
   return (
-    <Card className="grid gap-8 p-5 sm:p-8 lg:grid-cols-2 lg:items-start">
-      <div>
-        <Inbox className="h-6 w-6 text-muted-foreground" aria-hidden />
-        <h2 className="mt-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Aucune demande pour l&apos;instant</h2>
-        <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted-foreground md:text-sm">
+    <section aria-labelledby="vide-t" className="border-t pt-8">
+      <div className="max-w-xl">
+        <h2 id="vide-t" className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Aucune demande pour l&apos;instant</h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           Les demandes arrivent ici quand quelqu&apos;un écrit ou demande une visite sur l&apos;un de vos biens. Proposez
           une commission d&apos;apport : les apporteurs vous amèneront des contacts.
         </p>
@@ -658,27 +665,22 @@ function EmptyInbox({ hasPending }: { hasPending: boolean }) {
             <Link href="/publier"><Plus className="h-4 w-4" aria-hidden /> Publier un bien</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/mes-biens"><Building2 className="h-4 w-4" aria-hidden /> Mes biens et primes</Link>
+            <Link href="/mes-biens"><Building2 className="h-4 w-4" aria-hidden /> Mes biens et commissions</Link>
           </Button>
         </div>
       </div>
 
-      {/* Le parcours d'une demande, avec les vraies étapes de la boîte. */}
-      <div>
-        <h3 className="mb-3 text-[13px] font-medium text-muted-foreground">Le parcours d&apos;une demande</h3>
-        <ol className="divide-y rounded-lg border">
-          {STATUS_FLOW.filter((s) => s.value !== "fermee").map((s, i) => (
-            <li key={s.value} className="flex items-center gap-3 px-4 py-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[12px] font-medium tabular-nums text-muted-foreground">
-                {i + 1}
-              </span>
-              <span className="flex-1 text-sm font-medium">{s.label}</span>
-              {s.value === "conclue" && <span className="text-[12px] text-muted-foreground">Commission calculée</span>}
-            </li>
-          ))}
-        </ol>
-      </div>
-    </Card>
+      <h3 className="mt-12 text-[13px] font-semibold">Le parcours d&apos;une demande</h3>
+      <ol className="mt-3 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-5">
+        {STATUS_FLOW.filter((s) => s.value !== "fermee").map((s, i) => (
+          <li key={s.value} className="border-t pt-3">
+            <span className="num text-[13px] font-medium text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+            <p className="mt-1 text-[14px] font-medium">{s.label}</p>
+            {s.value === "conclue" && <p className="mt-0.5 text-[12.5px] text-muted-foreground">Commission calculée</p>}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

@@ -231,7 +231,7 @@ export function InlineAuth({
                     <button
                       type="button"
                       onClick={() => setShowPwd((v) => !v)}
-                      className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:h-10 max-md:w-10"
+                      className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-subtle hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-md:h-11 max-md:w-11"
                       aria-label={showPwd ? "Masquer le mot de passe" : "Afficher le mot de passe"}
                     >
                       {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

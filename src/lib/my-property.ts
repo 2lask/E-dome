@@ -112,6 +112,7 @@ export interface PrimedProperty {
   title: string;
   city: string;
   transactionType: TransactionType;
+  /** 1re photo du bien, ou "" sans photo (afficher avec `<Cover>`). */
   cover: string;
   /** Commission brute : le montant fixe, ou l'estimation au prix demandé. */
   amountChf: number;
@@ -159,20 +160,12 @@ export interface NewPropertyInput {
   listingStatus?: ListingStatus;
 }
 
-/* Image de repli par type de bien, quand l'annonce n'a pas de photo — mêmes
-   visuels que les annonces publiées en démonstration, pour l'homogénéité. */
-const DEFAULT_IMAGE: Record<string, string> = {
-  appartement: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&h=600&fit=crop",
-  studio: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&h=600&fit=crop",
-  maison: "https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=800&h=600&fit=crop",
-  villa: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&h=600&fit=crop",
-  chalet: "https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=800&h=600&fit=crop",
-};
-export const FALLBACK_IMAGE = DEFAULT_IMAGE.appartement!;
-
-/** L'image de couverture d'un bien : sa 1re photo, sinon un visuel par défaut. */
-export function coverOf(m: Pick<MyProperty, "images" | "type">): string {
-  return m.images[0] ?? DEFAULT_IMAGE[m.type] ?? FALLBACK_IMAGE;
+/** La couverture d'un bien : sa 1re photo, sinon une chaîne VIDE. Jamais
+    d'image de banque d'images à la place : elle ferait croire que c'est le
+    bien (docs/CRITIQUE-DESIGN.md, P0). Une couverture vide s'affiche avec
+    `<Cover>` (components/ui/cover.tsx), qui pose alors `PhotoPlaceholder`. */
+export function coverOf(m: Pick<MyProperty, "images">): string {
+  return m.images.find((src) => typeof src === "string" && src.trim() !== "") ?? "";
 }
 
 /** Un `User` d'affichage construit depuis le compte connecté (hôte d'un bien
@@ -236,7 +229,8 @@ export function propertyFromMine(m: MyProperty, host?: User): Property {
     price: m.price,
     currency: m.currency,
     location: { city: m.city, country: m.country, address: m.address, lat: m.lat, lng: m.lng },
-    images: m.images.length > 0 ? m.images : [coverOf(m)],
+    /* Les vraies photos, ou aucune (jamais d'image de remplacement). */
+    images: m.images,
     videos: m.videos,
     host: h,
     bedrooms: m.bedrooms,

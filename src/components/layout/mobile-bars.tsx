@@ -82,7 +82,7 @@ export function MobileTabBar({
         <span className="flex h-8 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Plus className="h-5 w-5" aria-hidden />
         </span>
-        <span className="text-[11px] font-medium text-muted-foreground">Publier</span>
+        <span className="text-[12px] font-medium text-muted-foreground">Publier</span>
       </Link>
 
       {right.map((e) => (
@@ -99,7 +99,7 @@ export function MobileTabBar({
           )}
         >
           <UserRound className="h-5 w-5" aria-hidden />
-          <span className="text-[11px] font-medium">Compte</span>
+          <span className="text-[12px] font-medium">Compte</span>
         </Link>
       )}
     </nav>
@@ -119,11 +119,11 @@ function Tab({ entry, active, count }: { entry: NavEntry; active: boolean; count
       )}
     >
       <Icon className={cn("h-5 w-5", active && "text-leman")} aria-hidden />
-      <span className={cn("text-[11px]", active ? "font-semibold" : "font-medium")}>{entry.label}</span>
+      <span className={cn("text-[12px] leading-none", active ? "font-semibold" : "font-medium")}>{entry.label}</span>
       {count ? (
         <span
           aria-hidden
-          className="absolute right-[calc(50%-18px)] top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-leman px-1 text-[10px] font-semibold text-white"
+          className="absolute right-[calc(50%-18px)] top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-leman px-1 text-[11px] font-semibold text-white"
         >
           {count > 9 ? "9+" : count}
         </span>

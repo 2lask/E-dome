@@ -49,7 +49,7 @@ export function CommissionEditor({
               onClick={() => set(k === "fixe"
                 ? { kind: "fixe", amountChf: value.amountChf ?? 2500, ratePct: null }
                 : { kind: "pourcentage", ratePct: value.ratePct ?? 1, amountChf: null, dueOn: "conclusion" })}
-              className={cn("h-10 rounded-lg text-[13.5px]", value.kind === k ? "bg-card font-semibold text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+              className={cn("h-10 rounded-lg text-[13.5px] max-md:h-11", value.kind === k ? "bg-card font-semibold text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
               {label}
             </button>
           ))}
@@ -61,7 +61,7 @@ export function CommissionEditor({
           <div className="flex flex-wrap gap-2">
             {RATE_PRESETS.map((r) => (
               <button key={r} type="button" aria-pressed={value.ratePct === r} onClick={() => set({ ratePct: r })}
-                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.ratePct === r ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
+                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums max-md:h-11 max-md:px-4", value.ratePct === r ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
                 {String(r).replace(".", ",")} %
               </button>
             ))}
@@ -78,7 +78,7 @@ export function CommissionEditor({
           <div className="flex flex-wrap gap-2">
             {(sale ? FIXE_PRESETS : [200, 300, 500, 800]).map((v) => (
               <button key={v} type="button" aria-pressed={value.amountChf === v} onClick={() => set({ amountChf: v })}
-                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums", value.amountChf === v ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
+                className={cn("h-8 rounded-full border px-3 text-[13px] tabular-nums max-md:h-11 max-md:px-4", value.amountChf === v ? "border-leman bg-leman-soft font-semibold text-leman" : "border-border bg-card hover:border-foreground/25")}>
                 {formatNumber(v)} CHF
               </button>
             ))}
@@ -96,7 +96,7 @@ export function CommissionEditor({
               { k: "acceptation", label: "Dès que j'accepte le contact" },
             ] as const).map(({ k, label }) => (
               <button key={k} type="button" role="radio" aria-checked={value.dueOn === k} onClick={() => set({ dueOn: k })}
-                className={cn("h-8 rounded-full border px-3 text-[12.5px]", value.dueOn === k ? "border-leman bg-leman-soft font-medium text-leman" : "bg-card hover:border-foreground/25")}>
+                className={cn("h-8 rounded-full border px-3 text-[12.5px] max-md:h-11", value.dueOn === k ? "border-leman bg-leman-soft font-medium text-leman" : "bg-card hover:border-foreground/25")}>
                 {label}
               </button>
             ))}

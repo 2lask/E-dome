@@ -174,7 +174,7 @@ export function FavoriteButton({ propertyId, variant = "overlay", className }: {
         aria-label={label}
         title={label}
         className={cn(
-          "inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:h-11",
+          "inline-flex h-9 items-center gap-1.5 rounded-md border border-border-strong bg-card px-3 text-[13px] font-medium text-foreground transition-colors duration-150 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:h-11 max-md:min-w-11 max-md:justify-center",
           className,
         )}
       >

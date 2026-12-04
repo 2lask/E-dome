@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, Wallet, BedDouble, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, MapPin, ShieldCheck } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { getSearch, listMySearches } from "@/lib/supabase/search-actions";
 import { AnswerForm } from "@/components/recherches/answer-form";
@@ -45,7 +45,7 @@ export default async function RecherchePage({
 
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <Link href="/recherches" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground md:min-h-9">
+      <Link href="/recherches" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Recherches
       </Link>
 
@@ -65,43 +65,44 @@ export default async function RecherchePage({
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mt-6 grid gap-12 md:mt-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
         <div className="min-w-0">
-          <header className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          <header>
+            <div className="flex items-center justify-between gap-3">
               <p className="eyebrow">{KIND_LABEL[s.kind]}{s.active ? "" : " · close"}</p>
-              <h1 className="mt-2 text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] md:text-[28px]">{title}</h1>
+              <ShareButton
+                path={`/recherches/${s.id}`}
+                title={title}
+                text={`${s.kind === "vendeurs" ? "Recherche de vendeurs" : "Je cherche un logement"} à ${s.city} — récompense de ${formatNumber(s.rewardChf)} CHF à qui m'aide`}
+                className="max-md:h-11 max-md:px-4"
+              />
             </div>
-            <ShareButton
-              path={`/recherches/${s.id}`}
-              title={title}
-              text={`${s.kind === "vendeurs" ? "Recherche de vendeurs" : "Je cherche un logement"} à ${s.city} — récompense de ${formatNumber(s.rewardChf)} CHF à qui m'aide`}
-            />
+            <h1 className="display-l mt-4">{title}</h1>
+            <p className="meta-row num mt-5 text-[14px] text-secondary-text">
+              <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{[s.area, s.city].filter(Boolean).join(", ")}</span>
+              {s.budgetMax ? <span>max CHF&nbsp;{formatNumber(s.budgetMax)}{s.kind === "logement" && s.transaction === "location" ? " / mois" : ""}</span> : null}
+              {s.roomsMin ? <span>{s.roomsMin} pièces et +</span> : null}
+              {s.neededBy ? <span>avant le {frDay(s.neededBy)}</span> : null}
+            </p>
           </header>
-          <ul className="mt-4 flex flex-wrap gap-2 text-[13px] text-secondary-text tabular-nums">
-            <li className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1"><MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{[s.area, s.city].filter(Boolean).join(", ")}</li>
-            {s.budgetMax ? <li className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1"><Wallet className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />max CHF {formatNumber(s.budgetMax)}{s.kind === "logement" && s.transaction === "location" ? " / mois" : ""}</li> : null}
-            {s.roomsMin ? <li className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1"><BedDouble className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{s.roomsMin} pièces et +</li> : null}
-            {s.neededBy ? <li className="inline-flex items-center gap-1.5 rounded-md border bg-card px-2.5 py-1"><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />avant le {frDay(s.neededBy)}</li> : null}
-          </ul>
-          <p className="mt-6 max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-secondary-text md:text-sm">{s.description}</p>
-          <div className="mt-6 flex items-center gap-3 rounded-xl border bg-card p-4">
+          <p className="mt-8 max-w-[65ch] whitespace-pre-line border-t pt-8 text-[16px] leading-[1.7] text-secondary-text">{s.description}</p>
+          <div className="mt-8 flex items-center gap-3 border-t pt-6">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={avatar} alt="" className="h-10 w-10 rounded-full object-cover" />
-            <div><p className="text-sm font-medium">{s.author.name}</p><p className="text-[13px] text-muted-foreground">Membre E-Dome</p></div>
+            <img src={avatar} alt="" className="h-11 w-11 rounded-full object-cover" />
+            <div><p className="text-[15px] font-medium text-foreground">{s.author.name}</p><p className="text-[13px] text-muted-foreground">Membre E-Dome</p></div>
           </div>
-          <p className="mt-6 max-w-2xl text-[12px] leading-relaxed text-muted-foreground">
+          <p className="mt-8 max-w-2xl text-[12.5px] leading-relaxed text-muted-foreground">
             La récompense est fixée par l&apos;auteur et due quand il accepte une proposition — jamais un pourcentage, jamais
             avant. E-Dome ne négocie rien et ne représente personne.
           </p>
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-8 lg:self-start">
           <Card className="p-5 sm:p-6">
             <p className="text-[13px] font-medium text-muted-foreground">Récompense</p>
-            <p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-laiton">{formatNumber(s.rewardChf)} CHF</p>
+            <p className="num mt-3 text-[32px] font-semibold leading-none tracking-[-0.025em] text-laiton">{formatNumber(s.rewardChf)}&nbsp;CHF</p>
             <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
-              Vous touchez <span className="font-semibold tabular-nums text-foreground">{formatNumber(apporteurNetChf(s.rewardChf))} CHF</span> net si votre proposition est acceptée.
+              Vous touchez <span className="num font-semibold text-foreground">{formatNumber(apporteurNetChf(s.rewardChf))}&nbsp;CHF</span> net si votre proposition est acceptée.
             </p>
           </Card>
           {!isAuthor && s.active && (

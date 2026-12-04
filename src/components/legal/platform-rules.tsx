@@ -35,17 +35,21 @@ export function PlatformRules({
     );
   }
 
+  /* `full` (DESIGN.md v2 §3.5) : deux colonnes ouvertes par un filet, sans
+     cadre ; le numéro en chiffres de titrage, la base légale en pied. */
   return (
-    <ol className={`grid gap-3 sm:grid-cols-2 sm:gap-4 ${className}`}>
+    <ol className={`grid gap-x-14 gap-y-12 sm:grid-cols-2 ${className}`}>
       {PLATFORM_RULES.map((rule, i) => (
-        <li key={rule.id} className="flex flex-col rounded-xl border bg-card p-5 sm:p-6">
-          <span className="text-[13px] font-semibold tabular-nums text-leman">
-            <span className="sr-only">Règle </span>
-            {String(i + 1).padStart(2, "0")}
+        <li key={rule.id} className="flex min-w-0 flex-col border-t pt-5">
+          <span aria-hidden className="num font-[family-name:var(--font-display)] text-[30px] font-medium leading-none tracking-[-0.02em] text-border-strong">
+            {i + 1}
           </span>
-          <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-[-0.01em] text-foreground">{rule.short}</h3>
-          <p className="mt-2 flex-1 text-[15px] leading-relaxed text-secondary-text md:text-sm">{rule.full}</p>
-          <p className="mt-4 border-t pt-3 text-[12px] leading-snug text-muted-foreground">{rule.basis}</p>
+          <h3 className="mt-5 text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
+            <span className="sr-only">Règle {i + 1} : </span>
+            {rule.short}
+          </h3>
+          <p className="mt-2 max-w-[34rem] flex-1 text-[15px] leading-relaxed text-secondary-text">{rule.full}</p>
+          <p className="mt-5 text-[12.5px] leading-snug text-muted-foreground">{rule.basis}</p>
         </li>
       ))}
     </ol>

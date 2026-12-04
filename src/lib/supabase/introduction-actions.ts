@@ -4,7 +4,7 @@ import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { notifyUser } from "../email/notify";
 import { coverOf, type PrimedProperty, type MyIntroduction } from "../my-property";
-import type { PropertyType, TransactionType } from "../types";
+import type { TransactionType } from "../types";
 import { estimateChf, type CommissionTerms } from "../commission";
 
 /* ── Actions serveur : découverte & mise en relation apporteur (chantier C5) ──
@@ -83,7 +83,7 @@ export async function listPrimedProperties(): Promise<PrimedProperty[]> {
         title: p.title,
         city: p.city,
         transactionType: p.transaction_type as TransactionType,
-        cover: coverOf({ images: p.images ?? [], type: p.type as PropertyType }),
+        cover: coverOf({ images: p.images ?? [] }),
         amountChf: Math.round(estimateChf(terms, price) ?? 0),
         price,
         terms,

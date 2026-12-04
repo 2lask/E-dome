@@ -52,7 +52,7 @@ export const PARAMS = {
   delaiConfirmationHeures: { value: 2, source: "hypothese", label: "Délai moyen avant le clic de confirmation (heures)", note: "Loi géométrique." },
   repriseApresConfirmation: { value: 0.75, source: "hypothese", label: "Reprise de l'intention après confirmation", note: "Le chemin de retour est conservé à travers l'e-mail (auth-form.tsx), mais l'élan retombe." },
   repriseSansConfirmation: { value: 0.95, source: "hypothese", label: "Reprise de l'intention sans confirmation bloquante", note: "" },
-  reussitePublication: { value: 0.55, source: "hypothese", label: "Réussite du formulaire de publication (base)", note: "+ 0,3 × aisance ; × 0,85 si « formulaire long » est une frustration." },
+  reussitePublication: { value: 0.55, source: "hypothese", label: "Réussite du formulaire de publication (base)", note: "+ 0,3 × aisance ; × 0,85 si « formulaire long » est une frustration. Visiteur : le formulaire de /publier (ouvert) est rempli AVANT la boîte d'inscription ; un échec arrête là, sans compte." },
 
   /* ── Hypothèses : retours et sorties ──────────────────────────────────── */
   probaOuvertureAlerte: { value: 0.45, source: "hypothese", label: "Ouverture d'un e-mail d'alerte (nouveau bien adéquat)", note: "Le courriel d'alerte est envoyé par /api/cron/alertes (migration 015)." },
@@ -82,9 +82,10 @@ export const INHERITED = [
 export const MEASURED = [
   ["transitions", "Probabilités de transition entre pages, par rôle", "comptes de navigate du niveau 1, lissés (α, β)"],
   ["murs", "Fréquence des clics vers un mur d'inscription, par page et par rôle", "transitions vers /auth/* du niveau 1"],
-  ["frustrationMur", "Part des arrivées sur /auth/* qui déclenchent la frustration « inscription forcée »", "événements frustration / arrivées"],
+  ["frustrationMur", "Part des murs d'inscription (arrivées sur /auth/*, boîtes d'inscription intégrées) qui déclenchent la frustration « inscription forcée »", "événements frustration / murs"],
   ["actionsParPage", "Actions sans navigation par visite de page (saisie, filtre, retour)", "pas des sessions − navigations"],
   ["incidents", "Erreurs console et éléments introuvables par visite de page", "console_error, element_missing"],
   ["contactRempli", "Taux de remplissage du formulaire de contact par visite de fiche (agents du niveau 1)", "drapeau contactFilled"],
+  ["murPublication", "Part des vendeurs et bailleurs arrivés sur /publier qui atteignent la boîte d'inscription au clic sur « Publier le bien »", "drapeau publishBlocked (sessions jouées avec la boîte d'inscription intégrée) ; 1 sans mesure"],
   ["dureePage", "Temps passé par page (délais de lecture du niveau 1, échelle 0,3)", "écart entre deux navigate"],
 ];

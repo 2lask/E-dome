@@ -56,20 +56,20 @@ function AnswerCard({ a }: { a: SearchAnswer }) {
         </div>
         <Badge variant="prime" className="shrink-0">{formatNumber(a.rewardChf)} CHF</Badge>
       </div>
-      <p className="mt-4 whitespace-pre-line rounded-lg bg-subtle px-3.5 py-3 text-[13px] leading-snug">{a.pitch}</p>
+      <p className="mt-4 whitespace-pre-line border-l-2 border-border-strong pl-3.5 text-[14px] leading-relaxed">{a.pitch}</p>
       {a.propertyId && (
         <Link href={`/explorer/${a.propertyId}`} className="mt-2 inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-leman hover:underline md:min-h-0">
           Voir l&apos;annonce proposée <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </Link>
       )}
       {a.status === "acceptee" ? (
-        <div className="mt-3 rounded-lg border p-3.5 text-[13px]">
+        <div className="mt-3 rounded-lg bg-subtle/70 p-3.5 text-[13px]">
           <StatusBadge tone="success" dot>Acceptée · récompense due</StatusBadge>
           {a.contact ? (
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
               <span>{a.contact.name}</span>
-              {a.contact.email && <a href={`mailto:${a.contact.email}`} className="inline-flex items-center gap-1 text-leman hover:underline"><Mail className="h-3.5 w-3.5" aria-hidden />{a.contact.email}</a>}
-              {a.contact.phone && <a href={`tel:${a.contact.phone.replace(/\s/g, "")}`} className="inline-flex items-center gap-1 text-leman hover:underline"><Phone className="h-3.5 w-3.5" aria-hidden />{a.contact.phone}</a>}
+              {a.contact.email && <a href={`mailto:${a.contact.email}`} className="inline-flex min-h-11 items-center gap-1 text-leman hover:underline md:min-h-6"><Mail className="h-3.5 w-3.5" aria-hidden />{a.contact.email}</a>}
+              {a.contact.phone && <a href={`tel:${a.contact.phone.replace(/\s/g, "")}`} className="inline-flex min-h-11 items-center gap-1 text-leman hover:underline md:min-h-6"><Phone className="h-3.5 w-3.5" aria-hidden />{a.contact.phone}</a>}
             </div>
           ) : (
             <p className="mt-1 text-muted-foreground">Contactez {a.authorName} pour la suite.</p>

@@ -6,7 +6,6 @@ import { notifyUser } from "../email/notify";
 import { coverOf } from "../my-property";
 import { checkNewSlots, zurichLocalToIso, type SlotStatus, type VisitSlot } from "../visites";
 import type { DemandeKind, DemandeStatus } from "../demandes";
-import type { PropertyType } from "../types";
 
 /* ── Échanges dans une demande : fil de messages et créneaux (migration 016) ──
    Tout passe par la session de la personne : la RLS (`is_inquiry_party`)
@@ -304,7 +303,7 @@ export async function listMySentDemandes(): Promise<{ demandes: SentDemande[]; t
           id: r.property?.id ?? "",
           title: r.property?.title ?? "Bien supprimé",
           city: r.property?.city ?? "",
-          cover: coverOf({ images: r.property?.images ?? [], type: (r.property?.type ?? "appartement") as PropertyType }),
+          cover: coverOf({ images: r.property?.images ?? [] }),
         },
         sellerName: shortName(r.seller),
         unread: unread[r.id] ?? 0,

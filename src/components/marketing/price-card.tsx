@@ -1,11 +1,19 @@
-import { Check } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-/* ── Carte de tarif ──────────────────────────────────────────────────────────
-   Carte blanche, bordure fine, sans ombre. `featured` : bordure léman et
-   étiquette d'accent — rien d'autre (DESIGN.md §1.2, §7 : pas de bordure
-   tournante ni de halo, pas d'or). L'icône est un repère gris de 16 px. */
+/* ── Colonne de tarif (DESIGN.md v2 §3.5, critique « Tarifs ») ───────────────
+   Plus de carte « mise en avant » cerclée de léman : les trois rôles ont le
+   même poids et se lisent côte à côte dans UN seul cadre (`PriceTable`),
+   colonnes séparées par un filet. Rôle · montant (Geist, chiffres
+   tabulaires) · précision · ce qui est compris, en liste à filets fins.
+   `featured` et `tag` sont acceptés pour compatibilité et ignorés. */
+
+export function PriceTable({ children, label }: { children: React.ReactNode; label?: string }) {
+  return (
+    <ul aria-label={label} className="grid divide-y overflow-hidden rounded-xl border bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
+      {children}
+    </ul>
+  );
+}
 
 export function PriceCard({
   icon,
@@ -13,8 +21,7 @@ export function PriceCard({
   price,
   sub,
   items,
-  featured = false,
-  tag,
+  className,
 }: {
   icon?: React.ReactNode;
   title: string;
@@ -23,31 +30,23 @@ export function PriceCard({
   items: string[];
   featured?: boolean;
   tag?: string;
+  className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex h-full flex-col rounded-xl border bg-card p-6 sm:p-7",
-        featured && "border-leman ring-1 ring-leman",
-      )}
-    >
-      <div className="flex min-h-[22px] items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
-          {icon && <span aria-hidden className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
-          {title}
-        </p>
-        {tag && <Badge variant="leman">{tag}</Badge>}
-      </div>
-      <p className="mt-6 text-[40px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-foreground">{price}</p>
-      <p className={cn("mt-2 text-[13px] leading-snug text-muted-foreground md:block md:min-h-[2.8em]", !sub && "hidden")}>{sub ?? " "}</p>
-      <ul className="mt-5 space-y-3 border-t pt-5 text-[14px] leading-snug text-secondary-text">
+    <li className={cn("flex min-w-0 flex-col p-6 sm:p-8", className)}>
+      <h3 className="flex items-center gap-2 text-[14px] font-medium text-secondary-text">
+        {icon && <span aria-hidden className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
+        {title}
+      </h3>
+      <p className="num mt-6 whitespace-nowrap text-[40px] font-semibold leading-none tracking-[-0.03em] text-foreground md:text-[44px]">
+        {price}
+      </p>
+      <p className="mt-3 min-h-[1.4em] text-[13.5px] leading-snug text-muted-foreground">{sub ?? ""}</p>
+      <ul className="mt-6 divide-y border-t text-[14.5px] leading-snug text-secondary-text">
         {items.map((t) => (
-          <li key={t} className="flex items-start gap-2.5">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-leman" aria-hidden />
-            {t}
-          </li>
+          <li key={t} className="py-3">{t}</li>
         ))}
       </ul>
-    </div>
+    </li>
   );
 }

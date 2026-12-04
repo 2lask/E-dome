@@ -9,7 +9,7 @@ import { ALERT_MAX } from "@/lib/alerts";
 
 export const metadata: Metadata = { title: "Alertes" };
 
-/* ── /alertes — les recherches enregistrées (migration 015) ──────────────────
+/* ── /alertes — les recherches enregistrées ──────────────────────────────────
    Route de membre (proxy). Pour chaque alerte, le nombre de biens publiés
    depuis la dernière visite (calcul côté serveur, la même recherche que
    l'Explorer) ; « Voir les résultats » ouvre l'Explorer avec ces filtres et
@@ -33,7 +33,7 @@ export default async function AlertesPage() {
         <LoadError title="Vos alertes n'ont pas pu être chargées" />
       ) : list.alerts.length === 0 ? (
         <EmptyState
-          className="mt-6 py-14"
+          className="mt-8 py-14"
           icon={BellRing}
           title="Aucune alerte pour l'instant"
           description="Dans l'Explorer, choisissez vos filtres puis « Créer une alerte pour cette recherche ». Si rien ne correspond encore, « Prévenez-moi » fait la même chose."

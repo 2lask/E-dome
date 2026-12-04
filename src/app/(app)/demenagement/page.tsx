@@ -3,7 +3,7 @@ import { Sparkles, Truck, ShieldCheck, Clock3 } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyMoveRequests } from "@/lib/supabase/move-actions";
 import { MoveForm } from "@/components/demenagement/move-form";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { frDay } from "@/lib/my-property";
@@ -32,16 +32,17 @@ export default async function DemenagementPage({
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        className="mb-8"
+        variant="display"
+        className="mb-10 pt-2 md:mb-14 md:pt-10"
         eyebrow="Déménagement"
         title="Un déménagement, une seule demande"
         description="Nettoyage de fin de bail, déménageurs, débarras : décrivez votre besoin une fois, recevez jusqu'à trois devis d'artisans de votre région. Gratuit et sans engagement."
       />
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-8">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
         <Card>
           <CardHeader className="border-b">
-            <CardTitle>Votre demande de devis</CardTitle>
+            <h2 className="text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">Votre demande de devis</h2>
           </CardHeader>
           <CardContent className="pt-5 sm:pt-6">
             {ready ? (
@@ -55,24 +56,25 @@ export default async function DemenagementPage({
                 }}
               />
             ) : (
-              <p role="status" className="rounded-lg chip-warning-soft px-3 py-2.5 text-[13px]">Le service ouvre bientôt (base à mettre à jour).</p>
+              <p role="status" className="rounded-lg chip-warning-soft px-3 py-2.5 text-[13px]">Le service ouvre bientôt.</p>
             )}
           </CardContent>
         </Card>
 
-        <aside aria-label="Ce qui est inclus" className="lg:self-start">
-          <ul className="divide-y rounded-xl border bg-card">
+        <aside aria-label="Ce qui est inclus" className="lg:sticky lg:top-8 lg:self-start">
+          <h2 className="font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">Ce qui est inclus</h2>
+          <ul className="mt-5 divide-y border-y">
             {[
               { icon: Sparkles, t: "Garantie de remise", d: "Le nettoyage de fin de bail est refait si la régie le refuse à l'état des lieux (selon l'artisan, précisé dans son devis)." },
               { icon: Truck, t: "Tout en une fois", d: "Nettoyage, transport, débarras, peinture, garde-meubles." },
               { icon: Clock3, t: "Devis rapides", d: "Les artisans vous contactent directement." },
               { icon: ShieldCheck, t: "Vos coordonnées protégées", d: "Transmises à trois artisans au plus, jamais revendues ailleurs." },
             ].map(({ icon: Icon, t, d }) => (
-              <li key={t} className="flex gap-3 p-4">
+              <li key={t} className="flex gap-3.5 py-4">
                 <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium">{t}</span>
-                  <span className="mt-0.5 block text-[13px] leading-relaxed text-muted-foreground">{d}</span>
+                  <span className="block text-[14.5px] font-medium text-foreground">{t}</span>
+                  <span className="mt-1 block text-[14px] leading-relaxed text-muted-foreground">{d}</span>
                 </span>
               </li>
             ))}
@@ -81,7 +83,7 @@ export default async function DemenagementPage({
       </div>
 
       {requests.length > 0 && (
-        <section className="mt-10" aria-labelledby="mes-demenagements">
+        <section className="mt-14" aria-labelledby="mes-demenagements">
           <h2 id="mes-demenagements" className="mb-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Vos demandes</h2>
           <ul className="divide-y rounded-xl border bg-card">
             {requests.map((r) => (

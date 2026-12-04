@@ -7,7 +7,6 @@ import {
   computeApporteur, computeSeller,
   type ApporteurStats, type EventRow, type LeadRow, type Period, type PropRow, type SellerStats,
 } from "../dashboard-stats";
-import type { PropertyType } from "../types";
 import { listMyApporteurAlerts, type ApporteurAlert } from "./trust-actions";
 
 /* ── Actions serveur : TABLEAU DE BORD ───────────────────────────────────────
@@ -63,7 +62,7 @@ const propRow = (p: PropDb): PropRow => ({
   id: p.id,
   title: p.title,
   price: Number(p.price),
-  cover: coverOf({ images: p.images ?? [], type: p.type as PropertyType }),
+  cover: coverOf({ images: p.images ?? [] }),
 });
 
 /* Leads apportés, SANS donnée de l'acheteur : fonction `my_apport_leads`

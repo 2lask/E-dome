@@ -6,7 +6,6 @@ import {
   ImagePlus, Loader2, X, ArrowLeft, Star, Sparkles, Check, Circle, AlertCircle, Clapperboard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/ui/page-header";
@@ -516,7 +515,6 @@ export function PublishForm({
       </Button>
       <PageHeader
         className="mb-6"
-        eyebrow={editing ? "Modification" : "Nouvelle annonce"}
         title={editing ? "Modifier l'annonce" : "Publier un bien"}
         description={editing
           ? "Les changements sont visibles dès l'enregistrement."
@@ -536,10 +534,10 @@ export function PublishForm({
       )}
 
       {/* Étapes : avancement réel, chaque étape mène à sa section. */}
-      <nav aria-label="Étapes" className="mb-8">
+      <nav aria-label="Étapes" className="mb-8 lg:max-w-[calc(100%-360px)]">
         <div className="mb-2 flex items-baseline justify-between text-[13px]">
           <span className="font-medium">Avancement</span>
-          <span className="tabular-nums text-muted-foreground">{doneCount}/5 étapes</span>
+          <span className="num text-muted-foreground">{doneCount}/5 étapes</span>
         </div>
         <ol className="grid grid-cols-5 gap-1.5 sm:gap-2">
           {SECTION_TITLES.map((t, i) => (
@@ -563,8 +561,8 @@ export function PublishForm({
         </ol>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
+        <div className="min-w-0 divide-y rounded-xl border bg-card">
           {/* 1 · Le bien ────────────────────────────────────────────────── */}
           <Section n={1} title="Le bien" done={sectionsDone[0]}>
             <div role="radiogroup" aria-label="Vente, location ou reprise de bail" className="grid grid-cols-3 gap-1 rounded-lg bg-subtle p-1">
@@ -573,7 +571,7 @@ export function PublishForm({
                 return (
                   <button key={m.key} type="button" role="radio" aria-checked={on}
                     onClick={() => setD((s) => ({ ...s, tx: m.key === "vente" ? "vente" : "location-lt", reprise: m.key === "reprise", commission: (m.key === "vente") === (s.tx === "vente") ? s.commission : null }))}
-                    className={cn("min-h-10 rounded-md px-1 py-1 text-[13px] leading-tight transition-colors duration-150 md:min-h-9 sm:text-sm", on ? "bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+                    className={cn("min-h-11 rounded-md px-1 py-1 text-[13px] leading-tight transition-colors duration-150 md:min-h-9 sm:text-sm", on ? "bg-card font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
                     {m.label}
                   </button>
                 );
@@ -825,15 +823,15 @@ export function PublishForm({
 
           {/* 5 · Publication ────────────────────────────────────────────── */}
           <Section n={5} title={obligations.title} done={sectionsDone[4]}>
-            <ul className="divide-y rounded-lg border">
+            <ul className="space-y-3.5">
               {obligations.obligations.map((o) => (
-                <li key={o.label} className="px-4 py-3">
-                  <p className="text-sm font-medium">{o.label}</p>
-                  <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">{o.body}</p>
+                <li key={o.label} className="border-l-2 border-border pl-3.5">
+                  <p className="text-[14px] font-medium">{o.label}</p>
+                  <p className="mt-0.5 max-w-[65ch] text-[13px] leading-relaxed text-muted-foreground">{o.body}</p>
                 </li>
               ))}
             </ul>
-            <label className="flex cursor-pointer items-start gap-3">
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg bg-subtle/60 px-4 py-3.5">
               <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} className="mt-0.5 h-4.5 w-4.5 shrink-0 accent-[var(--leman)]" />
               <span className="text-[13px] leading-relaxed">
                 J&apos;atteste {d.reprise ? "être le locataire actuel de ce logement" : `être en droit de ${d.tx === "vente" ? "vendre" : "louer"} ce bien`}, que les informations sont exactes, et
@@ -848,7 +846,7 @@ export function PublishForm({
           </Section>
 
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-lg border border-danger/20 bg-danger-soft px-4 py-3 text-[13px] text-[var(--danger-text)]">
+            <p role="alert" className="flex items-start gap-2 bg-danger-soft px-5 py-3.5 text-[13px] text-[var(--danger-text)] sm:px-7">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {error}
             </p>
           )}
@@ -866,7 +864,7 @@ export function PublishForm({
             }}
           />
 
-          <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex flex-col gap-3 rounded-b-xl bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:sticky lg:bottom-0 lg:z-10">
             <p className={cn("text-[13px]", !valid && tried ? "text-[var(--danger-text)]" : "text-muted-foreground")}>
               {uploading
                 ? "Envoi des photos en cours…"
@@ -880,21 +878,21 @@ export function PublishForm({
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {editing ? "Enregistrer les modifications" : "Publier le bien"}
             </Button>
-          </Card>
+          </div>
         </div>
 
         {/* ── Aperçu en direct + qualité ─────────────────────────────────── */}
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start" aria-label="Aperçu et qualité">
-          <Card className="p-4">
+        <aside className="space-y-8 lg:sticky lg:top-6 lg:self-start" aria-label="Aperçu et qualité">
+          <div>
             <p className="mb-3 text-[13px] font-medium text-muted-foreground">Aperçu dans l&apos;Explorer</p>
             <div className="pointer-events-none" inert aria-label="Aperçu de l'annonce (non cliquable)">
               <ListingCard p={preview} />
             </div>
-          </Card>
-          <Card className="p-4 sm:p-5">
+          </div>
+          <div className="border-t pt-5">
             <div className="flex items-baseline justify-between">
               <p className="text-[15px] font-semibold tracking-[-0.01em]">Qualité de l&apos;annonce</p>
-              <span className="text-[13px] font-medium tabular-nums text-muted-foreground">{qualityScore}/{quality.length}</span>
+              <span className="num text-[13px] font-medium text-muted-foreground">{qualityScore}/{quality.length}</span>
             </div>
             <div className="mt-3 flex gap-1" aria-hidden>
               {quality.map((q) => (
@@ -911,8 +909,8 @@ export function PublishForm({
                 </li>
               ))}
             </ul>
-            <p className="mt-4 border-t pt-3 text-[12px] text-muted-foreground">Une annonce complète reçoit plus de demandes.</p>
-          </Card>
+            <p className="mt-4 text-[12px] text-muted-foreground">Une annonce complète reçoit plus de demandes.</p>
+          </div>
         </aside>
       </div>
     </div>
@@ -921,16 +919,19 @@ export function PublishForm({
 
 function Section({ n, title, aside, done = false, children }: { n: number; title: string; aside?: string; done?: boolean; children: React.ReactNode }) {
   return (
-    <section id={`sec-${n}`} className="scroll-mt-24 rounded-xl border bg-card" aria-labelledby={`sec-${n}-t`}>
-      <div className="flex items-center gap-3 border-b px-5 py-4 sm:px-6">
-        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-medium tabular-nums",
-          done ? "bg-leman text-primary-foreground" : "border text-muted-foreground")}>
-          {done ? <Check className="h-3.5 w-3.5" aria-label="Complété" /> : n}
+    <section id={`sec-${n}`} className="scroll-mt-24 px-5 py-6 sm:px-7 sm:py-8" aria-labelledby={`sec-${n}-t`}>
+      <div className="mb-5 flex items-baseline gap-3">
+        <span className={cn("num w-5 shrink-0 text-[13px] font-medium", done ? "text-leman" : "text-muted-foreground")} aria-hidden>
+          {String(n).padStart(2, "0")}
         </span>
-        <h2 id={`sec-${n}-t`} className="flex-1 text-[15px] font-semibold leading-snug tracking-[-0.01em]">{title}</h2>
-        {aside && <span className="text-[13px] tabular-nums text-muted-foreground">{aside}</span>}
+        <h2 id={`sec-${n}-t`} className="flex-1 text-[17px] font-semibold leading-snug tracking-[-0.012em] md:text-[18px]">
+          {title}
+          {done && <Check className="ml-2 inline h-4 w-4 align-[-2px] text-leman" aria-hidden />}
+          <span className="sr-only">{done ? " (complété)" : ""}</span>
+        </h2>
+        {aside && <span className="num text-[13px] text-muted-foreground">{aside}</span>}
       </div>
-      <div className="space-y-5 p-5 sm:p-6">{children}</div>
+      <div className="space-y-5 sm:pl-8">{children}</div>
     </section>
   );
 }

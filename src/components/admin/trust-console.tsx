@@ -40,7 +40,7 @@ export function TrustConsoleView({ ready, reports, properties }: { ready: boolea
             <div className={cn(PX, "flex gap-1 border-b py-2")} role="radiogroup" aria-label="Filtre">
               {(["ouvert", "tous"] as const).map((f) => (
                 <button key={f} type="button" role="radio" aria-checked={filter === f} onClick={() => setFilter(f)}
-                  className={cn("min-h-9 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
+                  className={cn("min-h-9 rounded-md px-3 text-[13px] max-md:min-h-11 font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring",
                     filter === f ? "bg-leman-soft text-leman-text" : "text-muted-foreground hover:bg-subtle hover:text-foreground")}>
                   {f === "ouvert" ? "Ouverts" : "Tous"}
                 </button>
@@ -115,13 +115,13 @@ function ReportRow({ r }: { r: AdminReport }) {
       <div className="flex shrink-0 gap-2">
         {r.status === "ouvert" ? (
           <>
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => act("traite")}>
+            <Button size="sm" className="max-md:min-h-11" variant="outline" disabled={pending} onClick={() => act("traite")}>
               {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}Traité
             </Button>
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => act("rejete")}>Rejeté</Button>
+            <Button size="sm" className="max-md:min-h-11" variant="outline" disabled={pending} onClick={() => act("rejete")}>Rejeté</Button>
           </>
         ) : (
-          <Button size="sm" variant="ghost" disabled={pending} onClick={() => act("ouvert")}>Rouvrir</Button>
+          <Button size="sm" className="max-md:min-h-11" variant="ghost" disabled={pending} onClick={() => act("ouvert")}>Rouvrir</Button>
         )}
       </div>
     </li>
@@ -153,16 +153,16 @@ function PropertyRow({ p, ready }: { p: ReviewProperty; ready: boolean }) {
             {p.openReports > 0 && <StatusBadge tone="warning" dot>{p.openReports} signalement{p.openReports > 1 ? "s" : ""}</StatusBadge>}
           </div>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
-            {p.city} · <span className="tabular-nums">CHF {formatNumber(p.price)}{unit}</span> · {p.hostName} · publiée le {frDay(zurichDay(p.createdAt))}
+            {p.city} · <span className="num whitespace-nowrap">CHF&nbsp;{formatNumber(p.price)}{unit}</span> · {p.hostName} · publiée le {frDay(zurichDay(p.createdAt))}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
           {!ready ? (
             <span className="text-[12px] text-muted-foreground">Migration 014</span>
           ) : p.verifiedAt ? (
-            <Button size="sm" variant="ghost" disabled={pending} onClick={() => act(false)}>Retirer le badge</Button>
+            <Button size="sm" className="max-md:min-h-11" variant="ghost" disabled={pending} onClick={() => act(false)}>Retirer le badge</Button>
           ) : (
-            <Button size="sm" variant="outline" disabled={pending} onClick={() => setConfirming((c) => !c)} aria-expanded={confirming}>
+            <Button size="sm" className="max-md:min-h-11" variant="outline" disabled={pending} onClick={() => setConfirming((c) => !c)} aria-expanded={confirming}>
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />Vérifier l&apos;annonce
             </Button>
           )}
@@ -171,17 +171,17 @@ function PropertyRow({ p, ready }: { p: ReviewProperty; ready: boolean }) {
       {confirming && ready && !p.verifiedAt && (
         <div className="mt-3 rounded-lg border bg-subtle p-4">
           <label className="flex items-start gap-2.5 text-[13px] leading-relaxed text-secondary-text">
-            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 h-4 w-4 accent-leman" />
+            <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-leman" />
             <span>
               J&apos;ai contrôlé à la main les informations de cette annonce (adresse, photos, prix, description) et
               l&apos;identité de son propriétaire. Le badge « Vérifiée par E-Dome » sera visible de tous.
             </span>
           </label>
           <div className="mt-3 flex gap-2">
-            <Button size="sm" disabled={!checked || pending} onClick={() => act(true)}>
+            <Button size="sm" className="max-md:min-h-11" disabled={!checked || pending} onClick={() => act(true)}>
               {pending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}Poser le badge
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setConfirming(false); setChecked(false); }}>Annuler</Button>
+            <Button size="sm" className="max-md:min-h-11" variant="ghost" onClick={() => { setConfirming(false); setChecked(false); }}>Annuler</Button>
           </div>
         </div>
       )}

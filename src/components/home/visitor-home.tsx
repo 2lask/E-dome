@@ -80,7 +80,7 @@ export function VisitorHome({ biens }: { biens: MyProperty[] }) {
           <Link
             key={href}
             href={href}
-            className="inline-flex min-h-11 items-center rounded-md transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-0 sm:py-1"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md transition-colors sm:min-w-0 sm:justify-start hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:min-h-0 sm:py-1"
           >
             {label}
           </Link>

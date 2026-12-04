@@ -9,6 +9,17 @@
 //  - fonctions (`FEATURES`) : composants réellement présents dans src/ (cités), avec
 //    leur besoin d'un compte et de migrations (supabase/migrations/014 à 017) ;
 //  - visibilité d'une fonction : HYPOTHÈSE (probabilité qu'un visiteur la remarque).
+//
+// Inscription intégrée (décembre 2026, src/components/auth/inline-auth.tsx) :
+//  - /publier est PUBLIC : un visiteur remplit l'annonce ; le compte est demandé
+//    dans une boîte de dialogue au clic sur « Publier le bien » (publish-form.tsx) ;
+//  - favoris, alertes et « Recommander » ouvrent la même boîte sur place, au lieu
+//    d'envoyer vers /auth/* ;
+//  - les pages /auth/* restent atteignables par la navigation (« Créer un compte »,
+//    « Se connecter ») : un clic vers elles reste un mur « page ».
+
+/** Version du modèle : un changement de modèle impose de réajuster κ. */
+export const MODEL_VERSION = "2026-12-inscription-integree";
 
 /** Pages du graphe. access : public | auth | member. */
 export const PAGES = {
@@ -32,7 +43,8 @@ export const PAGES = {
   "/auth/inscription": { access: "auth", label: "Inscription", links: ["/auth/connexion", "/conditions", "/confidentialite", "/"] },
   // Pages membres (src/lib/nav.ts : memberOnly ; fermées par le proxy pour un visiteur).
   "/bienvenue": { access: "member", label: "Bienvenue", links: ["/publier", "/explorer", "/apporteurs", "/tableau-de-bord"] },
-  "/publier": { access: "member", label: "Publier un bien", links: ["/mes-biens"] },
+  // Ouvert aux visiteurs (src/lib/supabase/proxy.ts) : la boîte d'inscription s'ouvre au clic sur « Publier le bien ».
+  "/publier": { access: "public", label: "Publier un bien", links: ["/vendre", "/tarifs", "/aide", "/explorer", "/"] },
   "/mes-biens": { access: "member", label: "Mes biens", links: ["/tableau-de-bord", "/demandes"] },
   "/tableau-de-bord": { access: "member", label: "Tableau de bord", links: ["/demandes", "/messages", "/reglements"] },
   "/demandes": { access: "member", label: "Demandes", links: ["/messages", "/tableau-de-bord"] },
@@ -57,7 +69,7 @@ export const isAuthPage = (p) => p === "/auth/connexion" || p === "/auth/inscrip
 export const FEATURES = {
   contact: { label: "Contacter le propriétaire", page: "/explorer/[id]", requires: [], account: false, visibility: 0.9, src: "src/components/listing/inquiry-form.tsx (visiteurs compris, sans compte)" },
   demande_visite: { label: "Demander une visite", page: "/explorer/[id]", requires: [], account: false, visibility: 0.45, src: "inquiry-form.tsx (type « visite »)" },
-  recommander: { label: "Recommander (lien d'apporteur)", page: "/explorer/[id]", requires: [], account: true, visibility: 0.6, src: "src/components/listing/apporteur-card.tsx (« Créer mon compte gratuit »)" },
+  recommander: { label: "Recommander (lien d'apporteur)", page: "/explorer/[id]", requires: [], account: true, visibility: 0.6, src: "src/components/listing/apporteur-card.tsx (« Créer mon compte gratuit » : boîte d'inscription intégrée)" },
   partager: { label: "Partager l'annonce", page: "/explorer/[id]", requires: [], account: false, visibility: 0.3, src: "src/components/listing/share-button.tsx" },
   favori: { label: "Ajouter aux favoris", page: "/explorer/[id]", requires: ["015"], account: true, visibility: 0.55, src: "src/components/listing/favorite-button.tsx (migration 015)" },
   alerte: { label: "Créer une alerte de recherche", page: "/explorer", requires: ["015"], account: true, visibility: 0.3, src: "src/components/listing/alert-create.tsx (variante bouton)" },
@@ -69,7 +81,7 @@ export const FEATURES = {
   copilote: { label: "Copilote IA", page: "/explorer/[id]", requires: [], account: false, visibility: 0.15, src: "src/components/home/copilot-button.tsx" },
   messagerie: { label: "Messagerie acheteur-propriétaire", page: "/mes-demandes", requires: ["016"], account: true, visibility: 0.7, src: "src/components/demandes/inquiry-thread.tsx (migration 016)" },
   creneaux_visite: { label: "Créneaux de visite", page: "/mes-demandes", requires: ["016"], account: true, visibility: 0.5, src: "inquiry-thread.tsx (migration 016)" },
-  publier: { label: "Publier un bien", page: "/publier", requires: [], account: true, visibility: 1, src: "src/app/(app)/publier" },
+  publier: { label: "Publier un bien", page: "/publier", requires: [], account: true, visibility: 1, src: "src/app/(app)/publier (formulaire ouvert, compte au clic sur « Publier le bien »)" },
   tableau_de_bord: { label: "Tableau de bord", page: "/tableau-de-bord", requires: [], account: true, visibility: 1, src: "src/lib/nav.ts (memberOnly)" },
   dossier: { label: "Dossier locataire", page: "/dossier", requires: [], account: true, visibility: 1, src: "src/app/(app)/dossier" },
   demenagement: { label: "Déménagement", page: "/demenagement", requires: [], account: false, visibility: 1, src: "src/app/(app)/demenagement" },
@@ -89,9 +101,11 @@ export const featureAvailable = (id, migrations) => FEATURES[id].requires.every(
 
 /**
  * Intention portée par un « mur d'inscription » selon la page d'où vient le clic et
- * le rôle. Au niveau 1, un clic vers /auth/* est un lien membre (Publier, Recommander,
- * Tableau de bord…) ; on lui donne ici un SENS selon la page (HYPOTHÈSE documentée) :
- *  - vendeur, bailleur : publier (le CTA « Publier » est partout sur les pages vendeurs) ;
+ * le rôle. Dans les journaux du niveau 1 antérieurs à l'inscription intégrée, un clic
+ * vers /auth/* est un lien membre (Publier, Recommander, Tableau de bord…) ; on lui
+ * donne ici un SENS selon la page (HYPOTHÈSE documentée) :
+ *  - vendeur, bailleur : publier (le CTA « Publier » est partout sur les pages vendeurs ;
+ *    il mène désormais à /publier, ouvert : voir `wallKind`) ;
  *  - apporteur : recommander ;
  *  - depuis une fiche : recommander (module « Recommander », apporteur-card.tsx) ;
  *  - depuis l'Explorer : alerte (si la migration 015 est là), sinon navigation membre ;
@@ -105,6 +119,24 @@ export function wallIntent(fromPage, role, migrations) {
   if (fromPage === "/explorer") return migrations["015"] ? "alerte" : "membre";
   return "membre";
 }
+
+/**
+ * Forme du mur pour une intention :
+ *  - « publier » hors de /publier : le CTA mène au formulaire /publier (public), pas
+ *    à /auth ; le mur viendra au clic sur « Publier le bien » → « formulaire » ;
+ *  - « publier » sur /publier, « recommander » depuis une fiche, « alerte »,
+ *    « favori » : boîte d'inscription intégrée, sans changement de page → « dialogue » ;
+ *  - sinon (« membre », recommander depuis /apporteurs…) : la page /auth/* → « page ».
+ */
+export function wallKind(fromPage, intent) {
+  if (intent === "publier") return fromPage === "/publier" ? "dialogue" : "formulaire";
+  if (intent === "alerte" || intent === "favori") return "dialogue";
+  if (intent === "recommander" && fromPage === "/explorer/[id]") return "dialogue";
+  return "page";
+}
+
+/** Rôles qui publient (objectifs comprendre_vente et comprendre_publication du niveau 1). */
+export const PUBLISHERS = new Set(["vendeur", "bailleur"]);
 
 /** Libellés des intentions. */
 export const INTENT_LABELS = {

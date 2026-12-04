@@ -30,12 +30,13 @@ export function BrandMark({ className, size = 24 }: { className?: string; size?:
   );
 }
 
+/** La marque cliquable : 44 px de haut au moins (cible tactile, DESIGN.md §5.2). */
 export function Brand({ className, href = "/" }: { className?: string; href?: string }) {
   return (
     <Link
       href={href}
       aria-label="E-Dome, accueil"
-      className={cn("inline-flex items-center gap-2 rounded-md", className)}
+      className={cn("inline-flex min-h-11 items-center gap-2 rounded-md pr-1", className)}
     >
       <BrandMark />
       <span className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">E-Dome</span>

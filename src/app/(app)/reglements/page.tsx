@@ -6,9 +6,8 @@ import { getMyPayout, listMySettlements } from "@/lib/supabase/settlement-action
 import { SettlementCard } from "@/components/reglements/settlement-card";
 import { PayoutForm } from "@/components/reglements/payout-form";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { StatCard } from "@/components/ui/stat-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatNumber } from "@/lib/format";
 
@@ -45,11 +44,12 @@ export default async function ReglementsPage() {
         }
       />
 
-      <StatGrid cols={3} className="mb-10 grid-cols-1 sm:grid-cols-3">
-        <StatCard label="À payer" value={`${formatNumber(dueOut)} CHF`} hint={openOut > 0 ? `${openOut} règlement${openOut > 1 ? "s" : ""} en attente` : undefined} />
-        <StatCard label="À recevoir" value={`${formatNumber(pendingIn)} CHF`} tone={pendingIn > 0 ? "commission" : "default"} hint={openIn > 0 ? `${openIn} règlement${openIn > 1 ? "s" : ""} en cours` : undefined} />
-        <StatCard label="Déjà reçu" value={`${formatNumber(received)} CHF`} />
-      </StatGrid>
+      {/* Chiffres clés : une rangée sans cadre. */}
+      <div className="mb-10 grid grid-cols-1 divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <StatCard bare className="py-4 sm:py-5 sm:pr-6" label="À payer" value={`${formatNumber(dueOut)} CHF`} hint={openOut > 0 ? `${openOut} règlement${openOut > 1 ? "s" : ""} en attente` : "rien en attente"} />
+        <StatCard bare className="py-4 sm:px-6 sm:py-5" label="À recevoir" value={`${formatNumber(pendingIn)} CHF`} tone={pendingIn > 0 ? "commission" : "default"} hint={openIn > 0 ? `${openIn} règlement${openIn > 1 ? "s" : ""} en cours` : "rien en cours"} />
+        <StatCard bare className="py-4 sm:py-5 sm:pl-6" label="Déjà reçu" value={`${formatNumber(received)} CHF`} hint="confirmé par vous" />
+      </div>
 
       {!ready && (
         <p role="status" className="mb-6 flex items-start gap-3 rounded-lg border bg-card px-4 py-3 text-[13px]">
@@ -59,7 +59,7 @@ export default async function ReglementsPage() {
       )}
 
       {!payout && toReceive.length > 0 && (
-        <p className="mb-6 flex items-start gap-3 rounded-lg border border-[var(--warning-soft)] bg-warning-soft px-4 py-3 text-[13px] text-[var(--warning-text)]">
+        <p className="mb-6 flex items-start gap-3 rounded-lg bg-warning-soft px-4 py-3 text-[13px] text-[var(--warning-text)]">
           <Wallet className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <span><strong className="font-semibold">Indiquez où vous payer</strong> (TWINT ou IBAN) : sans cela, on ne peut pas vous verser vos gains.</span>
         </p>
@@ -80,13 +80,14 @@ export default async function ReglementsPage() {
               icon={ArrowDownLeft}
               title="Rien pour l'instant"
               description="Présentez un contact sur un bien à prime ou répondez à une recherche : chaque acceptation apparaît ici."
+              className="items-start rounded-none border-x-0 border-b-0 bg-transparent px-0 py-6 text-left"
             />
           ) : (
             <ul className="space-y-3">{toReceive.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
           )}
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]" aria-label="Coordonnées et calcul">
+        <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10" aria-label="Coordonnées et calcul">
           <Card>
             <CardHeader className="border-b">
               <CardTitle>Où vous payer</CardTitle>
@@ -96,12 +97,10 @@ export default async function ReglementsPage() {
               <PayoutForm initial={payout} />
             </CardContent>
           </Card>
-          <Card className="h-fit">
-            <CardHeader className="border-b">
-              <CardTitle>Comment c&apos;est calculé</CardTitle>
-              <CardDescription>La répartition de chaque commission.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-5 text-[13px] leading-relaxed text-muted-foreground sm:pt-6">
+          <div className="h-fit border-t pt-5 lg:border-t-0 lg:pt-6">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em]">Comment c&apos;est calculé</h2>
+            <p className="mt-1 text-[13px] text-muted-foreground">La répartition de chaque commission.</p>
+            <div className="mt-5 space-y-3 text-[13px] leading-relaxed text-muted-foreground">
               {/* La répartition réelle de chaque commission : 88 % / 12 %. */}
               <div aria-hidden>
                 <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
@@ -109,14 +108,14 @@ export default async function ReglementsPage() {
                   <span className="h-full w-[12%] bg-chart-5" />
                 </div>
                 <div className="mt-2 flex justify-between text-[12px]">
-                  <span><strong className="font-semibold tabular-nums text-foreground">88 %</strong> apporteur</span>
-                  <span><strong className="font-semibold tabular-nums text-foreground">12 %</strong> E-Dome</span>
+                  <span><strong className="num font-semibold text-foreground">88&nbsp;%</strong> apporteur</span>
+                  <span><strong className="num font-semibold text-foreground">12&nbsp;%</strong> E-Dome</span>
                 </div>
               </div>
               <p>Montant fixe annoncé, dû à l&apos;acceptation. La part E-Dome (12 %, 3 CHF minimum) est comprise dans ce montant : l&apos;apporteur reçoit le net, le payeur ne paie jamais plus que l&apos;annonce.</p>
               <p>Phase pilote : la part E-Dome est enregistrée mais pas encore encaissée ; elle le sera avec le paiement intégré.</p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </section>
       </div>
     </div>
@@ -127,7 +126,7 @@ function SectionTitle({ id, title, count }: { id: string; title: string; count: 
   return (
     <div className="mb-4 flex items-center gap-2">
       <h2 id={id} className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{title}</h2>
-      {count > 0 && <Badge variant="secondary">{count}</Badge>}
+      {count > 0 && <span className="num text-[13px] font-medium text-muted-foreground">{count}</span>}
     </div>
   );
 }

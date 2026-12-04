@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyThreads } from "@/lib/supabase/link-message-actions";
 import { LinkInbox } from "@/components/messages/link-inbox";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { StatCard } from "@/components/ui/stat-card";
 
 export const metadata: Metadata = { title: "Messages", robots: { index: false } };
 
@@ -26,12 +26,12 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         description="Une conversation par lien : disponibilités, visites, questions sur le bien. Les demandes des acheteurs restent dans Demandes."
       />
       {showStats && (
-        <StatGrid className="mb-8">
-          <StatCard label="Conversations" value={String(threads.length)} />
-          <StatCard label="Non lus" value={String(unread)} tone={unread > 0 ? "accent" : "default"} />
-          <StatCard label="Avec mes apporteurs" value={String(threads.filter((t) => t.role === "vendeur").length)} />
-          <StatCard label="Avec des propriétaires" value={String(threads.filter((t) => t.role === "apporteur").length)} />
-        </StatGrid>
+        <div className="mb-8 grid grid-cols-2 gap-y-4 border-y py-4 sm:py-5 md:grid-cols-4 md:divide-x">
+          <StatCard bare className="pr-3 md:pr-6" label="Conversations" value={String(threads.length)} />
+          <StatCard bare className="pl-3 md:px-6" label="Non lus" value={String(unread)} tone={unread > 0 ? "accent" : "default"} />
+          <StatCard bare className="pr-3 md:px-6" label="Avec mes apporteurs" value={String(threads.filter((t) => t.role === "vendeur").length)} />
+          <StatCard bare className="pl-3 md:pl-6" label="Avec des propriétaires" value={String(threads.filter((t) => t.role === "apporteur").length)} />
+        </div>
       )}
       <LinkInbox threads={threads} ready={ready} initial={sp.l ?? null} userId={user.id} />
     </div>

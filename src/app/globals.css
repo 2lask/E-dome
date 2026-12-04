@@ -216,12 +216,14 @@
   --font-serif: var(--font-serif);
   --font-display: var(--font-display);
 
-  /* Trois rayons (DESIGN.md §4) : 6 px (petits éléments), 10 px (contrôles),
-     14 px (cartes et panneaux). Les grands rayons historiques (2xl, 3xl…)
-     sont ramenés à 14 px pour que tout le site s'aligne d'un coup. */
+  /* Trois rayons (DESIGN.md §4) : 6 px (petits éléments, `rounded-md`),
+     10 px (contrôles, `rounded-lg`), 14 px (cartes et panneaux, `rounded-xl`).
+     `rounded-md` valait 8 px, un quatrième rayon que le document ne
+     connaissait pas : aligné sur 6 px (v2). Les grands rayons historiques
+     (2xl, 3xl…) sont ramenés à 14 px pour que tout le site s'aligne d'un coup. */
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-md: 6px;
   --radius-lg: 10px;
   --radius-xl: 14px;
   --radius-2xl: 14px;
@@ -259,6 +261,15 @@
      explicite l'emporte (couche base). */
   svg.lucide {
     stroke-width: 1.75;
+  }
+  /* Filet de sécurité (DESIGN.md v2 §5.14) : `coverOf()` renvoie une chaîne
+     vide pour un bien sans photo. Un `<img>` resté sans source s'affiche
+     alors en aplat `--subtle`, sans icône d'image cassée ni texte de
+     remplacement, en attendant d'être remplacé par `<Cover>`. */
+  img:not([src]),
+  img[src=""] {
+    background-color: var(--subtle);
+    color: transparent;
   }
 }
 

@@ -3,15 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Check, Copy, Eye, FileText, Handshake, Inbox, Link2, Megaphone, MessageSquare, MousePointerClick, Plus, QrCode,
-  Building2, Coins, Share2, PlayCircle,
+  ArrowRight, Check, Copy, FileText, Inbox, Link2, Megaphone, MessageSquare, MousePointerClick, Plus, QrCode,
+  Building2, Share2, PlayCircle,
 } from "lucide-react";
 import { TrendChart } from "./trend-chart";
 import { LiveActivity } from "./live-activity";
 import { LiveNow, SourcesCard } from "./sources-card";
 import { ApporteurAlertsCard } from "./apporteur-alerts";
+import { MetricStrip, PropertyThumb } from "./metric-strip";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,10 +25,11 @@ import { cn } from "@/lib/utils";
 /* ── Tableau de bord (vue) ───────────────────────────────────────────────────
    Deux casquettes, un écran : « Mes ventes » (vendeur, agence) et « Mes
    apports » (apporteur). Chiffres réels, recalculés à chaque événement reçu en
-   direct. Présentation (DESIGN.md) : PageHeader posé sur le fond, onglets
-   soulignés et période en contrôle segmenté, chiffres clés en StatGrid, puis
+   direct. Présentation (DESIGN.md v2, modèle Stripe Home) : PageHeader posé
+   sur le fond, onglets soulignés et période en contrôle segmenté, puis UN
+   chiffre principal et les autres en rangée sans cadre (`MetricStrip`), puis
    des cartes blanches bordées (graphique, entonnoir, provenance, tableaux).
-   Le laiton n'écrit que les montants de commission. */
+   Le laiton n'écrit que les montants de commission non nuls. */
 
 const chf = (n: number) => `${formatNumber(Math.round(n))} CHF`;
 const pct = (n: number) => `${String(n).replace(".", ",")} %`;
@@ -71,7 +72,7 @@ export function DashboardView({ data, period, titles, initialTab }: { data: Dash
       />
 
       {(s || a) && (
-        <div className={cn("mb-6 md:flex md:items-end md:justify-between md:gap-6", s && a && "md:border-b")}>
+        <div className={cn("mb-8 md:flex md:items-end md:justify-between md:gap-6", s && a && "md:border-b")}>
           {s && a ? (
             <Tabs value={tab} defaultValue={tab} onValueChange={(v) => setTab(v as "ventes" | "apports")}>
               <TabsList variant="line" aria-label="Vue" className="md:border-b-0">
@@ -79,8 +80,8 @@ export function DashboardView({ data, period, titles, initialTab }: { data: Dash
                 <TabsTrigger value="apports">Mes apports</TabsTrigger>
               </TabsList>
             </Tabs>
-          ) : <span className="hidden md:block" />}
-          <div className={cn("flex flex-wrap items-center justify-between gap-x-5 gap-y-3 md:justify-end", s && a ? "mt-4 md:mt-0 md:pb-2" : "")}>
+          ) : null}
+          <div className={cn("flex flex-wrap items-center justify-between gap-x-5 gap-y-3", s && a ? "mt-4 md:mt-0 md:justify-end md:pb-2" : "md:w-full")}>
             {showApports && a ? <LiveNow count={a.liveNow} what="sur vos liens" /> : s ? <LiveNow count={s.liveNow} what="sur vos annonces" /> : null}
             <PeriodSwitch period={period} apports={tab === "apports"} />
           </div>
@@ -88,8 +89,8 @@ export function DashboardView({ data, period, titles, initialTab }: { data: Dash
       )}
 
       {!data.ready && (
-        <p role="status" className="chip-warning-soft mb-6 rounded-lg px-4 py-3 text-[13px] leading-relaxed">
-          Le suivi des vues et des liens d&apos;apporteurs s&apos;active avec la mise à jour de la base (migration 009). Les leads sont déjà comptés.
+        <p role="status" className="mb-6 rounded-lg bg-subtle px-4 py-3 text-[13px] leading-relaxed text-secondary-text">
+          Le suivi des vues et des liens d&apos;apporteurs arrive très bientôt. Les leads sont déjà comptés.
         </p>
       )}
 
@@ -146,23 +147,25 @@ function PeriodSwitch({ period, apports }: { period: Period; apports: boolean })
 function SellerPanel({ s, titles, linkIds, period }: { s: NonNullable<Dashboard["seller"]>; titles: Record<string, string>; linkIds: string[]; period: Period }) {
   return (
     <div className="space-y-4">
-      <section aria-label="Chiffres clés">
-        <StatGrid>
-          <StatCard icon={Eye} label="Vues" value={formatNumber(s.views)} hint={`${formatNumber(s.visitors)} ${plural(s.visitors, "visiteur unique", "visiteurs uniques")}`} />
-          <StatCard icon={Inbox} label="Leads" value={formatNumber(s.leads)} hint={`${pct(s.conversion)} de conversion`} />
-          <StatCard icon={Handshake} label="Ventes" value={formatNumber(s.sales)} hint={`${s.visits} ${plural(s.visits, "visite")} · ${s.offers} ${plural(s.offers, "offre")}`} />
-          <StatCard icon={Coins} label="Commissions dues" value={chf(s.commissions)} tone="commission" hint={`${pct(s.viaApporteurs)} des vues via un apporteur`} />
-        </StatGrid>
-      </section>
+      <MetricStrip
+        label="Chiffres clés"
+        className="mb-8"
+        primary={{ label: `Vues sur ${period} jours`, value: formatNumber(s.views), hint: `${formatNumber(s.visitors)} ${plural(s.visitors, "visiteur unique", "visiteurs uniques")}` }}
+        items={[
+          { label: "Leads", value: formatNumber(s.leads), hint: `${pct(s.conversion)} de conversion` },
+          { label: "Ventes", value: formatNumber(s.sales), hint: `${s.visits} ${plural(s.visits, "visite")} · ${s.offers} ${plural(s.offers, "offre")}` },
+          { label: "Commissions dues", value: chf(s.commissions), commission: true, hint: `${pct(s.viaApporteurs)} des vues via un apporteur` },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
           <section aria-label="Vues et leads">
-            <CardHeader className="border-b">
+            <CardHeader className="pb-0 sm:pb-0">
               <CardTitle>Vues et leads</CardTitle>
               <CardDescription>Par jour, sur {period} jours</CardDescription>
             </CardHeader>
-            <div className={cn(PX, "py-5 sm:py-6")}>
+            <div className={cn(PX, "pb-5 pt-5 sm:pb-6")}>
               <TrendChart series={s.series} />
               <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-4 text-[13px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><Share2 className="h-3.5 w-3.5" aria-hidden /><span className="font-semibold tabular-nums text-foreground">{s.shares}</span> {plural(s.shares, "partage")}</span>
@@ -251,23 +254,25 @@ function SellerPanel({ s, titles, linkIds, period }: { s: NonNullable<Dashboard[
 function ApporteurPanel({ a, titles, linkIds, period }: { a: NonNullable<Dashboard["apporteur"]>; titles: Record<string, string>; linkIds: string[]; period: Period }) {
   return (
     <div className="space-y-4">
-      <section aria-label="Chiffres clés">
-        <StatGrid>
-          <StatCard icon={MousePointerClick} label="Clics sur mes liens" value={formatNumber(a.clicks)} hint={`${formatNumber(a.visitors)} ${plural(a.visitors, "personne")}`} />
-          <StatCard icon={Inbox} label="Leads apportés" value={formatNumber(a.leads)} hint="contacts reçus par les vendeurs" />
-          <StatCard icon={Handshake} label="Ventes" value={formatNumber(a.sales)} hint={`${chf(a.revenueGenerated)} de ventes générées`} />
-          <StatCard icon={Coins} label="Gains nets" value={chf(a.commissionsEarned)} tone="commission" hint={`≈ ${chf(a.commissionsPending)} net en cours`} />
-        </StatGrid>
-      </section>
+      <MetricStrip
+        label="Chiffres clés"
+        className="mb-8"
+        primary={{ label: "Gains nets", value: chf(a.commissionsEarned), commission: true, hint: a.commissionsPending > 0 ? `≈ ${chf(a.commissionsPending)} net encore en cours` : "Aucun gain en cours pour l'instant" }}
+        items={[
+          { label: "Clics sur mes liens", value: formatNumber(a.clicks), hint: `${formatNumber(a.visitors)} ${plural(a.visitors, "personne")}` },
+          { label: "Leads apportés", value: formatNumber(a.leads), hint: "contacts reçus par les vendeurs" },
+          { label: "Ventes", value: formatNumber(a.sales), hint: `${chf(a.revenueGenerated)} de ventes générées` },
+        ]}
+      />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="min-w-0 lg:col-span-2">
           <section aria-label="Clics et leads de mes liens">
-            <CardHeader className="border-b">
+            <CardHeader className="pb-0 sm:pb-0">
               <CardTitle>Clics et leads de mes liens</CardTitle>
               <CardDescription>Par jour, sur {period} jours</CardDescription>
             </CardHeader>
-            <div className={cn(PX, "py-5 sm:py-6")}>
+            <div className={cn(PX, "pb-5 pt-5 sm:pb-6")}>
               <TrendChart series={a.series} viewsLabel="Clics" />
             </div>
           </section>
@@ -295,7 +300,7 @@ function ApporteurPanel({ a, titles, linkIds, period }: { a: NonNullable<Dashboa
               {a.links.map((l) => (
                 <li key={l.code} className={cn(PX, "flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:gap-6")}>
                   <Link href={`/explorer/${l.propertyId}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-md">
-                    <Thumb src={l.cover} />
+                    <PropertyThumb src={l.cover} />
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-medium group-hover:underline">{l.title}</span>
                       <span className="block truncate font-mono text-[12px] text-muted-foreground">ref={l.code}</span>
@@ -305,7 +310,7 @@ function ApporteurPanel({ a, titles, linkIds, period }: { a: NonNullable<Dashboa
                     <Cell label="Clics" value={formatNumber(l.clicks)} />
                     <Cell label="Leads" value={formatNumber(l.leads)} />
                     <Cell label="Ventes" value={formatNumber(l.sales)} />
-                    <Cell label="Gagné (net)" value={chf(l.earned)} commission />
+                    <Cell label="Gagné (net)" value={chf(l.earned)} commission={l.earned > 0} />
                   </dl>
                   <span className="flex flex-wrap gap-2">
                     <Button variant="outline" size="sm" asChild className="max-md:min-h-11 max-md:flex-1">
@@ -363,7 +368,7 @@ function ApporteurPanel({ a, titles, linkIds, period }: { a: NonNullable<Dashboa
               {a.leadList.map((l) => (
                 <li key={l.id} className={cn(PX, "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 text-[13px] md:flex md:gap-6")}>
                   <span className="flex min-w-0 flex-1 items-center gap-3">
-                    {l.cover ? <Thumb src={l.cover} /> : null}
+                    <PropertyThumb src={l.cover} />
                     <span className="min-w-0">
                       <span className="block truncate text-[14px] font-medium">{l.title}</span>
                       <span className="block text-[12px] text-muted-foreground">Lead du {new Date(l.createdAt).toLocaleDateString("fr-CH")}</span>
@@ -421,7 +426,7 @@ function Money({ label, value, tone, hint, className }: { label: string; value: 
   return (
     <div className={cn("min-w-0 px-5 py-4 sm:px-6 sm:py-5", className)}>
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-1.5 truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums sm:text-[22px]", tone === "commission" ? "text-laiton" : "text-foreground")}>
+      <dd className={cn("mt-1.5 truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums sm:text-[22px]", tone === "commission" && value > 0 ? "text-laiton" : "text-foreground")}>
         {chf(value)}
       </dd>
       {hint && <dd className="mt-1 text-[12px] text-muted-foreground">{hint}</dd>}
@@ -503,7 +508,7 @@ function TopApporteurs({ rows }: { rows: NonNullable<Dashboard["seller"]>["topAp
             </TableCell>
             <TableCell className="text-right">{x.leads}</TableCell>
             <TableCell className="hidden text-right sm:table-cell">{x.sales}</TableCell>
-            <TableCell className={cn("whitespace-nowrap text-right font-semibold text-laiton", edgeR)}>{chf(x.commissions)}</TableCell>
+            <TableCell className={cn("whitespace-nowrap text-right font-semibold", x.commissions > 0 ? "text-laiton" : "text-foreground", edgeR)}>{chf(x.commissions)}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -528,7 +533,7 @@ function ListingTable({ rows }: { rows: NonNullable<Dashboard["seller"]>["topLis
           <TableRow key={p.id}>
             <TableCell className={cn(edgeL, "py-2")}>
               <Link href={`/explorer/${p.id}`} className="group flex min-h-11 items-center gap-3 rounded-md">
-                <Thumb src={p.cover} className="hidden sm:block" />
+                <PropertyThumb src={p.cover} className="hidden sm:flex" />
                 <span className="line-clamp-2 font-medium group-hover:underline">{p.title}</span>
               </Link>
             </TableCell>
@@ -548,13 +553,6 @@ function Cell({ label, value, commission = false }: { label: string; value: stri
       <dt className="text-[12px] text-muted-foreground">{label}</dt>
       <dd className={cn("mt-0.5 whitespace-nowrap font-semibold tabular-nums", commission ? "text-laiton" : "text-foreground")}>{value}</dd>
     </div>
-  );
-}
-
-function Thumb({ src, className }: { src: string; className?: string }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" className={cn("h-10 w-12 shrink-0 rounded-md border object-cover", className)} />
   );
 }
 

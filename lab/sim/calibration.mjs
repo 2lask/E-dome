@@ -3,15 +3,18 @@
 // sans bug injecté et les sessions jouées jusqu'au bout, puis en tire :
 //   - les comptes de transitions entre pages (par rôle et tous rôles) ;
 //   - par page : arrivées, temps passé, actions sans navigation, incidents ;
-//   - la part des arrivées sur /auth/* qui déclenchent la frustration « inscription forcée » ;
+//   - la part des murs d'inscription (arrivées sur /auth/* et boîtes d'inscription
+//     intégrées) qui déclenchent la frustration « inscription forcée » ;
 //   - le taux de remplissage du contact par visite de fiche ;
 //   - l'entonnoir mesuré (pour la comparaison du mode « calibrate »).
 import { readdirSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readEvents } from "../analysis/aggregate.mjs";
-import { discoveryReached, isAuthPage } from "./model/site.mjs";
+import { discoveryReached, isAuthPage, MODEL_VERSION, PUBLISHERS } from "./model/site.mjs";
 
-const PLAYED = new Set(["success", "abandon", "timeout"]);
+/* « blocked » : intention atteinte puis arrêtée par la lecture seule (boîte
+   d'inscription au clic sur « Publier le bien », lab/policies/decide.mjs). */
+const PLAYED = new Set(["success", "abandon", "timeout", "blocked"]);
 
 /** Sessions jouées des campagnes de niveau 1 valides. filter(runId) permet un découpage (validation croisée). */
 export function loadLevel1Sessions(runsDir, { filter = () => true } = {}) {
@@ -58,6 +61,7 @@ export function loadLevel1Sessions(runsDir, { filter = () => true } = {}) {
         consoleErrors: list.filter((e) => e.type === "console_error" && !e.data.labInduced && !e.data.ignored).map((e) => e.page),
         missing: list.filter((e) => e.type === "element_missing").map((e) => e.page),
         contactFills: list.filter((e) => e.type === "form_fill" && e.page === "/explorer/[id]").length,
+        dialogs: list.filter((e) => e.type === "signup_dialog").length,
       });
     }
     runs.push({ run, sessions: kept, seed: start.data.seed, agents: start.data.agents, populationFingerprint: start.data.populationFingerprint });
@@ -110,6 +114,7 @@ export function buildCalibration(loaded) {
       }
     }
     if (s.contactFills > 0) inc((fiche[s.role] ??= { visits: 0, fills: 0 }), "fills");
+    authArrivals += s.dialogs ?? 0; // une boîte d'inscription intégrée est un mur, sans changement de page
   }
   const pageStats = {};
   for (const [p, v] of Object.entries(pages)) {
@@ -122,11 +127,32 @@ export function buildCalibration(loaded) {
       missingRate: Math.round((v.missing / v.arrivals) * 1000) / 1000,
     };
   }
+  /* Part des vendeurs et bailleurs arrivés sur /publier qui atteignent la boîte
+     d'inscription au clic sur « Publier le bien ». Seules les sessions jouées avec
+     la politique qui le permet (drapeau publishBlocked présent) comptent : avant,
+     le bouton était hors de portée de l'agent. */
+  const pw = {};
+  for (const s of sessions) {
+    if (!PUBLISHERS.has(s.role) || !("publishBlocked" in s.flags) || !s.pages.has("/publier")) continue;
+    const r = (pw[s.role] ??= { n: 0, k: 0 });
+    r.n++;
+    if (s.flags.publishBlocked) r.k++;
+  }
+  const publishWallRate = {};
+  let pwN = 0;
+  let pwK = 0;
+  for (const [role, v] of Object.entries(pw)) {
+    publishWallRate[role] = Math.round((v.k / v.n) * 1000) / 1000;
+    pwN += v.n;
+    pwK += v.k;
+  }
+  if (pwN) publishWallRate._all = Math.round((pwK / pwN) * 1000) / 1000;
   const contactFillRate = {};
   for (const [r, v] of Object.entries(fiche)) contactFillRate[r] = v.visits ? Math.round((v.fills / v.visits) * 1000) / 1000 : 0;
   const personas = new Set(sessions.map((s) => `${s.populationFingerprint}:${s.agent}`));
   return {
     v: 1,
+    modelVersion: MODEL_VERSION,
     source: "lab/runs/*/events.jsonl (niveau 1, lecture seule, visiteurs anonymes)",
     runs: runs.map((r) => r.run),
     sessions: sessions.length,
@@ -136,6 +162,8 @@ export function buildCalibration(loaded) {
     pages: pageStats,
     authFrustrationRate: authArrivals ? Math.round((authFrustrations / authArrivals) * 1000) / 1000 : 0.9,
     contactFillRate,
+    publishWallRate,
+    publishWallSessions: pwN,
     funnel: measureFunnel(sessions),
   };
 }
@@ -159,6 +187,7 @@ export function funnelOf(records) {
     mur: rate(by((r) => r.wall)),
     succes: rate(by((r) => r.result === "success")),
     abandon: rate(by((r) => r.result === "abandon")),
+    bloque: rate(by((r) => r.result === "blocked")),
     pagesMoyennes: n ? records.reduce((s, r) => s + r.pagesCount, 0) / n : 0,
     pasMoyens: n ? records.reduce((s, r) => s + r.steps, 0) / n : 0,
     raisons: reasons,
@@ -166,12 +195,25 @@ export function funnelOf(records) {
   };
 }
 
+/**
+ * Journaux antérieurs à la boîte d'inscription intégrée : un vendeur ou un
+ * bailleur arrêté AU MUR DE PUBLICATION (publication tentée, mur atteint,
+ * session finie sur /publier ou /auth/*) était compté « abandon ». C'est la
+ * même situation que `publishBlocked` aujourd'hui : intention atteinte, bloquée
+ * par la lecture seule (lab/policies/decide.mjs : readOnlyOutcome).
+ */
+export function legacyBlocked(s) {
+  if (s.result !== "abandon" || !PUBLISHERS.has(s.role) || !s.flags?.publishAttempt || !s.flags?.loginWall) return false;
+  return s.endPage === "/publier" || isAuthPage(s.endPage);
+}
+
 /** Normalise une session du niveau 1 vers le format commun de funnelOf. */
 export function level1Record(s) {
+  const blocked = s.result === "blocked" || legacyBlocked(s);
   return {
     role: s.role,
-    result: s.result,
-    reason: s.reason,
+    result: blocked ? "blocked" : s.result,
+    reason: blocked ? "inscription_au_publier" : s.reason,
     endPage: s.endPage,
     steps: s.steps,
     pagesCount: s.pages.size,
@@ -199,6 +241,7 @@ export const CALIBRATION_STEPS = [
   { key: "mur", label: "Mur d'inscription atteint", kind: "rate", major: true },
   { key: "succes", label: "Objectifs du niveau 1 atteints", kind: "rate", major: true },
   { key: "abandon", label: "Abandon", kind: "rate", major: true },
+  { key: "bloque", label: "Intention bloquée par la lecture seule (inscription au clic sur « Publier le bien »)", kind: "rate", major: false },
   { key: "pagesMoyennes", label: "Pages distinctes par session", kind: "mean", major: false },
   { key: "pasMoyens", label: "Pas par session", kind: "mean", major: false },
 ];

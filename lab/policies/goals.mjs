@@ -2,6 +2,14 @@
 // oracle dans l'URL et le DOM (docs/LABO-IA.md §4.1). Les objectifs d'écriture
 // (creer_compte, publier_bien, obtenir_lien_apporteur, conclure_vente…) attendent
 // l'étape 6.
+//
+// Inscription intégrée (décembre 2026) : /publier est ouvert aux visiteurs, le
+// compte n'est demandé qu'au clic sur « Publier le bien », dans une boîte de
+// dialogue ; favoris, alertes et « Recommander » ouvrent la même boîte sur place.
+// En lecture seule, un agent ne peut pas aller plus loin que cette boîte : un
+// vendeur qui l'atteint au moment de publier a ATTEINT son intention, bloquée
+// par la lecture seule (drapeau `publishBlocked`, étape « inscription »). Ce
+// n'est pas un abandon sans progrès (voir `readOnlyOutcome`, decide.mjs).
 
 const visited = (s, p) => s.visited.has(p);
 const visitedPrefix = (s, p) => [...s.visited].some((v) => v === p || v.startsWith(`${p}/`));
@@ -37,6 +45,7 @@ export const GOALS = {
       { id: "vendre", label: "Lit « Vendre »", test: (s) => visited(s, "/vendre") },
       { id: "tarifs", label: "Lit « Tarifs »", test: (s) => visited(s, "/tarifs") },
       { id: "publier", label: "Essaie de publier", test: (s) => s.flags.publishAttempt, optional: true },
+      { id: "inscription", label: "Atteint l'inscription au clic sur « Publier le bien » (bloqué : lecture seule)", test: (s) => s.flags.publishBlocked, optional: true, readOnlyWall: true },
     ],
   },
   comprendre_publication: {
@@ -47,6 +56,7 @@ export const GOALS = {
       { id: "tarifs", label: "Lit « Tarifs »", test: (s) => visited(s, "/tarifs") },
       { id: "aide", label: "Lit « Aide »", test: (s) => visited(s, "/aide") },
       { id: "publier", label: "Essaie de publier", test: (s) => s.flags.publishAttempt },
+      { id: "inscription", label: "Atteint l'inscription au clic sur « Publier le bien » (bloqué : lecture seule)", test: (s) => s.flags.publishBlocked, optional: true, readOnlyWall: true },
     ],
   },
   comprendre_apport: {
@@ -69,6 +79,14 @@ export function reachedSteps(goalId, state) {
 /** Réussite = toutes les étapes non facultatives atteintes. */
 export function goalSuccess(goalId, state) {
   return GOALS[goalId].steps.filter((st) => !st.optional).every((st) => st.test(state));
+}
+
+/** Objectifs dont la publication fait partie : un vendeur ou un bailleur. */
+export const PUBLISH_GOALS = ["comprendre_vente", "comprendre_publication"];
+
+/** L'objectif est-il arrêté par la lecture seule (boîte d'inscription atteinte) ? */
+export function goalBlocked(goalId, state) {
+  return GOALS[goalId].steps.some((st) => st.readOnlyWall && st.test(state));
 }
 
 /** Progression globale 0..1 sur les objectifs du persona. */

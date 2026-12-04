@@ -170,7 +170,7 @@ export function CommandMenu({ member }: { member: boolean }) {
               aria-activedescendant={results[active] ? `cmd-${results[active].id}` : undefined}
               className="h-14 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
             />
-            <kbd className="hidden rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground sm:block">Échap</kbd>
+            <kbd className="hidden rounded-md border px-1.5 py-0.5 text-[12px] text-muted-foreground sm:block">Échap</kbd>
           </div>
 
           <div ref={listRef} id="command-list" role="listbox" className="max-h-[min(420px,60vh)] overflow-y-auto p-2">
@@ -216,7 +216,7 @@ export function CommandMenu({ member }: { member: boolean }) {
             )}
           </div>
 
-          <div className="flex items-center gap-4 border-t bg-subtle/60 px-4 py-2 text-[11.5px] text-muted-foreground">
+          <div className="flex items-center gap-4 border-t bg-subtle/60 px-4 py-2 text-[12px] text-muted-foreground">
             <span><kbd className="font-mono">↑↓</kbd> naviguer</span>
             <span><kbd className="font-mono">↵</kbd> ouvrir</span>
             <span className="ml-auto"><kbd className="font-mono">⌘K</kbd> / <kbd className="font-mono">Ctrl K</kbd></span>

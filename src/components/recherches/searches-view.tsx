@@ -35,7 +35,8 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        className="mb-8"
+        variant="display"
+        className="mb-10 pt-2 md:mb-14 md:pt-10"
         title="Recherches à récompense"
         description="Des gens cherchent un logement, des agences cherchent des vendeurs, et récompensent qui les aide. Vous connaissez la bonne personne ou le bon bien ? Proposez-le."
         actions={
@@ -48,7 +49,7 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
       {!ready && (
         <div role="status" className="mb-6 flex items-start gap-3 rounded-xl border bg-card p-4 text-[13px]">
           <Database className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-          <p><span className="font-medium">Base à mettre à jour.</span> Les recherches attendent la migration <code className="rounded bg-subtle px-1 font-mono">supabase/migrations/004_recherches.sql</code>.</p>
+          <p><span className="font-medium">Bientôt disponible.</span> Les recherches à récompense ne sont pas encore ouvertes.</p>
         </div>
       )}
 
@@ -65,7 +66,7 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
                     aria-checked={kind === k}
                     onClick={() => setKind(k)}
                     className={cn(
-                      "h-8 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 max-md:h-11 max-md:px-4",
+                      "h-8 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring max-md:h-11 max-md:px-4",
                       kind === k ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -83,9 +84,9 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
                 </div>
               )}
             </div>
-            <p className="shrink-0 text-[13px] text-muted-foreground tabular-nums">
+            <p className="num shrink-0 text-[13px] text-muted-foreground">
               {formatNumber(searches.length)} recherche{searches.length > 1 ? "s" : ""} ·{" "}
-              <span className="font-semibold text-laiton">{formatNumber(total)} CHF</span> de récompenses offertes
+              <span className="font-semibold text-laiton">{formatNumber(total)}&nbsp;CHF</span> de récompenses offertes
             </p>
           </div>
           {visible.length > 0 ? (
@@ -97,8 +98,9 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
               icon={Radar}
               title="Aucune recherche pour ce filtre"
               description="Changez de type ou de ville pour voir les autres recherches."
-              action={{ label: "Tout afficher", onClick: () => { setKind("all"); setCity(""); } }}
-            />
+            >
+              <Button type="button" variant="outline" className="mt-1" onClick={() => { setKind("all"); setCity(""); }}>Tout afficher</Button>
+            </EmptyState>
           )}
         </section>
       )}
@@ -108,7 +110,6 @@ export function SearchesView({ searches, ready, member }: { searches: Search[]; 
           icon={Radar}
           title="Aucune recherche publiée pour l'instant"
           description="Vous cherchez un appartement ? Décrivez ce que vous voulez et offrez une récompense : quiconque vous apporte le bon bien est récompensé."
-          action={{ label: "Publier ma recherche", href: newHref }}
           className="py-16"
         />
       )}

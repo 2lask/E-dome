@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Coins, Compass, Home, MapPin } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
-import { PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { listPublicProperties } from "@/lib/supabase/property-actions";
 import { ListingCard } from "@/components/listing/listing-card";
 import { ShareButton } from "@/components/listing/share-button";
@@ -37,6 +36,13 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   const withCommission = here.filter((p) => p.activePrimeChf);
   const empty = here.length === 0;
 
+  const stats = [
+    { l: here.length > 1 ? "Annonces" : "Annonce", v: here.length },
+    { l: "À vendre", v: sales.length },
+    { l: "À louer", v: rentals.length },
+    { l: "Avec commission", v: withCommission.length },
+  ];
+
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHero
@@ -47,60 +53,59 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           les communes voisines. Vous connaissez quelqu&apos;un qui cherche ? Recommandez et touchez la commission.
         </p>}
         aside={<ShareButton path={`/ville/${city.slug}`} title={`Immobilier à ${city.name} — E-Dome`}
-          text={`Biens à vendre et à louer à ${city.name}, en direct des propriétaires`} />}
+          text={`Biens à vendre et à louer à ${city.name}, en direct des propriétaires`} className="max-md:h-11 max-md:px-4" />}
       >
         {!empty && (
-          <StatGrid className="mt-8">
-            <StatCard label={here.length > 1 ? "Annonces" : "Annonce"} value={formatNumber(here.length)} />
-            <StatCard label="À vendre" value={formatNumber(sales.length)} />
-            <StatCard label="À louer" value={formatNumber(rentals.length)} />
-            <StatCard label="Avec commission" value={formatNumber(withCommission.length)} />
-          </StatGrid>
+          <dl className="mt-12 grid max-w-2xl grid-cols-2 gap-y-6 border-t pt-6 sm:grid-cols-4">
+            {stats.map((s, i) => (
+              <div key={s.l} className={i % 2 === 1 ? "min-w-0 border-l pl-4 sm:pl-5" : i > 0 ? "min-w-0 sm:border-l sm:pl-5" : "min-w-0"}>
+                <dt className="text-[13px] text-muted-foreground">{s.l}</dt>
+                <dd className="num mt-2 text-[28px] font-semibold leading-none tracking-[-0.02em] text-foreground">{formatNumber(s.v)}</dd>
+              </div>
+            ))}
+          </dl>
         )}
       </PageHero>
 
       {empty && (
-        <section className="mt-10 rounded-xl border border-dashed bg-card p-6 sm:p-8">
-          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div>
-              <h2 className="text-[18px] font-semibold tracking-[-0.01em] md:text-[20px]">Soyez parmi les premiers à {city.name}</h2>
-              <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-secondary-text md:text-sm">
-                E-Dome démarre ici. Publiez votre bien gratuitement et proposez une commission : tout le réseau peut vous amener l&apos;acheteur.
-              </p>
-            </div>
-            <Button asChild size="lg" className="shrink-0">
-              <Link href="/publier">Publier mon bien <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-            </Button>
-          </div>
+        <section aria-labelledby="premiers" className="py-16 md:py-24">
+          <SectionHeading
+            id="premiers"
+            title={`Soyez parmi les premiers à ${city.name}`}
+            lead="E-Dome démarre ici. Publiez votre bien gratuitement et proposez une commission : tout le réseau peut vous amener l'acheteur."
+            action={
+              <Button asChild size="lg" className="h-12 px-6">
+                <Link href="/publier">Publier mon bien</Link>
+              </Button>
+            }
+          />
         </section>
       )}
 
-      <Section first={!empty} className={empty ? "mt-10" : ""} label={`E-Dome à ${city.name}`}>
-        <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-          <Door href={`/explorer?q=${encodeURIComponent(city.name)}`} icon={<Compass className="h-4 w-4" aria-hidden />} title={`Trouver à ${city.name}`} text="Les biens en direct des propriétaires." />
-          <Door href="/vendre" icon={<Home className="h-4 w-4" aria-hidden />} title={`Vendre à ${city.name}`} text="Publication gratuite, réseau d'apporteurs." />
-          <Door href="/apporteurs" icon={<Coins className="h-4 w-4" aria-hidden />} title="Recommander et gagner" text="Votre lien, la commission à la vente." />
-        </div>
+      {sales.length > 0 && <Block id="a-vendre" title={`À vendre à ${city.name}`} href="/explorer" count={sales.length}><Grid items={sales} /></Block>}
+      {rentals.length > 0 && <Block id="a-louer" title={`À louer à ${city.name}`} href="/explorer" count={rentals.length}><Grid items={rentals} /></Block>}
+
+      <Section labelledBy="portes" first={false}>
+        <SectionHeading id="portes" title={`E-Dome à ${city.name}`} />
+        <ul className="mt-10 grid gap-x-10 gap-y-2 md:mt-12 md:grid-cols-3">
+          <Door href={`/explorer?q=${encodeURIComponent(city.name)}`} who="Acheteurs et locataires" title={`Trouver à ${city.name}`} text="Les biens en direct des propriétaires." cta="Explorer les biens" />
+          <Door href="/vendre" who="Propriétaires" title={`Vendre à ${city.name}`} text="Publication gratuite, réseau d'apporteurs." cta="Vendre avec E-Dome" />
+          <Door href="/apporteurs" who="Tout le monde" title="Recommander et gagner" text="Votre lien, la commission à la vente." cta="Devenir apporteur" />
+        </ul>
       </Section>
 
-      {sales.length > 0 && <Block title={`À vendre à ${city.name}`} href="/explorer" count={sales.length}><Grid items={sales} /></Block>}
-      {rentals.length > 0 && <Block title={`À louer à ${city.name}`} href="/explorer" count={rentals.length}><Grid items={rentals} /></Block>}
+      <CtaBand title={<>Vous connaissez du monde à {city.name}&nbsp;? Votre réseau vaut de l&apos;argent.</>}>
+        <Button asChild size="lg" className="group/cta">
+          <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+        </Button>
+      </CtaBand>
 
-      <Section labelledBy="recommander">
-        <div className="flex flex-col gap-6 rounded-xl border bg-card p-6 sm:p-8 md:flex-row md:items-center md:justify-between md:p-10">
-          <SectionHeading id="recommander" eyebrow="Recommander" title={<>Vous connaissez du monde à {city.name} ? Votre réseau vaut de l&apos;argent.</>} />
-          <Button asChild size="lg" className="shrink-0">
-            <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-          </Button>
-        </div>
-      </Section>
-
-      <nav aria-labelledby="autres-villes" className="border-t pb-4 pt-10">
-        <h2 id="autres-villes" className="eyebrow">Autres villes</h2>
-        <ul className="mt-4 flex flex-wrap gap-2">
+      <nav aria-labelledby="autres-villes" className="mt-12 border-t pb-4 pt-8">
+        <h2 id="autres-villes" className="text-[14px] font-medium text-foreground">Autres villes</h2>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
           {CITIES.filter((c) => c.slug !== city.slug).map((c) => (
             <li key={c.slug}>
-              <Link href={`/ville/${c.slug}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border bg-card px-3.5 text-[14px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground md:min-h-10 md:text-[13px]">
+              <Link href={`/ville/${c.slug}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-[14px] text-secondary-text underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9">
                 <MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />Logement à {c.name}
               </Link>
             </li>
@@ -111,34 +116,45 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   );
 }
 
-function Door({ href, icon, title, text }: { href: string; icon: React.ReactNode; title: string; text: string }) {
+/* Porte d'entrée : colonne ouverte par un filet de 2 px, tout le bloc est un
+   lien ; au survol le filet passe à l'encre (DESIGN.md v2 §3.5). */
+function Door({ href, who, title, text, cta }: { href: string; who: string; title: string; text: string; cta: string }) {
   return (
-    <Link href={href} className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors duration-150 hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-6">
-      <span className="text-muted-foreground">{icon}</span>
-      <span className="mt-4 text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</span>
-      <span className="mt-1 flex-1 text-[14px] leading-relaxed text-muted-foreground">{text}</span>
-      <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-leman">
-        Ouvrir <ArrowRight className="h-4 w-4" aria-hidden />
-      </span>
-    </Link>
+    <li className="min-w-0">
+      <Link href={href} className="group/door flex h-full flex-col border-t-2 border-border pb-6 pt-5 transition-colors duration-150 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
+        <span className="text-[13px] text-muted-foreground">{who}</span>
+        <span className="mt-2 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">{title}</span>
+        <span className="mt-2.5 flex-1 text-[15px] leading-relaxed text-secondary-text">{text}</span>
+        <span className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-leman md:min-h-0">
+          {cta}
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/door:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+        </span>
+      </Link>
+    </li>
   );
 }
 
-function Block({ title, href, count, children }: { title: string; href: string; count: number; children: React.ReactNode }) {
+function Block({ id, title, href, count, children }: { id: string; title: string; href: string; count: number; children: React.ReactNode }) {
   return (
-    <section className="border-t py-12 md:py-16">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-2">
-        <h2 className="flex items-baseline gap-2.5 text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] md:text-[28px]">
-          {title}
-          <span className="text-[15px] font-normal tabular-nums text-muted-foreground">{formatNumber(count)}</span>
-        </h2>
-        <Link href={href} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-medium text-leman underline-offset-4 hover:underline">Tout voir <ArrowRight className="h-4 w-4" aria-hidden /></Link>
-      </div>
-      {children}
+    <section aria-labelledby={id} className="border-t py-16 first-of-type:border-t-0 md:py-24">
+      <SectionHeading
+        id={id}
+        title={<>{title} <span className="num ml-1 font-sans text-[17px] font-normal tracking-normal text-muted-foreground">{formatNumber(count)}</span></>}
+        action={
+          <Button asChild variant="outline" className="group/all">
+            <Link href={href}>Tout voir <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/all:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+          </Button>
+        }
+      />
+      <div className="mt-10 md:mt-12">{children}</div>
     </section>
   );
 }
 
 function Grid({ items }: { items: Parameters<typeof ListingCard>[0]["p"][] }) {
-  return <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">{items.slice(0, 6).map((p) => <ListingCard key={p.id} p={p} />)}</div>;
+  return (
+    <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+      {items.slice(0, 6).map((p) => <li key={p.id} className="min-w-0"><ListingCard p={p} /></li>)}
+    </ul>
+  );
 }

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
 import { InquiryThread } from "@/components/demandes/inquiry-thread";
+import { PropertyThumb } from "@/components/publish/property-thumb";
 import { KIND_LABEL, STATUS_LABEL, isOpen, relativeFr, type DemandeStatus } from "@/lib/demandes";
 import type { SentDemande } from "@/lib/supabase/inquiry-thread-actions";
 import { formatSlotZurich } from "@/lib/visites";
@@ -46,7 +47,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
         title="Aucune demande envoyée"
         description="Quand vous écrivez au propriétaire d'un bien en étant connecté, la demande et ses réponses arrivent ici."
         action={{ label: "Explorer les biens", href: "/explorer" }}
-        className="py-14"
+        className="items-start rounded-none border-x-0 border-b-0 bg-transparent px-0 py-8 text-left"
       />
     );
   }
@@ -55,7 +56,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
     <>
       {/* Base sans 016 : l'avis est dans le détail de chaque demande (InquiryThread). */}
       <Card className="overflow-hidden">
-        <div className="md:grid md:min-h-[520px] md:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="md:grid md:min-h-[560px] md:grid-cols-[320px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
           <ul className={cn("divide-y md:border-r", selected && "hidden md:block")} aria-label="Demandes envoyées">
             {demandes.map((d) => {
               const active = desktopSelected?.id === d.id;
@@ -68,8 +69,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
                     className={cn("relative flex w-full gap-3 px-4 py-3.5 text-left transition-colors duration-150", active ? "bg-subtle" : "hover:bg-subtle/50")}
                   >
                     {active && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-leman" />}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={d.property.cover} alt="" className="mt-0.5 h-10 w-14 shrink-0 rounded-md border object-cover" />
+                    <PropertyThumb src={d.property.cover || null} className="mt-0.5 h-10 w-14" />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
                         <span className={cn("truncate text-sm", d.unread ? "font-semibold" : "font-medium")}>{d.property.title}</span>
@@ -104,8 +104,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
                 </div>
                 <div className="border-b p-5 sm:p-6">
                   <Link href={`/explorer/${desktopSelected.property.id}`} className="flex max-w-full items-center gap-3 rounded-lg transition-colors hover:text-leman">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={desktopSelected.property.cover} alt="" className="h-12 w-16 shrink-0 rounded-md border object-cover" />
+                    <PropertyThumb src={desktopSelected.property.cover || null} className="h-12 w-16" />
                     <span className="min-w-0">
                       <span className="block truncate text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">{desktopSelected.property.title}</span>
                       <span className="block text-[13px] text-muted-foreground">
@@ -128,7 +127,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
 
                 <div className="divide-y">
                   <div className="space-y-3 p-5 sm:p-6">
-                    <h3 className="text-[13px] font-medium">Votre message · {relativeFr(desktopSelected.createdAt)}</h3>
+                    <h3 className="text-[13px] font-semibold">Votre message <span className="font-normal text-muted-foreground">· {relativeFr(desktopSelected.createdAt)}</span></h3>
                     {desktopSelected.preferredDate && (
                       <p className="flex items-center gap-1.5 text-[13px] text-secondary-text">
                         <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden />
@@ -138,9 +137,9 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
                         </span>
                       </p>
                     )}
-                    <p className="whitespace-pre-line rounded-lg bg-subtle px-4 py-3.5 text-[15px] leading-relaxed md:text-sm">
+                    <blockquote className="max-w-[65ch] whitespace-pre-line border-l-2 border-border-strong pl-4 text-[15px] leading-relaxed">
                       {desktopSelected.message || <span className="text-muted-foreground">Pas de message.</span>}
-                    </p>
+                    </blockquote>
                   </div>
                   <div className="p-5 sm:p-6">
                     <InquiryThread

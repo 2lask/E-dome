@@ -35,7 +35,7 @@ export function TocNav({
 
   return (
     <nav aria-label={label}>
-      {title && <p className="eyebrow mb-3 pl-4">{title}</p>}
+      {title && <p className="mb-3 pl-4 text-[13px] font-medium text-foreground">{title}</p>}
       <ul className="relative space-y-0.5 border-l border-border">
         {items.map((it, i) => {
           const on = it.id === active;

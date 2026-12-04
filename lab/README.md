@@ -64,6 +64,19 @@ Les agents ne créent aucun compte, ne se connectent pas, ne soumettent aucun fo
 les boutons d'envoi (`type=submit`, « Envoyer », « Créer mon compte », « Publier le bien »…)
 sont exclus des actions possibles, et les champs de mot de passe ne sont jamais remplis.
 
+**Inscription intégrée** (décembre 2026). `/publier` est ouvert aux visiteurs : on remplit
+l'annonce, le compte est demandé dans une boîte de dialogue au clic sur « Publier le bien ».
+Favoris, alertes et « Recommander » ouvrent la même boîte sur place, au lieu d'envoyer vers
+`/auth`. Au niveau 1, « Publier le bien » (sur `/publier`) et « Créer mon compte gratuit »
+(module « Recommander ») restent interdits de clic, mais l'agent peut les **choisir** comme
+action virtuelle `intent` : l'événement `signup_dialog` (`opened: false`) marque le mur, sans
+rien presser. Une boîte réellement ouverte (cœur, alerte) est détectée (`opened: true`).
+Un vendeur ou un bailleur qui atteint la boîte au clic sur « Publier le bien » a **atteint son
+intention, bloquée par la lecture seule** : drapeau `publishBlocked`, étape « inscription » de
+son objectif, et la session se termine en `blocked` (raison `inscription_au_publier`), jamais
+en abandon. L'étalonnage relit de la même façon les journaux antérieurs (vendeur arrêté au mur
+de publication `/auth?redirect=/publier`).
+
 ## Ce que fait chaque partie
 
 | Dossier | Contenu |
@@ -167,7 +180,7 @@ Sur ce poste, `lab:sim:compare` à 10 000 agents prend environ 8 s (5 scénarios
 
 | Fichier | Rôle |
 |---|---|
-| `sim/model/site.mjs` | graphe d'états : pages publiques, auth et membres (`src/lib/nav.ts`, `config/routes.json`), liens déclarés, fonctions et migrations requises (014 à 017), sens d'un mur d'inscription selon la page et le rôle, points d'entrée, étape « découverte » par rôle |
+| `sim/model/site.mjs` | graphe d'états : pages publiques (dont `/publier`), auth et membres (`src/lib/nav.ts`, `config/routes.json`), liens déclarés, fonctions et migrations requises (014 à 017), sens d'un mur d'inscription selon la page et le rôle, forme du mur (`wallKind` : page `/auth`, boîte sur place, ou formulaire `/publier` d'abord), points d'entrée, étape « découverte » par rôle |
 | `sim/model/assumptions.mjs` | **registre des paramètres** : chaque valeur porte sa source (« mesuré au niveau 1 », « hypothèse », « paramètre du scénario ») et une note |
 | `sim/calibration.mjs` | lit `runs/*/events.jsonl` (campagnes complètes, sans bug injecté), en tire transitions par rôle, temps par page, actions par page, incidents, taux de contact, entonnoir mesuré ; comparaison N1/N0 |
 | `sim/calibration.json` | étalonnage versionné (régénéré par `lab:sim:calibrate`) ; contient κ et la grille qui l'a choisi |
@@ -191,7 +204,10 @@ les liens déclarés) et orientées vers ses objectifs par un facteur exp(κ·bo
 la pertinence du niveau 1 (+2 vers une cible, −0,8 vers une page vue). κ est **le seul
 paramètre ajusté** (grille, moindres carrés sur les grandes étapes globales). Un clic vers
 `/auth/*` est un mur d'inscription ; son sens dépend de la page et du rôle (publier,
-recommander, alerte, espace membre). Contacter un propriétaire ne demande pas de compte.
+recommander, alerte, espace membre). Publier mène d'abord au formulaire `/publier` (ouvert),
+puis à la boîte d'inscription au clic sur « Publier le bien » ; recommander depuis une fiche,
+créer une alerte ou un favori ouvrent la boîte sur place (pas de visite de `/auth/*`).
+Contacter un propriétaire ne demande pas de compte.
 
 **Étalonnage** (`lab:sim:calibrate`) : le scénario `aujourdhui-lecture-seule` (visiteurs
 anonymes, inscription impossible, agents qui imitent le niveau 1) est comparé aux sessions

@@ -23,6 +23,8 @@ export const REASON_LABELS = {
   intention_perdue: "Intention perdue après l'inscription",
   intention_perdue_apres_confirmation: "Intention perdue après la confirmation",
   echec_publication: "Abandonne le formulaire de publication",
+  echec_formulaire_publication: "Abandonne le formulaire de publication avant la boîte d'inscription",
+  bloque: "Lecture seule : inscription atteinte au clic sur « Publier le bien » (intention atteinte)",
   aucune_annonce_a_recommander: "Aucune annonce à recommander",
   recherche_vide: "Recherche vide (aucune annonce dans son canton et son type)",
   aucun_bien_adequat: "Des annonces, aucune adéquate",

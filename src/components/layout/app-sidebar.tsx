@@ -47,7 +47,7 @@ export function AppSidebar({
         >
           <Search className="h-4 w-4" aria-hidden />
           <span className="flex-1 text-left">Rechercher…</span>
-          <kbd className="rounded border bg-card px-1 font-mono text-[10.5px]">⌘K</kbd>
+          <kbd className="rounded border bg-card px-1 font-mono text-[12px] leading-none py-0.5">⌘K</kbd>
         </button>
       </div>
 
@@ -67,7 +67,7 @@ export function AppSidebar({
           <Plus className="h-4 w-4" aria-hidden />
           Publier un bien
         </Link>
-        <p className="mt-2 px-1 text-center text-[11.5px] text-muted-foreground">Gratuit · sans commission d&apos;agence</p>
+        <p className="mt-2 px-1 text-center text-[12px] text-muted-foreground">Gratuit · sans commission d&apos;agence</p>
       </nav>
 
       <div className="shrink-0 border-t p-3">
@@ -121,7 +121,7 @@ function SidebarLink({ entry, active, count }: { entry: NavEntry; active: boolea
       />
       <span className="flex-1 truncate">{entry.label}</span>
       {count ? (
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[11px] font-semibold tabular-nums text-white">
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-leman px-1.5 text-[12px] font-semibold tabular-nums text-white">
           {count > 99 ? "99+" : count}
         </span>
       ) : null}

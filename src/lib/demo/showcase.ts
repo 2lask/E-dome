@@ -29,7 +29,7 @@ export function biensOf(personId: string): ProfileBien[] {
   return CATALOGUE.filter((c) => c.host.id === personId).map((c) => ({
     id: c.id,
     title: c.title,
-    cover: c.images[0]!,
+    cover: c.images[0] ?? "",
     price: c.price,
     currency: c.currency,
     unit: c.transactionType === "vente" ? "" : c.transactionType === "location-lt" ? "/mois" : "/nuit",

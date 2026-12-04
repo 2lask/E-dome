@@ -7,8 +7,8 @@ import { Check, Copy } from "lucide-react";
 export function CopyEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-card p-1 pl-3">
-      <a href={`mailto:${email}`} className="min-w-0 flex-1 truncate font-mono text-[14px] text-foreground hover:text-leman hover:underline underline-offset-2">{email}</a>
+    <div className="flex items-center gap-2 rounded-lg border bg-card p-1 pl-3.5">
+      <a href={`mailto:${email}`} className="flex min-h-11 min-w-0 flex-1 items-center rounded-md font-mono text-[14px] text-foreground underline-offset-2 hover:text-leman hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-10"><span className="truncate">{email}</span></a>
       <button
         type="button"
         onClick={async () => {

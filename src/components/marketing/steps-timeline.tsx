@@ -1,34 +1,28 @@
-/* ── Parcours en étapes ──────────────────────────────────────────────────────
-   Liste ordonnée et statique (DESIGN.md §6 : pas de révélation au défilement).
-   Sur téléphone : une colonne, un rail vertical fin relie les numéros. Dès
-   `md` : une grille de deux ou trois colonnes, chaque étape coiffée d'un filet.
-   Les icônes arrivent déjà rendues depuis le Server Component. */
+/* ── Parcours en étapes (DESIGN.md v2 §3.5, critique « Vendre ») ─────────────
+   Liste ordonnée et statique, posée sur la grille : chaque étape est une
+   colonne ouverte par un filet, marquée par son SEUL numéro en chiffres de
+   titrage (Newsreader, gris de filet) ; ni pastille, ni icône, ni « 01 »
+   coloré. Une colonne sur téléphone, deux puis trois dès `md` / `lg`.
+   `icon` est accepté pour compatibilité et n'est plus affiché. */
 
 export type TimelineStep = { icon?: React.ReactNode; t: string; d: string };
 
 export function StepsTimeline({ steps, cols = 3 }: { steps: TimelineStep[]; cols?: 2 | 3 }) {
   return (
-    <ol className={`grid gap-0 md:gap-x-8 md:gap-y-10 ${cols === 3 ? "md:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-2"}`}>
+    <ol className={`grid gap-x-10 gap-y-10 md:gap-y-14 ${cols === 3 ? "md:grid-cols-2 lg:grid-cols-3" : "md:grid-cols-2"}`}>
       {steps.map((s, i) => (
-        <li
-          key={s.t}
-          className="relative grid grid-cols-[32px_1fr] gap-4 pb-8 last:pb-0 md:block md:border-t md:pb-0 md:pt-5"
-        >
-          {/* Rail mobile entre deux numéros */}
-          {i < steps.length - 1 && (
-            <span aria-hidden className="absolute bottom-0 left-[15.5px] top-9 w-px bg-border md:hidden" />
-          )}
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full border bg-card text-[13px] font-semibold tabular-nums text-foreground md:h-auto md:w-auto md:justify-start md:rounded-none md:border-0 md:bg-transparent md:text-leman">
-            <span className="sr-only">Étape </span>
-            {String(i + 1).padStart(2, "0")}
+        <li key={s.t} className="min-w-0 border-t pt-5">
+          <span
+            aria-hidden
+            className="num block font-[family-name:var(--font-display)] text-[34px] font-medium leading-none tracking-[-0.02em] text-border-strong"
+          >
+            {i + 1}
           </span>
-          <div className="pt-1 md:mt-3 md:pt-0">
-            <h3 className="flex items-center gap-2 text-[16px] font-semibold leading-snug tracking-[-0.01em] text-foreground">
-              {s.icon && <span aria-hidden className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{s.icon}</span>}
-              {s.t}
-            </h3>
-            <p className="mt-1.5 max-w-md text-[15px] leading-relaxed text-muted-foreground md:text-sm">{s.d}</p>
-          </div>
+          <h3 className="mt-5 text-[17px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
+            <span className="sr-only">Étape {i + 1} : </span>
+            {s.t}
+          </h3>
+          <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted-foreground">{s.d}</p>
         </li>
       ))}
     </ol>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Tag, Coins, Compass, ArrowRight } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { formatNumber } from "@/lib/format";
@@ -53,76 +52,78 @@ export default function AProposPage() {
       />
 
       <Section first labelledBy="roles">
-        <SectionHeading id="roles" eyebrow="Trois rôles" title="Une seule boucle, trois façons d'y entrer." />
-        <div className="mt-8 grid gap-3 sm:gap-4 md:grid-cols-3">
+        <SectionHeading id="roles" title="Une seule boucle, trois façons d'y entrer." />
+        <ul className="mt-10 grid gap-x-10 gap-y-10 md:mt-12 md:grid-cols-3">
           {ROLES.map((r) => (
-            <div key={r.t} className="rounded-xl border bg-card p-5 sm:p-6">
-              <r.icon className="h-4 w-4 text-muted-foreground" aria-hidden />
-              <h3 className="mt-4 text-[16px] font-semibold leading-snug tracking-[-0.01em]">{r.t}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-secondary-text md:text-sm">{r.d}</p>
-            </div>
+            <li key={r.t} className="min-w-0 border-t pt-5">
+              <r.icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <h3 className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">{r.t}</h3>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-secondary-text">{r.d}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </Section>
 
       <Section labelledBy="qui-paie">
-        <SectionHeading id="qui-paie" eyebrow="Transparence" title="Qui paie quoi" />
-        <dl className="mt-8 grid gap-3 sm:gap-4 md:grid-cols-3">
-          <div className="flex flex-col rounded-xl border bg-card p-5 sm:p-6">
-            <dt className="text-[13px] font-medium text-muted-foreground">Vendre ou louer</dt>
-            <dd aria-hidden className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums">0 CHF</dd>
-            <dd className="mt-4 border-t pt-4 text-[15px] leading-relaxed text-secondary-text md:text-sm"><strong className="font-semibold text-foreground">0 CHF à E-Dome</strong> sur la transaction. Publier et recevoir des demandes est gratuit.</dd>
+        <SectionHeading id="qui-paie" title="Qui paie quoi" />
+        <dl className="mt-10 grid divide-y overflow-hidden rounded-xl border bg-card md:mt-12 md:grid-cols-3 md:divide-x md:divide-y-0">
+          <div className="flex min-w-0 flex-col p-6 sm:p-8">
+            <dt className="text-[14px] font-medium text-secondary-text">Vendre ou louer</dt>
+            <dd aria-hidden className="num mt-6 text-[40px] font-semibold leading-none tracking-[-0.03em]">0&nbsp;CHF</dd>
+            <dd className="mt-6 border-t pt-5 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]"><strong className="font-semibold text-foreground">0 CHF à E-Dome</strong> sur la transaction. Publier et recevoir des demandes est gratuit.</dd>
           </div>
-          <div className="flex flex-col rounded-xl border bg-card p-5 sm:p-6">
-            <dt className="text-[13px] font-medium text-muted-foreground">La commission d&apos;apport (facultative)</dt>
-            <dd aria-hidden className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em] tabular-nums">12 % <span className="text-[15px] font-medium tracking-normal text-secondary-text">pour E-Dome</span></dd>
-            <dd className="mt-4 border-t pt-4 text-[15px] leading-relaxed text-secondary-text md:text-sm">
-              Fixée par le vendeur : un montant fixe, ou de 0,1 % à 3 % du prix de vente. Due quand la vente est conclue grâce à l&apos;apporteur (ou, pour un montant fixe, dès l&apos;acceptation du contact si le vendeur l&apos;a choisi). Sur une commission de {formatNumber(example)} CHF,
-              l&apos;apporteur reçoit <strong className="font-semibold text-laiton">{formatNumber(apporteurNetChf(example))} CHF</strong> ; E-Dome retient 12 % (3 CHF au minimum).
+          <div className="flex min-w-0 flex-col p-6 sm:p-8">
+            <dt className="text-[14px] font-medium text-secondary-text">La commission d&apos;apport (facultative)</dt>
+            <dd aria-hidden className="num mt-6 flex items-baseline gap-2 text-[40px] font-semibold leading-none tracking-[-0.03em]">12&nbsp;% <span className="text-[15px] font-medium tracking-normal text-secondary-text">pour E-Dome</span></dd>
+            <dd className="mt-6 border-t pt-5 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]">
+              Fixée par le vendeur : un montant fixe, ou de 0,1&nbsp;% à 3&nbsp;% du prix de vente. Due quand la vente est conclue grâce à l&apos;apporteur (ou, pour un montant fixe, dès l&apos;acceptation du contact si le vendeur l&apos;a choisi). Sur une commission de {formatNumber(example)}&nbsp;CHF,
+              l&apos;apporteur reçoit <strong className="num font-semibold text-laiton">{formatNumber(apporteurNetChf(example))}&nbsp;CHF</strong> ; E-Dome retient 12&nbsp;% (3&nbsp;CHF au minimum).
             </dd>
           </div>
-          <div className="flex flex-col rounded-xl border bg-card p-5 sm:p-6">
-            <dt className="text-[13px] font-medium text-muted-foreground">Recommander</dt>
-            <dd aria-hidden className="mt-3 text-[32px] font-semibold leading-none tracking-[-0.03em]">Gratuit</dd>
-            <dd className="mt-4 border-t pt-4 text-[15px] leading-relaxed text-secondary-text md:text-sm">Gratuit. Rien n&apos;est jamais ajouté au prix payé par l&apos;acheteur.</dd>
+          <div className="flex min-w-0 flex-col p-6 sm:p-8">
+            <dt className="text-[14px] font-medium text-secondary-text">Recommander</dt>
+            <dd aria-hidden className="mt-6 text-[40px] font-semibold leading-none tracking-[-0.03em]">Gratuit</dd>
+            <dd className="mt-6 border-t pt-5 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]">Gratuit. Rien n&apos;est jamais ajouté au prix payé par l&apos;acheteur.</dd>
           </div>
         </dl>
       </Section>
 
       <Section labelledBy="regles">
-        <SectionHeading id="regles" eyebrow="Le cadre" title="Quatre règles, tenues par le produit" />
-        <ol className="mt-8 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
+        <SectionHeading id="regles" title="Quatre règles, tenues par le produit" />
+        <ol className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 md:mt-12 lg:grid-cols-4 lg:gap-x-8">
           {RULES.map((r, i) => (
-            <li key={r.t} className="flex gap-4 bg-card p-5 sm:p-6">
-              <span className="text-[13px] font-semibold leading-6 tabular-nums text-leman">
-                <span className="sr-only">Règle </span>{String(i + 1).padStart(2, "0")}
-              </span>
-              <div>
-                <p className="text-[15px] font-semibold leading-6">{r.t}</p>
-                <p className="mt-1 text-[15px] leading-relaxed text-secondary-text md:text-sm">{r.d}</p>
-              </div>
+            <li key={r.t} className="min-w-0 border-t pt-5">
+              <span aria-hidden className="num block font-[family-name:var(--font-display)] text-[30px] font-medium leading-none tracking-[-0.02em] text-border-strong">{i + 1}</span>
+              <h3 className="mt-5 text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
+                <span className="sr-only">Règle {i + 1} : </span>{r.t}
+              </h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]">{r.d}</p>
             </li>
           ))}
         </ol>
       </Section>
 
       <Section labelledBy="bientot">
-        <SectionHeading id="bientot" title="Ce qui n'est pas encore en place"
-          lead="E-Dome vient d'ouvrir. Plutôt que de faire semblant, voici ce qui arrive :" />
-        <ul className="mt-8 divide-y rounded-xl border bg-card">
-          {SOON.map((s) => (
-            <li key={s} className="flex flex-col gap-2 p-5 sm:flex-row sm:items-start sm:gap-5 sm:px-6">
-              <Badge variant="secondary" className="self-start">À venir</Badge>
-              <span className="text-[15px] leading-relaxed text-secondary-text md:text-sm">{s}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
+          <SectionHeading className="self-start" id="bientot" title="Ce qui n'est pas encore en place"
+            lead="E-Dome vient d'ouvrir. Plutôt que de faire semblant, voici ce qui arrive :" />
+          <ul className="divide-y border-y">
+            {SOON.map((s) => (
+              <li key={s} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-baseline sm:gap-6">
+                <span className="w-20 shrink-0 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">À venir</span>
+                <span className="text-[15px] leading-relaxed text-secondary-text">{s}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </Section>
 
-      <CtaBand title="Publiez, recommandez ou posez-nous la question." className="mb-4">
+      <CtaBand title="Publiez, recommandez ou posez-nous la question."
+        text={<Link href="/aide" className="inline-flex min-h-11 items-center font-medium text-leman underline underline-offset-4">Une question ?</Link>}>
         <Button asChild size="lg"><Link href="/publier">Publier un bien</Link></Button>
-        <Button asChild size="lg" variant="outline"><Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
-        <Button asChild size="lg" variant="ghost"><Link href="/aide">Une question ?</Link></Button>
+        <Button asChild size="lg" variant="outline" className="group/cta">
+          <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+        </Button>
       </CtaBand>
     </div>
   );

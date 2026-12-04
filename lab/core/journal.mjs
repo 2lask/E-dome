@@ -9,7 +9,7 @@ export const EVENT_TYPES = new Set([
   "console_error", "page_error", "http_error", "request_failed", "blocked_request",
   "element_missing", "loop_detected", "stall", "slow_page", "missing_h1", "dead_link",
   "frustration", "goal_progress", "oracle", "feedback", "llm_usage", "cleanup", "safety_stop", "screenshot",
-  "design_audit", "design_issue",
+  "design_audit", "design_issue", "signup_dialog",
 ]);
 
 const SECRET_KEY = /pass(word)?|token|secret|api[_-]?key|authorization|cookie|service[_-]?role/i;

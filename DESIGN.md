@@ -562,8 +562,23 @@ import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
   Remplit son parent (`absolute inset-0`) : le parent fixe le ratio.
 - `decorative` dans une carte (la localité est déjà lue dessous) ; sinon
   `role="img"` et un libellé.
-- `coverOf()` (image Unsplash par type) **ne doit plus servir à
-  l'affichage d'une annonce** : elle ferait croire que c'est le bien.
+- `coverOf()` renvoie la 1re photo du bien, ou une **chaîne vide** : plus
+  jamais d'image de banque d'images. Les champs `cover` des actions
+  serveur (`dashboard-actions`, `demande-actions`, `inquiry-thread-actions`,
+  `introduction-actions`, `link-message-actions`) suivent la même règle.
+- Pour afficher une couverture qui peut être vide, `<Cover>` :
+
+```tsx
+import { Cover } from "@/components/ui/cover";
+
+<Cover src={p.cover} className="aspect-[4/3] w-full rounded-xl" />        {/* carte */}
+<Cover src={lead.cover} compact className="h-10 w-14 rounded-md" />       {/* vignette */}
+```
+
+  La photo si elle existe, sinon `PhotoPlaceholder` (ou, en `compact`, la
+  façade seule). La `className` fixe taille, ratio et rayon. Un `<img>`
+  resté avec un `src` vide s'affiche en aplat `--subtle` (filet de sécurité
+  dans `globals.css`), mais c'est un état transitoire : passer à `<Cover>`.
 
 ---
 

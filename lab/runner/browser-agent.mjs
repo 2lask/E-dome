@@ -7,9 +7,9 @@ import { createRng } from "../core/rng.mjs";
 import { classifyRequest, isAllowedNavigation } from "../core/safety.mjs";
 import { normalizePath, pathOf, hostOf } from "../core/paths.mjs";
 import { attachObserver } from "../observers/page-observer.mjs";
-import { GOALS, reachedSteps, goalSuccess } from "../policies/goals.mjs";
-import { initState, addFrustration, spendPatience, updateProgress, stateFingerprint, shouldAbandon, chooseAction, candidateKey, readingDelay } from "../policies/decide.mjs";
-import { isForbiddenButton, isSkippedField, isSearchField, valueFor } from "../policies/forms.mjs";
+import { GOALS, reachedSteps, goalSuccess, goalBlocked } from "../policies/goals.mjs";
+import { initState, addFrustration, spendPatience, updateProgress, stateFingerprint, shouldAbandon, readOnlyOutcome, chooseAction, candidateKey, readingDelay } from "../policies/decide.mjs";
+import { isForbiddenButton, isSkippedField, isSearchField, valueFor, readOnlyIntentOf, dialogIntentOf } from "../policies/forms.mjs";
 import { signatureOf, isProblem } from "../analysis/signature.mjs";
 import { SHIFT_INIT_SCRIPT } from "../observers/design-audit.mjs";
 
@@ -105,8 +105,19 @@ function collectCandidates() {
   return { candidates: out, h1: document.querySelectorAll("h1").length, title: document.title, textLen: (main.innerText || "").length, dialog: !!modal || !!document.querySelector('[role="dialog"]:not([aria-hidden="true"]),dialog[open]') };
 }
 
+/** La boîte d'inscription intégrée est-elle ouverte ? (fenêtre modale avec les
+    onglets « Compte » de inline-auth.tsx, ou un champ de mot de passe). */
+export function signupDialogOpen() {
+  const modals = [...document.querySelectorAll('[aria-modal="true"],[role="dialog"],dialog[open]')].filter((m) => m.getBoundingClientRect().width > 2);
+  return modals.some((m) => !!m.querySelector('[role="tablist"][aria-label="Compte"],input[type="password"]'));
+}
+
 function domSignature() {
-  return `${location.href}|${document.body ? document.body.innerHTML.length : 0}|${document.querySelectorAll("*").length}|${document.activeElement ? document.activeElement.tagName : ""}`;
+  // États de bascule (puce pressée, case cochée, onglet choisi) : un bouton à
+  // bascule change d'état sans changer la taille du DOM ; sans eux, il passait
+  // pour un « bouton sans effet » (faux positif, frustration indue).
+  const on = document.querySelectorAll('[aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],[aria-expanded="true"],input:checked,option:checked').length;
+  return `${location.href}|${document.body ? document.body.innerHTML.length : 0}|${document.querySelectorAll("*").length}|${document.activeElement ? document.activeElement.tagName : ""}|${on}`;
 }
 
 /** Script injecté en mode « bug injecté » (--inject-bug) : erreurs sur /tarifs et /aide, lien mort ajouté. */
@@ -265,6 +276,23 @@ export async function runAgent(browser, persona, runtime) {
     await page.waitForFunction(() => !!document.querySelector("h1"), null, { timeout: 6000, polling: 200 }).catch(() => {});
   };
 
+  /* Boîte d'inscription intégrée atteinte (src/components/auth/inline-auth.tsx).
+     Même frustration qu'un renvoi vers /auth (« inscription forcée ») : c'est
+     le même mur, sans changement de page. Au clic sur « Publier le bien », un
+     vendeur a atteint son intention : `publishBlocked`. Une fois par intention. */
+  const reachWall = (intent, { opened, button }) => {
+    if (state.walls.has(intent)) return;
+    state.walls.add(intent);
+    state.flags.loginWall = true;
+    state.flags.signupDialog = true;
+    if (intent === "publier") {
+      state.flags.publishAttempt = true;
+      state.flags.publishBlocked = true;
+    }
+    emit("signup_dialog", current, { intent, opened, button, note: opened ? "boîte d'inscription ouverte, jamais remplie (lecture seule)" : "boîte d'inscription au clic, non ouverte : lecture seule" });
+    emit("frustration", current, { delta: addFrustration(state, persona, "login_wall"), total: state.frustration, cause: "inscription_forcee", intent, dialog: true });
+  };
+
   const onNavigated = (from, to, info) => {
     arrived = true;
     const p = normalizePath(to);
@@ -355,6 +383,12 @@ export async function runAgent(browser, persona, runtime) {
         }
         return;
       }
+      if (c.kind === "intent") {
+        /* Bouton qui, pour un visiteur, ouvre la boîte d'inscription : JAMAIS
+           pressé en lecture seule. L'intention est atteinte, et arrêtée là. */
+        reachWall(c.intent, { opened: false, button: c.name });
+        return;
+      }
       if (c.kind === "key") {
         await page.keyboard.press("Escape");
         emit("action", current, { kind: "key", name: "Échap", ms: Date.now() - t0 });
@@ -400,6 +434,7 @@ export async function runAgent(browser, persona, runtime) {
         } else {
           if (current === "/explorer" && /budget/i.test(c.name)) state.flags.filtered = true;
           if (current === "/explorer/[id]" && /nom|e-mail|message|téléphone/i.test(c.name)) state.flags.contactFilled = true;
+          if (current === "/publier") state.flags.publishForm = true;
           emit("form_fill", current, { fields: [c.name], submitted: false, note: "rempli sans soumettre (lecture seule)" });
         }
         return;
@@ -411,6 +446,7 @@ export async function runAgent(browser, persona, runtime) {
         const pick = rng.pick(choices);
         await loc.selectOption({ index: pick.i });
         if (current === "/explorer") state.flags.filtered = true;
+        if (current === "/publier") state.flags.publishForm = true;
         emit("action", current, { kind: "select", name: c.name, option: pick.i, ms: Date.now() - t0 });
         await page.waitForTimeout(600);
         if (page.url() !== before) {
@@ -423,11 +459,16 @@ export async function runAgent(browser, persona, runtime) {
       const sig = await page.evaluate(domSignature).catch(() => "");
       await press(loc);
       if (current === "/explorer") state.flags.filtered = true;
+      if (current === "/publier" && c.region === "main") state.flags.publishForm = true; // équipements, type de bien… : le formulaire
       emit("action", current, { kind: "click", role: c.kind === "toggle" ? c.type : "button", name: c.name, ms: Date.now() - t0 });
       const changed = await waitForChange(sig, L.stallMs);
       if (!changed) {
         problem("stall", { name: c.name, waitedMs: L.stallMs });
         emit("frustration", current, { delta: addFrustration(state, persona, "stall"), total: state.frustration, cause: "bouton_sans_effet" });
+      } else if (await page.evaluate(signupDialogOpen).catch(() => false)) {
+        /* Favori, alerte… : la boîte d'inscription intégrée s'est ouverte sur
+           place (elle remplace l'ancien renvoi vers /auth). */
+        reachWall(dialogIntentOf(c.name), { opened: true, button: c.name });
       }
       if (page.url() !== before) {
           await waitForContent();
@@ -457,6 +498,10 @@ export async function runAgent(browser, persona, runtime) {
         out.push(c);
       } else if (c.kind === "button" || c.kind === "toggle") {
         if (!isForbiddenButton(c)) out.push(c);
+        else {
+          const intent = readOnlyIntentOf(c, current);
+          if (intent) out.push({ ...c, kind: "intent", intent });
+        }
       } else if (c.kind === "field") {
         if (!isSkippedField(c)) out.push(c);
       } else out.push(c);
@@ -537,8 +582,9 @@ export async function runAgent(browser, persona, runtime) {
           await go(to, "recuperation");
           continue;
         }
-        result = "abandon";
-        reason = why;
+        const blocked = readOnlyOutcome(state, why);
+        result = blocked?.result ?? "abandon";
+        reason = blocked?.reason ?? why;
         break;
       }
       if (!cands.length) {
@@ -570,7 +616,7 @@ export async function runAgent(browser, persona, runtime) {
     result = runtime.stop.stopped ? "killed" : "error";
     reason = String(e?.message ?? e).split("\n")[0].slice(0, 200);
   } finally {
-    const goalsOut = Object.fromEntries(goals.map((g) => [g, { success: goalSuccess(g, state), steps: reachedSteps(g, state) }]));
+    const goalsOut = Object.fromEntries(goals.map((g) => [g, { success: goalSuccess(g, state), blocked: !goalSuccess(g, state) && goalBlocked(g, state), steps: reachedSteps(g, state) }]));
     emit("session_end", current, {
       result,
       reason,
