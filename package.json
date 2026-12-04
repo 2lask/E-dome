@@ -19,6 +19,7 @@
     "lab:test": "node --test \"lab/test/*.test.mjs\"",
     "lab:run": "node lab/runner/campaign.mjs",
     "lab:report": "node lab/report/build.mjs",
+    "lab:design": "node lab/runner/campaign.mjs --design-audit --design-sweep --agents 4 --concurrency 2 --minutes 3 --seed 42",
     "lab:sim": "node lab/sim/cli.mjs run",
     "lab:sim:compare": "node lab/sim/cli.mjs compare",
     "lab:sim:calibrate": "node lab/sim/cli.mjs calibrate"

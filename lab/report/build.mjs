@@ -39,7 +39,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;
 th{font-size:12px;color:var(--muted);font-weight:600;background:#fafaf8;position:sticky;top:0}
 td.num,th.num{text-align:right;white-space:nowrap}td.warn{color:var(--serious)}td.detail{max-width:360px;word-break:break-word}
 .sev,.res{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.sev-bloquant{background:var(--crit-bg);color:var(--crit)}.sev-majeur{background:var(--serious-bg);color:var(--serious)}.sev-mineur{background:var(--warn-bg);color:var(--warn)}.sev-cosmetique{background:var(--info-bg);color:var(--info)}
+.sev-bloquant{background:var(--crit-bg);color:var(--crit)}.sev-majeur{background:var(--serious-bg);color:var(--serious)}.sev-mineur{background:var(--warn-bg);color:var(--warn)}.sev-cosmetique{background:var(--info-bg);color:var(--info)}.sev-coherence{background:var(--accent-soft);color:var(--accent)}
 .res-success{background:var(--ok-bg);color:var(--ok)}.res-abandon{background:var(--serious-bg);color:var(--serious)}.res-timeout,.res-not_started,.res-killed{background:var(--info-bg);color:var(--info)}.res-error{background:var(--crit-bg);color:var(--crit)}
 .heat{display:inline-block;min-width:42px;text-align:center;border-radius:4px;padding:1px 6px;background:color-mix(in srgb,var(--serious) calc(var(--h)*55%),#fff);color:var(--ink)}
 img.shot{display:block;max-width:520px;width:100%;border:1px solid var(--line);border-radius:6px;margin-top:6px}
@@ -49,6 +49,12 @@ details summary{cursor:pointer;color:var(--accent)}
 .cover{display:flex;flex-wrap:wrap;gap:6px}.cover span{font-family:ui-monospace,Consolas,monospace;font-size:12px;border-radius:4px;padding:2px 8px}
 .cover .yes{background:var(--accent-soft);color:var(--accent)}.cover .no{background:var(--info-bg);color:var(--muted);text-decoration:line-through}
 footer{margin:40px 0;color:var(--muted);font-size:12px}
+.score{display:inline-block;min-width:44px;text-align:center;font-weight:600;border-radius:6px;padding:2px 6px}
+.score-ok{background:var(--ok-bg);color:var(--ok)}.score-mid{background:var(--warn-bg);color:var(--warn)}.score-bad{background:var(--crit-bg);color:var(--crit)}
+.fix{display:grid;grid-template-columns:28px 1fr 260px;gap:12px;align-items:start}.fix .rank{font-size:20px;font-weight:600;color:var(--muted)}
+.fix img.shot{max-width:260px;margin-top:0}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.shots figure{margin:0}.shots img{width:100%;border:1px solid var(--line);border-radius:6px;display:block}.shots figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+@media (max-width:760px){.fix{grid-template-columns:24px 1fr}.fix .shotcol{grid-column:2}}
 @media (max-width:640px){.frow{grid-template-columns:1fr 1fr 44px}h1{font-size:22px}}
 `;
 
@@ -78,6 +84,94 @@ function sevBadge(s) {
   return `<span class="sev sev-${s}">${esc(SEVERITY_LABELS[s] ?? s)}</span>`;
 }
 
+const scoreBadge = (n) => `<span class="score ${n >= 85 ? "score-ok" : n >= 60 ? "score-mid" : "score-bad"}">${n}</span>`;
+const frNum = (v) => String(v).replace(".", ",");
+const REASON_INDET = { image: "texte sur image", gradient: "fond en dégradé", superposition: "calque superposé", filtre: "filtre ou mélange", texte_degrade: "texte en dégradé" };
+
+/** Vue « Design et accessibilité » (option --design-audit). */
+export function renderDesign(d, runDir) {
+  const t = d.totals;
+  const sev = t.bySeverity;
+  const tiles = [
+    ["Pages auditées", t.audits, `largeurs ${d.widths.join(" et ")} px`],
+    ["Score moyen", t.avgScore ?? "—", "sur 100, par page et largeur"],
+    ["Constats", t.unique - sev.coherence, `${sev.bloquant} bloquant(s) · ${sev.majeur} majeur(s) · ${sev.mineur} mineur(s)`],
+    ["Cohérence", sev.coherence, "écarts à DESIGN.md (avertissements)"],
+    ["Textes mesurés", num(t.textsChecked), `${num(t.indeterminateTotal)} contraste(s) indéterminable(s)`],
+    ["Captures", t.shots, "éléments encadrés en rouge"],
+  ];
+  const where = (c) => {
+    const pages = c.pages.length > 4 ? `${c.pages.slice(0, 4).join(", ")} et ${c.pages.length - 4} autre(s)` : c.pages.join(", ");
+    return `<span class="mono">${esc(pages)}</span> · ${esc(c.widths.map((w) => `${w} px`).join(", "))}`;
+  };
+  const fix = d.fixFirst
+    .map((c, i) => {
+      const ex = c.example?.data ?? {};
+      const img = shotData(runDir, c.shot);
+      return `<div class="card fix"><div class="rank">${i + 1}</div><div>${sevBadge(c.severity)} <strong>${esc(c.label)}</strong>
+        <div class="small">${where(c)}</div>
+        <div class="mono small" style="margin-top:4px">${esc(ex.selector ?? "—")}</div>
+        ${ex.sample ? `<div class="muted small">« ${esc(ex.sample)} »</div>` : ""}
+        <div style="margin-top:4px">Mesuré : <strong>${esc(ex.measured ?? "")}</strong></div>
+        <div class="muted small">Attendu : ${esc(ex.expected ?? "")} · ${c.occurrences} occurrence(s) sur ${c.pages.length} page(s)</div></div>
+        <div class="shotcol">${img ? `<img class="shot" alt="Capture : ${esc(c.label)}" src="${img}">` : '<span class="muted small">pas de capture</span>'}</div></div>`;
+    })
+    .join("");
+  const pageRows = d.pages
+    .map((p) => {
+      const indet = Object.entries(p.indeterminateByReason ?? {}).filter(([, v]) => v).map(([k, v]) => `${REASON_INDET[k] ?? k} ${v}`).join(", ");
+      return `<tr><td class="mono">${esc(p.page)}</td><td class="num">${p.width} px</td><td>${scoreBadge(p.score)}</td><td class="num">${p.counts.bloquant}</td><td class="num">${p.counts.majeur}</td><td class="num">${p.counts.mineur}</td><td class="num">${p.counts.coherence}</td><td class="num">${p.cls === null || p.cls === undefined ? "—" : frNum(p.cls)}</td><td class="num" title="${esc(indet)}">${p.indeterminate}</td><td class="num">${p.texts}</td><td class="muted small">${esc(p.by)}</td></tr>`;
+    })
+    .join("");
+  const maxRule = Math.max(1, ...d.rules.map((r) => r.unique));
+  const ruleRows = d.rules.map((r) => `<div class="frow"><span class="flabel">${sevBadge(r.severity)} ${esc(r.label)}</span>${bar(r.unique, maxRule, r.label, `${r.label} : ${r.unique} constat(s) unique(s) sur ${r.pages} page(s), ${r.occurrences} occurrence(s)`)}<span class="num">${r.unique}</span></div>`).join("");
+  const freqRows = d.frequent
+    .map((c) => `<tr><td>${sevBadge(c.severity)}</td><td><strong>${esc(c.label)}</strong><div class="mono small">${esc(c.example?.data?.selector ?? c.target)}</div><div class="muted small">${where(c)}</div></td><td class="detail">${esc(c.example?.data?.measured ?? "")}</td><td class="num">${c.pages.length}</td><td class="num">${c.occurrences}</td><td class="small">${esc(c.widths.join(", "))}</td></tr>`)
+    .join("");
+  const shots = d.findings
+    .filter((f) => f.shot)
+    .map((f) => {
+      const img = shotData(runDir, f.shot);
+      const ex = f.example?.data ?? {};
+      return img ? `<figure><img alt="Capture : ${esc(f.typeLabel)} sur ${esc(f.page)}" src="${img}"><figcaption>${sevBadge(f.severity)} ${esc(f.typeLabel)} · <span class="mono">${esc(f.page)}</span> · ${esc(ex.width)} px<br>${esc(ex.measured ?? "")}</figcaption></figure>` : "";
+    })
+    .join("");
+  const listRows = (rows) =>
+    rows
+      .map((f) => {
+        const ex = f.example?.data ?? {};
+        return `<tr><td>${sevBadge(f.severity)}</td><td><strong>${esc(f.typeLabel)}</strong><div class="mono muted">${esc(f.page)}</div></td><td class="small">${esc((f.widths ?? []).join(", "))}</td><td class="mono small detail">${esc(ex.selector ?? "")}${ex.sample ? `<div class="muted">« ${esc(ex.sample)} »</div>` : ""}</td><td class="detail">${esc(ex.measured ?? "")}${ex.nearest ? `<div class="muted small">token le plus proche : ${esc(ex.nearest)}</div>` : ""}</td><td class="detail muted small">${esc(ex.expected ?? "")}</td><td class="num">${f.count}</td></tr>`;
+      })
+      .join("");
+  const head = '<thead><tr><th>Gravité</th><th>Règle et page</th><th>Largeur</th><th>Élément</th><th>Mesuré</th><th>Attendu</th><th class="num">Occur.</th></tr></thead>';
+  const errors = d.findings.filter((f) => f.severity !== "coherence");
+  const coh = d.findings.filter((f) => f.severity === "coherence");
+  const cov = d.widths.map((w) => `${w} px : ${d.coverage.knownAudited[w] ?? 0}/${d.coverage.known.length}`).join(" · ");
+  const missing = d.widths.flatMap((w) => d.coverage.known.filter((k) => !(d.coverage.audited[w] ?? []).includes(k)).map((k) => `${k} (${w})`));
+  const indet = Object.entries(t.indeterminate).filter(([, v]) => v).map(([k, v]) => `${REASON_INDET[k] ?? k} : ${v}`).join(" · ");
+  return `<section id="design"><h2>Design et accessibilité</h2>
+<p class="muted">Audit automatique, une fois par page distincte et par largeur, par les agents puis par un balayage des pages publiques connues. Règles : contraste WCAG AA, cibles de 44 px sur mobile, texte ≥ 12 px, débordements, images, CLS, titres, libellés de champs ; cohérence avec DESIGN.md comparée aux tokens de <span class="mono">${esc(d.tokens?.source ?? "src/app/globals.css")}</span>${d.tokens ? ` (${d.tokens.colors} couleurs, rayons ${esc(d.tokens.radii.join(", "))} px)` : ""}.</p>
+<div class="tiles">${tiles.map(([k, v, s2]) => `<div class="tile"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s2)}</div></div>`).join("")}</div>
+<h3 style="margin-top:20px">À corriger en premier</h3>
+<p class="muted small">Les dix défauts les plus graves, regroupés entre pages quand c'est le même élément (une correction les règle tous).</p>
+${fix || '<p class="muted">Aucun défaut hors cohérence.</p>'}
+<h3 style="margin-top:20px">Scores par page</h3>
+<p class="muted small">100 moins 20 par bloquant, 8 par majeur, 3 par mineur et 0,5 par écart de cohérence (10 au plus). Couverture des pages publiques connues : ${esc(cov)}.${missing.length ? ` Non auditées : <span class="mono">${esc(missing.join(", "))}</span>.` : ""}</p>
+<div class="tablewrap"><table><thead><tr><th>Page</th><th class="num">Largeur</th><th>Score</th><th class="num">Bloq.</th><th class="num">Maj.</th><th class="num">Min.</th><th class="num">Cohér.</th><th class="num">CLS</th><th class="num">Indét.</th><th class="num">Textes</th><th>Par</th></tr></thead><tbody>${pageRows}</tbody></table></div>
+<div class="grid2" style="margin-top:12px"><div class="card"><h3>Par règle (constats uniques)</h3>${ruleRows || '<p class="muted">Aucun constat.</p>'}</div>
+<div class="card"><h3>Contrastes indéterminables</h3><p>${num(t.indeterminateTotal)} texte(s) sur ${num(t.textsChecked)} n'ont pas pu être mesurés : ${esc(indet || "aucun")}.</p><p class="muted small">Le fond effectif d'un texte posé sur une image, un dégradé ou un calque superposé ne se calcule pas à partir des styles : ces textes sont à vérifier à l'œil (captures ou outil de contraste).</p></div></div>
+<h3 style="margin-top:20px">Problèmes les plus fréquents</h3>
+<div class="tablewrap"><table><thead><tr><th>Gravité</th><th>Règle et élément</th><th>Mesure (pire cas)</th><th class="num">Pages</th><th class="num">Occur.</th><th>Largeurs</th></tr></thead><tbody>${freqRows || '<tr><td colspan="6" class="muted">Aucun.</td></tr>'}</tbody></table></div>
+<h3 style="margin-top:20px">Captures</h3>
+${shots ? `<div class="shots">${shots}</div>` : '<p class="muted">Aucune capture.</p>'}
+<h3 style="margin-top:20px">Tous les constats (${errors.length})</h3>
+<details><summary>Afficher la liste</summary><div class="tablewrap"><table>${head}<tbody>${listRows(errors) || '<tr><td colspan="7" class="muted">Aucun.</td></tr>'}</tbody></table></div></details>
+<h3 style="margin-top:20px">Avertissements de cohérence (${coh.length})</h3>
+<p class="muted small">Couleurs, rayons et polices hors des tokens. Ce ne sont pas des erreurs d'accessibilité : des écarts au système de design à résorber écran par écran.</p>
+<details><summary>Afficher la liste</summary><div class="tablewrap"><table>${head}<tbody>${listRows(coh) || '<tr><td colspan="7" class="muted">Aucun.</td></tr>'}</tbody></table></div></details>
+</section>`;
+}
+
 export function renderHtml(summary, { runDir, comparison }) {
   const t = summary.totals;
   const c = summary.config;
@@ -98,6 +192,7 @@ export function renderHtml(summary, { runDir, comparison }) {
     `${t.problemsUnique} problème(s) unique(s) pour ${t.problemOccurrences} occurrence(s) : ${t.problemsBySeverity.bloquant} bloquant(s), ${t.problemsBySeverity.majeur} majeur(s), ${t.problemsBySeverity.mineur} mineur(s).`,
     topBlocking.length ? `Bloquants : ${topBlocking.map((p) => `${p.typeLabel} sur ${p.page}`).join(" ; ")}.` : "Aucun problème bloquant détecté.",
     roleDifficulty ? `Profil le plus en difficulté : ${ROLE_LABELS[roleDifficulty[0]] ?? roleDifficulty[0]} (${roleDifficulty[1].ok}/${roleDifficulty[1].n} réussite).` : "—",
+    ...(summary.design ? [`Audit design : ${summary.design.totals.audits} page(s) × largeur auditées, score moyen ${summary.design.totals.avgScore ?? "—"}/100 ; ${summary.design.totals.bySeverity.bloquant} bloquant(s), ${summary.design.totals.bySeverity.majeur} majeur(s), ${summary.design.totals.bySeverity.mineur} mineur(s), ${summary.design.totals.bySeverity.coherence} avertissement(s) de cohérence.`] : []),
     `Lecture seule : ${num(t.blocked)} requête(s) d'écriture ou hors liste bloquée(s) par le labo${oracle ? ` ; property_events ${oracle.ok ? "inchangé" : "MODIFIÉ"} (${oracle.before} → ${oracle.after})` : ""}.`,
   ];
 
@@ -204,7 +299,7 @@ ${REPORT_CSS}</style></head>
 <header><div class="wrap">
 <h1>Rapport du laboratoire d'utilisateurs</h1>
 <div class="muted">Campagne <span class="mono">${esc(summary.campaign)}</span> · niveau 1, mode ${esc(c.mode ?? "lecture")} · cible <span class="mono">${esc(c.target)}</span> · graine ${esc(c.seed)} · ${esc(c.agents)} agents, concurrence ${esc(c.concurrency)}, ${esc(c.minutes)} min${c.injectBug ? " · <strong>bug injecté volontairement</strong>" : ""}</div>
-<nav class="tabs"><a href="#ensemble">Vue d'ensemble</a><a href="#problemes">Problèmes</a><a href="#entonnoirs">Entonnoirs</a><a href="#pages">Pages</a><a href="#parcours">Parcours</a><a href="#agents">Agents</a><a href="#abandons">Abandons</a><a href="#securite">Sécurité</a>${comparison ? '<a href="#comparaison">Comparaison</a>' : ""}</nav>
+<nav class="tabs"><a href="#ensemble">Vue d'ensemble</a><a href="#problemes">Problèmes</a><a href="#entonnoirs">Entonnoirs</a><a href="#pages">Pages</a><a href="#parcours">Parcours</a><a href="#agents">Agents</a><a href="#abandons">Abandons</a><a href="#securite">Sécurité</a>${summary.design ? '<a href="#design">Design et accessibilité</a>' : ""}${comparison ? '<a href="#comparaison">Comparaison</a>' : ""}</nav>
 </div></header>
 <main class="wrap">
 <section id="ensemble"><h2>Vue d'ensemble</h2>
@@ -214,7 +309,7 @@ ${REPORT_CSS}</style></head>
 </section>
 
 <section id="problemes"><h2>Problèmes (${summary.problems.length})</h2>
-<p class="muted">Regroupés par signature (type + page normalisée + message normalisé), classés par gravité puis par nombre d'agents touchés.</p>
+<p class="muted">Regroupés par signature (type + page normalisée + message normalisé), classés par gravité puis par nombre d'agents touchés.${summary.design ? ` Les ${summary.design.totals.unique} constat(s) de l'audit design sont dans la vue <a href="#design">Design et accessibilité</a>.` : ""}</p>
 <div class="tablewrap"><table><thead><tr><th>Gravité</th><th>Type et page</th><th>Détail</th><th class="num">Occur.</th><th class="num">Agents</th><th>Profils</th><th>Capture</th></tr></thead><tbody>${problemRows || '<tr><td colspan="7" class="muted">Aucun problème.</td></tr>'}</tbody></table></div>
 </section>
 
@@ -247,6 +342,7 @@ ${REPORT_CSS}</style></head>
 <div class="tablewrap"><table><thead><tr><th>Cible (méthode, hôte, chemin)</th><th class="num">n</th></tr></thead><tbody>${targetRows}</tbody></table></div></div>
 ${summary.oracles.map((o) => `<div class="card"><strong>${o.ok ? "OK" : "ÉCHEC"}</strong> — ${esc(o.name)} : avant ${esc(o.before)}, après ${esc(o.after)}, créés depuis le début ${esc(o.createdSinceStart)}</div>`).join("")}
 </section>
+${summary.design ? renderDesign(summary.design, runDir) : ""}
 ${cmp}
 <footer>Généré le ${esc(new Date().toISOString())} par lab/report/build.mjs · personas fictifs · aucune donnée personnelle réelle.</footer>
 </main>

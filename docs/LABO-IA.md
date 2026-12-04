@@ -512,3 +512,19 @@ Limites, à garder en tête avant de citer un chiffre :
 - **La population suit les quotas du générateur** (24 % de propriétaires, 18 % d'apporteurs), pas une étude de marché : les propriétaires simulés publient eux-mêmes des centaines d'annonces, ce qui remplit aussi les « marchés vides ».
 - Pages et fonctions jamais atteintes au niveau 1 (`/agences`, `/demenagement`, `/recherches`, `/dossier`, `/reglements`) n'ont que des liens déclarés : leur absence dans la simulation reflète ce manque de données autant que le site.
 
+### Audit design et accessibilité du niveau 1 (2026-12-04)
+
+Livré dans `lab/` (mode d'emploi : `lab/README.md`, section « Audit design »). Playwright et Node seuls, aucune dépendance ajoutée ; rien n'est modifié dans `src/`.
+
+| Élément | État |
+|---|---|
+| Audit dans la page | `observers/design-audit.mjs` : un `page.evaluate` par page distincte et par largeur (cache par URL normalisée). Contraste AA avec fonds composés et cas indéterminables, cibles de 44 px à 390 px, texte < 12 px, débordements, images (alt, cassées, déformées), CLS, titres, champs sans libellé ; cohérence (couleurs, rayons, police) avec les tokens de `src/app/globals.css`. |
+| Analyse | événements `design_issue` et `design_audit`, signature `design_<règle>|page|élément`, gravités bloquant, majeur, mineur, **cohérence** ; regroupement entre pages, score par page et par largeur. Exclus des problèmes fonctionnels, de la frustration et de l'étalonnage du niveau 0. |
+| Intégration | `--design-audit`, `--design-sweep`, `--widths` ; `npm run lab:design` (4 agents, concurrence 2, 3 min, puis balayage des 17 pages publiques et d'une fiche à 1440 et 390 px). Captures ciblées : 30 par campagne. |
+| Rapport | vue « Design et accessibilité » : à corriger en premier, scores par page, règles, contrastes indéterminables, problèmes les plus fréquents, captures, listes complètes. |
+
+Vérification (poste local, `next dev` sur le port 3002) :
+- `npm run lab:test` : 46 tests, tous réussis (10 nouveaux : contraste, seuils AA, couleurs CSS, composition alpha, palette, rayons, CLS, tokens de `globals.css`, script injecté, gravités et score, signatures, agrégat et rapport).
+- Page synthétique piégée (gris #999, encre à 30 %, blanc sur léman à 50 %, texte sur image et sur dégradé, image cassée, étirée, sans alt, champ sans libellé, saut de titre, débordement, rayon 7 px, couleur hors palette) : chaque défaut est relevé, les éléments conformes ne le sont pas, les deux textes sur image et dégradé sont classés indéterminables.
+- `npm run lab:design` : 37 audits (17/17 pages publiques connues à chaque largeur, plus une fiche), 2 186 textes mesurés, 32 contrastes indéterminables (textes sur photo), 0 bloquant, 0 majeur, 64 mineurs, 1 cohérence ; environ 2 min 30.
+- Faux positifs corrigés pendant la mise au point : photos Unsplash coupées par le labo comptées comme cassées (hôte tiers désormais exclu), pots de miel anti-robot comptés comme champs sans libellé, cibles différentes fusionnées entre pages (texte ajouté à la clé des cibles tactiles), règle de police qui acceptait les polices de secours.

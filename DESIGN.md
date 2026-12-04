@@ -1,4 +1,29 @@
-# E-Dome — Système de design
+# E-Dome — Système de design (version 2, décembre 2026)
+
+> **Ce qui change avec la v2** (critique complète : `docs/CRITIQUE-DESIGN.md`)
+>
+> 1. **Deux voix typographiques.** Geist pour l'interface ; **Newsreader**
+>    (titrage éditorial) pour les titres de marque : accueil, pages publiques,
+>    fiche d'un bien. Classes `.display-xl`, `.display-l`, `.display-m` (§2).
+> 2. **Les polices sont enfin appliquées.** Les variables de next/font étaient
+>    posées sur `<body>` alors que `:root` les référence : tout le site
+>    s'affichait en police système. Elles sont désormais sur `<html>`.
+> 3. **Moins de cadres.** Le cadre est réservé à ce qui se manipule
+>    (formulaire, aperçu produit, annonce en liste dense). Les sections
+>    d'une page de marque se posent sur la grille, ouvertes par un filet (§3.5).
+> 4. **La photo est l'objet.** Carte d'annonce sans cadre, photo 4:3 à coins
+>    de 14 px, texte posé dessous (§5.8). **Jamais d'image de remplacement** :
+>    `PhotoPlaceholder` (§5.14).
+> 5. **Détails suisses** : chiffres tabulaires `.num`, espaces insécables,
+>    méta en ligne `.meta-row` (§2.4).
+> 6. **Iconographie plus fine** : trait 1,75 par défaut (§7.1).
+> 7. **États** : actif perceptible, focus, chargement, vide, erreur (§6.1).
+> 8. **Classes maison en couche `components`** : un utilitaire (`md:hidden`)
+>    l'emporte toujours (corrige le compteur « 1 / 6 » visible sur bureau).
+>
+> Écrans de référence, refaits selon la v2 : l'accueil visiteur
+> (`components/home/*`), l'Explorer (`listing/explorer-view.tsx`,
+> `listing-card.tsx`) et la fiche d'un bien (`app/(app)/explorer/[id]`).
 
 Référence unique pour refaire les écrans un par un. Tout ce qui suit existe déjà
 dans le code : tokens dans `src/app/globals.css`, composants dans
@@ -108,45 +133,85 @@ du texte léman sur un fond léman plus foncé que `--leman-soft`.
 
 ## 2. Typographie
 
-**Familles** (chargées par `next/font` dans `src/app/layout.tsx`) :
+**Deux voix, pas plus** (chargées par `next/font` dans `src/app/layout.tsx`,
+variables posées sur `<html>`) :
 
-- **Geist** (`font-sans`, défaut) : toute l'interface.
+- **Geist** (`font-sans`, défaut) : toute l'interface, tous les chiffres,
+  tous les libellés, les titres des écrans d'outil (tableau de bord, listes,
+  réglages).
+- **Newsreader** (`--font-display`, classes `.display-*`) : la voix
+  éditoriale. **Pourquoi elle :** un sérif de presse à taille optique (axe
+  `opsz` 6–72) ; en grand, ses empattements s'affinent et l'approche se
+  resserre, ce qui donne le registre « immobilier de qualité » (catalogue,
+  revue) sans maniérisme ni effet de mode. Graisse 500 uniquement. Un seul
+  fichier variable, auto-hébergé, `display: swap`. **Réservée** aux titres de
+  marque : h1 de l'accueil et des pages publiques, titres de section de ces
+  pages, titre et sections de la fiche d'un bien, grands chiffres de règle
+  de l'accueil (« 0 CHF », « 60 jours »). **Jamais** pour un prix, un
+  montant, un libellé, un bouton, un écran d'outil.
 - **Geist Mono** (`font-mono`) : références, identifiants, codes de lien,
-  raccourcis clavier. Pas pour les montants : ceux-ci restent en Geist avec des
-  chiffres tabulaires.
-- `font-serif` est un alias historique qui rend aussi Geist. Ne plus l'utiliser.
-
-**Chiffres tabulaires :** activés sur tout le `body` (`font-feature-settings:
-"tnum"`). Ajouter `tabular-nums` explicitement sur les chiffres clés, les
-colonnes de tableau et les montants qui changent.
+  raccourcis clavier. Pas pour les montants.
+- `font-serif` est un alias historique qui rend Geist. Ne plus l'écrire.
 
 ### 2.1 Échelle
 
-| Rôle | Mobile | Bureau (md+) | Graisse | Interligne | Interlettrage | Classes |
+| Rôle | Mobile | Bureau (md+) | Famille · graisse | Interligne | Approche | Classe |
 |---|---|---|---|---|---|---|
-| Titre d'accroche (accueil et pages publiques uniquement, un par page) | 32 px | 48 px | 600 | 1.1 | -0.03em | `text-[32px] md:text-[48px] font-semibold leading-[1.1] tracking-[-0.03em]` |
-| Titre de page (h1) | 24 px | 28 px | 600 | 1.2 | -0.02em | `text-[24px] md:text-[28px] font-semibold leading-[1.2] tracking-[-0.02em]` |
-| Titre de section (h2) | 18 px | 20 px | 600 | 1.3 | -0.01em | `text-[18px] md:text-[20px] font-semibold leading-[1.3] tracking-[-0.01em]` |
-| Titre de carte (h3) | 15 px | 15 px | 600 | 1.4 | -0.01em | `text-[15px] font-semibold leading-snug tracking-[-0.01em]` |
-| Chapeau (sous un h1) | 15 px | 15 px | 400 | 1.6 | 0 | `text-[15px] leading-relaxed text-muted-foreground` |
-| Corps | 15 px | 14 px | 400 | 1.55 | 0 | `text-[15px] md:text-sm leading-relaxed` |
-| Corps des pages publiques | 16 px | 17 px | 400 | 1.6 | 0 | `text-base md:text-[17px] leading-relaxed text-secondary-text` |
-| Libellé (champ, colonne, chiffre clé) | 13 px | 13 px | 500 | 1.3 | 0 | `text-[13px] font-medium` |
-| Légende, métadonnée | 12–13 px | 12–13 px | 400 | 1.4 | 0 | `text-[13px] text-muted-foreground` / `text-[12px]` |
-| Sur-titre | 12 px | 12 px | 600 | 1.3 | 0.06em, majuscules | `eyebrow` (classe globale) |
-| Chiffre clé | 24 px | 28 px | 600 | 1 | -0.02em | `text-[24px] sm:text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums` |
-| Montant dans une ligne | 14–15 px | 14–15 px | 600 | — | 0 | `font-semibold tabular-nums` |
+| Accroche (accueil, un par page) | 40 px | 60 px | Newsreader 500 | 1.04 / 1.02 | -0.022 / -0.026em | `display-xl` |
+| Titre de marque (page publique, fiche d'un bien) | 30 px | 40 px | Newsreader 500 | 1.1 / 1.08 | -0.018 / -0.02em | `display-l` (ou `PageHeader variant="display"`) |
+| Titre de section de marque | 26 px | 32 px | Newsreader 500 | 1.15 / 1.12 | -0.015em | `display-m` |
+| Titre de section de la fiche | 24 px | 26 px | Newsreader 500 | 1.2 | -0.015em | voir `Section` de la fiche |
+| Titre d'écran d'outil (h1) | 24 px | 28 px | Geist 600 | 1.2 | -0.022em | `PageHeader` |
+| Titre de section d'outil (h2) | 18 px | 20 px | Geist 600 | 1.3 | -0.01em | `text-[18px] md:text-[20px] font-semibold` |
+| Titre de carte (h3) | 15–17 px | 15–17 px | Geist 600 | 1.35 | -0.012em | `CardTitle` |
+| Prix principal (fiche) | 32 px | 40 px | Geist 600 `.num` | 1 | -0.025em | |
+| Prix de carte | 17 px | 17 px | Geist 600 `.num` | 1.2 | -0.015em | |
+| Chiffre clé | 24 px | 28 px | Geist 600 `.num` | 1 | -0.02em | `StatCard` |
+| Chapeau de marque | 17 px | 18 px | Geist 400 | 1.6 | 0 | `text-[17px] md:text-[18px] text-secondary-text` |
+| Corps | 15 px | 14–15 px | Geist 400 | 1.55 | 0 | |
+| Corps long (description d'un bien) | 16 px | 16 px | Geist 400 | 1.7 | 0 | `max-w-[65ch]` |
+| Libellé | 13 px | 13 px | Geist 500 | 1.3 | 0 | |
+| Légende, méta | 12.5–13.5 px | idem | Geist 400 | 1.4 | 0 | `text-muted-foreground` |
+| Sur-titre | 12 px | 12 px | Geist 600, capitales | 1.3 | 0.06em | `eyebrow` |
+| Étiquette de figure (« Illustration », « Exemple ») | 11 px | 11 px | Geist 600, capitales | 1 | 0.08em | |
 
-**Règles**
+### 2.2 Règles
 
-- Deux graisses dans l'interface : 400 et 600 (500 pour les libellés et les
-  boutons). Pas de 700, de 800 ni de `font-black`.
-- Pas de titre au-delà de 48 px, même sur l'accueil.
-- Pas de texte en dégradé, pas d'ombre portée sur du texte, pas de mot coloré en
-  or dans un titre. Pour souligner un mot, on n'en souligne aucun.
-- Largeur de lecture : `max-w-2xl` (≈ 65 caractères) pour les paragraphes.
-- Les sur-titres sont optionnels : un par en-tête au maximum, jamais en
-  pastille ni précédés d'un point lumineux.
+- Contraste d'échelle : entre deux niveaux successifs, au moins 1,25 ×. Le
+  h1 d'accroche (60 px) n'est pas un h1 d'outil (28 px) : c'est voulu.
+- Graisses : 400, 500, 600. Newsreader toujours en 500. Pas de 700+.
+- **Un sur-titre par page au maximum**, en tête de page. Les sections n'en
+  ont pas : leur titre suffit.
+- Largeur de lecture : `max-w-[65ch]` pour un texte long, `max-w-[34rem]`
+  pour un chapeau.
+- `text-wrap: balance` sur les titres et `pretty` sur les paragraphes sont
+  posés globalement (couche base).
+- Pas de texte en dégradé, d'ombre portée sur du texte, de mot coloré dans un
+  titre.
+
+### 2.3 Chiffres
+
+- `.num` = chiffres tabulaires et alignés (`tnum` + `lnum`). Sur tout prix,
+  montant, compteur, colonne. `tabular-nums` reste accepté.
+- Les chiffres restent en **Geist**, même dans une page éditoriale.
+  Exception unique : les trois règles du produit sous l'accroche de
+  l'accueil, en Newsreader.
+
+### 2.4 Typographie suisse et ponctuation
+
+| Cas | Forme | Code |
+|---|---|---|
+| Milliers | apostrophe : `1'490'000` | `formatNumber()` (jamais `toLocaleString`) |
+| Prix d'un bien | `CHF 1'490'000` (devise devant) | `chfPrice()` |
+| Montant dans une phrase, commission | `12'500 CHF` (devise derrière) | `formatCHF()` |
+| Unité | espace insécable : `168 m²`, `12 %`, `13'112 CHF` | `\u00a0` ou `&nbsp;` |
+| Prix et loyer | jamais coupés | `whitespace-nowrap` sur le bloc du prix |
+| Pièces | virgule : `5,5 pièces` | `formatRooms()` |
+| Localité | NPA puis commune : `2000 Neuchâtel` | `formatLocality()` |
+| Guillemets | « … » avec espaces | |
+| Méta en ligne | `5,5 pièces · 168 m² · 4e étage` | `<p class="meta-row">` + un `<span>` par fait : le point médian est posé par CSS |
+| Fourchette | tiret demi-cadratin : `1–24` | |
+| Vocabulaire | « Attique » (pas « Penthouse »), « salle d'eau », « régie », « NPA » | |
 
 ---
 
@@ -185,8 +250,30 @@ Base 4 px. On n'utilise que l'échelle Tailwind : 1, 1.5, 2, 3, 4, 5, 6, 8, 10,
 ### 3.4 Cartes
 
 - Padding : `p-5 sm:p-6` (20/24 px). Carte dense (ligne, chiffre clé) :
-  `p-4 sm:p-5`.
-- Grille de cartes : `grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3`.
+  `p-4 sm:p-5`. Appel final d'une page de marque : `p-7 md:p-10`.
+- Grille de cartes d'application : `grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3`.
+- **Grille d'annonces** (sans cadre) : `grid gap-x-6 gap-y-9 sm:grid-cols-2
+  lg:grid-cols-3 lg:gap-y-11`. L'espace vertical plus grand que l'horizontal
+  sépare les annonces sans filet.
+
+### 3.5 Composition des pages de marque (v2)
+
+- **Le cadre se mérite.** Sur une page de marque, une section se pose sur la
+  grille, ouverte par un filet (`border-t`) : titre `display-m`, chapeau,
+  contenu. Un cadre (`Card`) seulement pour : un formulaire, un aperçu
+  produit, un groupe d'étapes à comparer (un seul cadre, colonnes séparées
+  par `divide-x`), l'appel final.
+- **Colonnes éditoriales** : chaque colonne ouverte par un filet de 1 px
+  (règles, engagements) ou de 2 px quand toute la colonne est un lien
+  (portes d'entrée ; le filet passe à l'encre au survol).
+- **Ordre type** : accroche + preuve produit → preuve réelle (les biens) →
+  explication (un seul parcours) → orientation (portes) → engagements →
+  appel final.
+- **Alignement optique** : le haut de l'aperçu produit s'aligne sur le
+  sur-titre ; l'action d'une section s'aligne sur la ligne de base du
+  chapeau (`md:items-end`).
+- **Héros** : colonnes `minmax(0,1.08fr) minmax(0,1fr)`, écart 64 px ; le
+  texte n'excède pas 34rem.
 
 ---
 
@@ -219,6 +306,8 @@ dans le thème. Dans du code neuf, écrire `rounded-xl`. Pas de
 | `xs` | `0 1px 2px rgb(28 27 24 / .05)` | `shadow-xs` | Bouton actif d'un segmenté, pouce d'un interrupteur |
 | `overlay` | `0 12px 32px -8px rgb(28 27 24 / .16), 0 2px 6px -2px rgb(28 27 24 / .06)` | `shadow-overlay` | Menus, popovers, boîtes de dialogue, toasts |
 
+| `raised` | `0 1px 2px rgb(28 27 24 / .04), 0 16px 40px -20px rgb(28 27 24 / .18)` | `shadow-raised` | **Uniquement** l'aperçu produit d'une page de marque (accueil) |
+
 Les cartes n'ont **pas** d'ombre : la bordure suffit. `shadow-sm` et `shadow`
 valent `xs` ; `shadow-md`, `-lg`, `-xl` et `-2xl` valent `overlay`. Aucune
 ombre colorée.
@@ -248,6 +337,8 @@ import { PageHeader } from "@/components/ui/page-header";
 - Une seule action primaire à droite, au plus une secondaire (`variant="outline"`).
 - Les chiffres clés vont dessous, dans une `StatGrid` (§5.10).
 - `variant="compact"` : sous-page ou panneau (20 px).
+- `variant="display"` (v2) : titre Newsreader `display-l` et chapeau de
+  marque, pour les pages publiques.
 - Pages publiques : même structure. Le titre d'accroche (§2.1) est permis, avec
   le chapeau en `text-base md:text-[17px]` et deux boutons au maximum.
 
@@ -359,19 +450,29 @@ import { PageHeader } from "@/components/ui/page-header";
 - Liste dans une carte : `divide-y` sans bordure par ligne ; liste autonome :
   `DataRow` bordées avec `space-y-2`.
 
-### 5.8 Photos d'annonce
+### 5.8 Photos d'annonce et carte d'un bien (v2)
 
-- Ratio `aspect-[4/3]` en carte, `aspect-[16/9]` pour l'image principale d'une
-  fiche, `object-cover`, `rounded-xl` (ou rayon de la carte en haut seulement).
-- Sur une photo, un seul voile pour la lisibilité :
-  `bg-gradient-to-t from-black/55 to-transparent` sur le tiers bas, texte blanc.
-  Les puces posées sur la photo utilisent `.glass-chip` (fond encre à 62 %,
-  sans flou).
-- Pas de zoom au chargement, de parallaxe ni de zoom au survol supérieur à
-  `scale-[1.02]`.
-- Aucune image de remplacement inventée. Sans photo, un fond `bg-subtle` et une
-  icône grise.
+**Ratios** : `aspect-[4/3]` pour une carte ; mosaïque de fiche à
+`md:h-[min(58vh,520px)]` (une grande + quatre vignettes, gouttière 8 px),
+`aspect-[4/3]` puis `sm:aspect-[16/9]` sur mobile ; vidéo `aspect-video`.
+`object-cover`, coins `rounded-xl`.
 
+**Carte d'un bien (`ListingCard`)** — référence Airbnb :
+
+- Pas de cadre autour de la carte : la photo est l'objet, le texte se pose
+  dessous (`pt-3.5`), sur le fond de la page. Un liseré intérieur
+  `ring-1 ring-inset ring-ink/[0.06]` garde un bord net aux photos claires.
+- Lecture : **prix** (17 px, 600, `.num`) avec le badge de commission à
+  droite · **titre** (15 px, une ligne) · **localité** (13.5 px, gris) ·
+  **faits** en `.meta-row` (13 px).
+- Sur la photo : au plus deux puces **claires** `.photo-chip` (transaction
+  ou statut, vidéo), en haut à gauche ; le cœur en haut à droite, rond blanc
+  sans bordure. `.glass-chip` (sombre) reste pour les profils et la galerie.
+- Survol : la photo grandit de 2 % (`scale-[1.02]`, 200 ms), le titre se
+  souligne d'un trait `--line-strong`. Focus : anneau léman décalé de 4 px.
+- Une légende sur une photo : voile `from-black/55` sur le tiers bas
+  uniquement si un texte s'y pose ; sinon aucun voile.
+- **Aucune image de remplacement inventée** : voir §5.14.
 ### 5.9 États vides : `EmptyState`
 
 ```tsx
@@ -380,8 +481,11 @@ import { PageHeader } from "@/components/ui/page-header";
   action={{ label: "Publier un bien", href: "/publier" }} />
 ```
 
-- Carte blanche à bordure en pointillés, icône grise de 24 px **sans pastille**,
-  titre 15 px, une phrase, une action secondaire.
+- Carte blanche à bordure **pleine** (v2 ; les pointillés sont réservés aux
+  zones de dépôt et à la place libre « Votre bien ici »), icône grise de
+  20 px **sans pastille**, titre 15 px, une phrase, une action secondaire.
+- **Un seul bloc par état vide.** Recherche sans résultat : l'état vide
+  (avec les filtres à retirer), puis l'alerte « Prévenez-moi » dessous.
 - Pas d'illustration, d'emoji ni de faux exemple.
 
 ### 5.10 Chiffres clés : `StatCard`, `StatGrid`
@@ -443,6 +547,24 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 - `NativeSelect` : un `<select>` natif au gabarit d'un champ (§5.3), chevron
   gris. À préférer au `Select` composé quand une liste simple suffit.
 
+### 5.14 Sans photo : `PhotoPlaceholder`
+
+```tsx
+import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
+
+<div className="relative aspect-[4/3] overflow-hidden rounded-xl">
+  <PhotoPlaceholder decorative label="Pas encore de photo" />           {/* carte */}
+</div>
+<PhotoPlaceholder size="lg" label="Le propriétaire n'a pas encore ajouté de photos" caption="2013 Colombier" /> {/* fiche */}
+```
+
+- Fond `--subtle`, façade dessinée au trait `--line-strong`, légende grise.
+  Remplit son parent (`absolute inset-0`) : le parent fixe le ratio.
+- `decorative` dans une carte (la localité est déjà lue dessous) ; sinon
+  `role="img"` et un libellé.
+- `coverOf()` (image Unsplash par type) **ne doit plus servir à
+  l'affichage d'une annonce** : elle ferait croire que c'est le bien.
+
 ---
 
 ## 6. Mouvement
@@ -459,10 +581,39 @@ import { StatCard, StatGrid } from "@/components/ui/stat-card";
 - `prefers-reduced-motion` coupe tout (déjà géré globalement).
 - Pas de révélation au défilement : le contenu est visible au repos. `Reveal`,
   `RevealGroup` et `RevealItem` rendent désormais l'élément tel quel.
+- **Micro-interactions utiles (v2)** : la flèche d'un lien « qui mène
+  ailleurs » avance de 2 px au survol (`group-hover:translate-x-0.5`, la
+  flèche seulement, jamais le bouton) ; la photo d'une carte grandit de 2 % ;
+  le filet d'une colonne-lien passe à l'encre.
+
+### 6.1 États
+
+| État | Rendu |
+|---|---|
+| Survol | Couleur, bordure ou fond un cran plus marqué (150 ms). Bouton secondaire : fond `--paper`, bordure plus sombre |
+| Actif (appui) | Un cran plus sombre que le survol, sans déplacement (`active:` sur `Button`) |
+| Focus clavier | Anneau léman 2 px, décalé de 2 px (4 px autour d'une photo) ; champ : bordure léman + halo `ring-leman/15` |
+| Sélectionné | Segmenté : fond encre, texte papier (barre de recherche) ou fond blanc `shadow-xs` sur rail `--subtle` ; onglet souligné : trait encre de 2 px |
+| Chargement | `.skeleton` à la silhouette exacte ; mise à jour en place : contenu à 60 % d'opacité + « Mise à jour… » avec `Loader2` |
+| Vide | `EmptyState` (§5.9) |
+| Erreur | Bloc `role="alert"` : icône erreur 16 px, titre 15 px, phrase, « Réessayer » secondaire |
+| Désactivé | 50 % d'opacité, curseur interdit |
 
 ---
 
-## 7. Interdit
+## 7. Iconographie
+
+### 7.1 Règles
+
+- lucide-react, **trait 1,75** par défaut (posé globalement sur
+  `svg.lucide`). 16 px dans le texte et les boutons, 14 px devant un libellé
+  de 13 px, 20 px pour un état vide ou une colonne d'engagements.
+- Gris (`text-muted-foreground`) par défaut. Léman seulement pour une icône
+  d'état actif ou de lien.
+- **Parcimonie** : une icône doit aider à scanner. Pas d'icône devant chaque
+  fait clé d'une fiche, pas d'icône dans une coche colorée par ligne.
+
+## 8. Interdit
 
 On ne l'écrit pas, et on le retire quand on touche un écran qui en contient :
 
@@ -488,7 +639,7 @@ On ne l'écrit pas, et on le retire quand on touche un écran qui en contient :
 
 ---
 
-## 8. Remplacer l'existant
+## 9. Remplacer l'existant
 
 | Ancien | Remplacer par |
 |---|---|
@@ -524,7 +675,7 @@ On ne l'écrit pas, et on le retire quand on touche un écran qui en contient :
 
 ---
 
-## 9. Rustine provisoire (à supprimer écran par écran)
+## 10. Rustine provisoire (à supprimer écran par écran)
 
 Pour que tout le site passe au clair **sans** réécrire chaque page tout de
 suite, la fin de `globals.css` contient une couche de compatibilité, marquée
@@ -550,7 +701,7 @@ section entière.
 
 ---
 
-## 10. Contrôle avant de livrer un écran
+## 11. Contrôle avant de livrer un écran
 
 - [ ] Fond `bg-background`, cartes `bg-card border rounded-xl`, aucune classe
       `.cine*` ni `.v3-*`.
@@ -558,8 +709,12 @@ section entière.
 - [ ] Le laiton n'apparaît que sur un montant de commission.
 - [ ] Titres selon l'échelle (§2.1), deux graisses, `tabular-nums` sur les
       chiffres.
-- [ ] Aucun élément de la liste « Interdit » (§7).
+- [ ] Aucun élément de la liste « Interdit » (§8).
 - [ ] Animations ≤ 200 ms, aucune en boucle hors chargement.
 - [ ] Contraste AA, focus visible (anneau léman), cibles de 44 px sur mobile,
       aucun défilement horizontal à 390 px.
 - [ ] Aucun chiffre ni aucune affirmation inventés ; textes en français.
+- [ ] Aucune image par défaut sur une annonce (`PhotoPlaceholder`).
+- [ ] Voix juste : Newsreader seulement sur un titre de marque ; Geist ailleurs.
+- [ ] Un sur-titre par page au plus ; le cadre seulement pour ce qui se manipule.
+- [ ] Chiffres en `.num`, unités et devises avec espace insécable.

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { PWARegister } from "@/components/pwa-register";
 import { AnalyticsScripts } from "@/components/analytics/analytics-scripts";
@@ -16,6 +16,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
+});
+/* Voix de titrage éditoriale (DESIGN.md v2 §2) : Newsreader, à taille
+   optique (axe `opsz`) — fine et serrée en grand, sans maniérisme. Réservée
+   aux titres de marque (accueil, pages publiques, fiche d'un bien) via les
+   classes `.display-*` ; l'interface reste en Geist. Un seul fichier
+   variable, auto-hébergé, en `swap`. */
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-newsreader",
+  display: "swap",
+  axes: ["opsz"],
+  style: ["normal"],
 });
 
 /* Adresse absolue des aperçus partagés (og:image) : le domaine public en
@@ -91,10 +103,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" suppressHydrationWarning>
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} bg-[var(--background)] antialiased`}
-      >
+    /* Les variables de police vont sur <html> : `:root` les référence
+       (--font-sans, --font-display). Posées sur <body>, elles n'existaient
+       pas à la racine et la pile retombait sur la police système. */
+    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable}`}>
+      <body className="bg-[var(--background)] antialiased">
         {children}
         <PWARegister />
         {/* Ne rend rien tant qu'aucune variable de mesure n'est definie. */}

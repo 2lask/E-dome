@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Copy, Check, Loader2, Share2, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getOrCreateMyLink } from "@/lib/supabase/apport-actions";
@@ -9,6 +10,7 @@ import { commissionLabel, dueLabel, netForApporteur, type CommissionTerms } from
 import { formatNumber } from "@/lib/format";
 import type { TransactionType } from "@/lib/types";
 import { track } from "./track";
+import { InlineAuth } from "@/components/auth/inline-auth";
 
 /* ── « Recommandez ce bien, touchez la commission » ──────────────────────────
    Le cœur de l'apport d'affaires sur la fiche : combien on gagne, puis UN
@@ -20,11 +22,13 @@ import { track } from "./track";
    Visiteur non connecté (relevé par le laboratoire d'utilisateurs : envoyé
    droit à l'inscription, il abandonnait) : deux lignes expliquent d'abord ce
    qu'est le lien et ce qu'il rapporte (montant net), puis « Créer mon compte
-   gratuit » ou « J'ai déjà un compte », avec retour sur ce bien. Au retour
-   (`?lien=1`), le lien est créé tout seul. */
+   gratuit » ou « J'ai déjà un compte » ouvrent l'inscription intégrée SUR
+   PLACE (inline-auth) : la session ouverte, le lien est créé sans autre clic.
+   Si l'e-mail doit d'abord être confirmé, le lien de l'e-mail ramène ici
+   (`?lien=1`) et le lien d'apporteur est créé tout seul. */
 
 export function ApporteurCard({
-  propertyId, title, city, terms, estimateChf, member, transactionType, autoLink = false,
+  propertyId, title, city, terms, estimateChf, member: memberProp, transactionType, autoLink = false,
 }: {
   propertyId: string;
   title: string;
@@ -40,10 +44,13 @@ export function ApporteurCard({
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  /* Session ouverte dans la boîte d'inscription : membre sans attendre le serveur. */
+  const [authed, setAuthed] = useState(false);
+  const member = memberProp || authed;
+  const [asking, setAsking] = useState<null | "signup" | "login">(null);
   const net = Math.round(netForApporteur(estimateChf));
   const message = `${title} à ${city} — je pense que ça peut t'intéresser :`;
-  /* Après l'inscription ou la connexion, retour ici avec le lien créé. */
-  const back = `/explorer/${propertyId}?lien=1#recommander`;
   const outcome =
     terms.dueOn === "acceptation"
       ? "dès que le vendeur accepte le contact que vous lui amenez"
@@ -113,13 +120,28 @@ export function ApporteurCard({
 
       {!member ? (
         <div className="mt-4 space-y-2">
-          <Button asChild variant="outline" className="h-11 w-full">
-            <Link href={`/auth/inscription?redirect=${encodeURIComponent(back)}`}>Créer mon compte gratuit</Link>
+          <Button variant="outline" className="h-11 w-full" onClick={() => setAsking("signup")}>
+            Créer mon compte gratuit
           </Button>
-          <Button asChild variant="ghost" className="h-11 w-full text-secondary-text">
-            <Link href={`/auth/connexion?redirect=${encodeURIComponent(back)}`}>J&apos;ai déjà un compte</Link>
+          <Button variant="ghost" className="h-11 w-full text-secondary-text" onClick={() => setAsking("login")}>
+            J&apos;ai déjà un compte
           </Button>
-          <p className="text-center text-[12px] text-muted-foreground">Vous revenez ensuite sur ce bien, votre lien prêt à partager.</p>
+          <p className="text-center text-[12px] text-muted-foreground">Sans quitter ce bien : votre lien s&apos;affiche ici, prêt à partager.</p>
+          <InlineAuth
+            open={asking !== null}
+            onOpenChange={(o) => { if (!o) setAsking(null); }}
+            initialMode={asking ?? "signup"}
+            intent={{ kind: "lien", propertyId }}
+            title="Obtenez votre lien d'apporteur"
+            description={`Un compte gratuit, et votre lien personnel vers ce bien est créé aussitôt. Vous touchez ${terms.kind === "pourcentage" ? "environ " : ""}${formatNumber(net)} CHF net ${outcome}.`}
+            onAuthenticated={() => {
+              setAsking(null);
+              setAuthed(true);
+              autoDone.current = true;
+              getLink();
+              router.refresh();
+            }}
+          />
         </div>
       ) : !url ? (
         <Button variant="outline" className="mt-4 h-11 w-full" onClick={getLink} disabled={isPending}>

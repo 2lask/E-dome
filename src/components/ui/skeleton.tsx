@@ -11,13 +11,7 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function PropertyCardSkeleton() {
   return (
-    <div
-      className="rounded-2xl overflow-hidden"
-      style={{
-        background: "var(--card)",
-        border: "1px solid var(--card-border)",
-      }}
-    >
+    <div className="overflow-hidden rounded-xl border bg-card">
       {/* Image */}
       <Skeleton className="w-full aspect-[4/3]" />
       {/* Content */}
@@ -39,13 +33,7 @@ export function PropertyCardSkeleton() {
 
 export function PostSkeleton() {
   return (
-    <div
-      className="rounded-2xl p-4 space-y-4"
-      style={{
-        background: "var(--card)",
-        border: "1px solid var(--card-border)",
-      }}
-    >
+    <div className="space-y-4 rounded-xl border bg-card p-4">
       {/* Author */}
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 rounded-full" />

@@ -120,6 +120,9 @@
   /* ── Profondeur : deux ombres, neutres, très discrètes. Jamais de glow. ── */
   --shadow-xs: 0 1px 2px 0 rgb(28 27 24 / 0.05);
   --shadow-overlay: 0 12px 32px -8px rgb(28 27 24 / 0.16), 0 2px 6px -2px rgb(28 27 24 / 0.06);
+  /* Aperçu produit posé sur une page de marque (accueil) : une seule
+     élévation douce, neutre. Jamais sur une carte d'application. */
+  --shadow-raised: 0 1px 2px rgb(28 27 24 / 0.04), 0 16px 40px -20px rgb(28 27 24 / 0.18);
   --shadow-2xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-xs);
   --shadow: var(--shadow-xs);
@@ -138,8 +141,16 @@
   /* ── Typographie (Geist via next/font, cf. src/app/layout.tsx) ─────────── */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-  /* Une seule famille : `font-serif` (héritage) rend aussi Geist. */
+  /* `font-serif` (héritage) rend aussi Geist : ne plus l'écrire. */
   --font-serif: var(--font-sans);
+  /* Voix de titrage éditoriale (DESIGN.md v2 §2) : Newsreader, réservée aux
+     titres de marque (accueil, pages publiques, fiche d'un bien). Jamais pour
+     un chiffre, un libellé ou un écran d'outil.
+     Les variables `--font-geist-*` et `--font-newsreader` sont posées par
+     next/font sur <html> (layout.tsx) : déclarées sur <body>, elles étaient
+     invisibles depuis :root, et toute la pile retombait sur la police
+     système (docs/CRITIQUE-DESIGN.md, « Après »). */
+  --font-display: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 }
 
 @theme inline {
@@ -203,6 +214,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
+  --font-display: var(--font-display);
 
   /* Trois rayons (DESIGN.md §4) : 6 px (petits éléments), 10 px (contrôles),
      14 px (cartes et panneaux). Les grands rayons historiques (2xl, 3xl…)
@@ -225,6 +237,7 @@
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
   --shadow-overlay: var(--shadow-overlay);
+  --shadow-raised: var(--shadow-raised);
 }
 
 @layer base {
@@ -233,6 +246,19 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Titres : césure équilibrée ; paragraphes : pas de mot orphelin. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p, li, dd {
+    text-wrap: pretty;
+  }
+  /* Iconographie (DESIGN.md v2 §6) : trait 1,75 par défaut, plus fin que le
+     2 px de lucide, assorti au gris des légendes. Une classe `stroke-*`
+     explicite l'emporte (couche base). */
+  svg.lucide {
+    stroke-width: 1.75;
   }
 }
 
@@ -413,13 +439,93 @@ kbd {
   color: var(--leman);
 }
 
-/* Sur-titre : petit, discret, sans pastille ni point. */
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
+/* Classes maison en COUCHE « components » : un utilitaire Tailwind posé à
+   côté (`hidden`, `md:hidden`, `text-white`…) l'emporte toujours. Hors
+   couche, `.glass-chip { display: inline-flex }` écrasait `md:hidden`
+   (bug relevé dans docs/CRITIQUE-DESIGN.md, n° 8). */
+@layer components {
+  /* Sur-titre : petit, discret, sans pastille ni point. Un par page au plus. */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* ── Titrage éditorial (DESIGN.md v2 §2.1) ─────────────────────────────
+     Newsreader, graisse 500, approche serrée. Les tailles suivent l'écran. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 40px;
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+    font-optical-sizing: auto;
+    color: var(--foreground);
+  }
+  .display-l {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: -0.018em;
+    font-optical-sizing: auto;
+    color: var(--foreground);
+  }
+  .display-m {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
+    color: var(--foreground);
+  }
+  @media (min-width: 768px) {
+    .display-xl { font-size: 60px; line-height: 1.02; letter-spacing: -0.026em; }
+    .display-l  { font-size: 40px; line-height: 1.08; letter-spacing: -0.02em; }
+    .display-m  { font-size: 32px; line-height: 1.12; }
+  }
+
+  /* Chiffres : tabulaires et alignés, pour les prix et les montants. */
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "lnum";
+  }
+
+  /* Méta-informations en ligne (« 5,5 pièces · 168 m² · 4e étage ») : le
+     séparateur est un point médian gris, posé par CSS, jamais tapé. */
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0;
+    row-gap: 0.25rem;
+  }
+  .meta-row > * + *::before {
+    content: "·";
+    margin: 0 0.5em;
+    color: var(--line-strong);
+    font-weight: 400;
+  }
+
+  /* Puce CLAIRE posée sur une photo (carte d'annonce v2) : blanc net, texte
+     encre, lisible sur toute image, sans flou ni ombre portée colorée. */
+  .photo-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 24px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.95);
+    padding: 0 0.5rem;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgb(28 27 24 / 0.12);
+  }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -572,25 +678,29 @@ kbd {
 /* Point « en direct » : statique, sans pulsation ni halo. */
 .live-dot { animation: none; box-shadow: none !important; }
 
-/* Puces posées sur une PHOTO (vitrine d'un bien) : lisibles sur l'image. */
-.glass-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 6px;
-  background: rgb(20 19 17 / 0.62);
-  padding: 0.3rem 0.625rem;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: #fff;
+/* Puces SOMBRES posées sur une photo (profil, galerie) : lisibles sur
+   l'image. En couche : `md:hidden` et consorts s'appliquent. Pour une carte
+   d'annonce, préférer `.photo-chip` (claire). */
+@layer components {
+  .glass-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 6px;
+    background: rgb(20 19 17 / 0.62);
+    padding: 0.3rem 0.625rem;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #fff;
+  }
+  .glass-chip--gold { background: rgb(20 19 17 / 0.62); color: #fff; }
 }
-.glass-chip--gold { background: rgb(20 19 17 / 0.62); color: #fff; }
 .hero-rise, .hero-zoom { animation: none; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    COUCHE HÉRITÉE « CINÉMATIQUE » ET « DESIGN V3 » — NEUTRALISÉE
    Les noms restent pour ne rien casser ; leur rendu suit le système sobre.
-   À NE PLUS UTILISER dans du code neuf (table de remplacement : DESIGN.md §8).
+   À NE PLUS UTILISER dans du code neuf (table de remplacement : DESIGN.md §9).
    ════════════════════════════════════════════════════════════════════════════ */
 
 /* Décors : ne s'affichent plus. */

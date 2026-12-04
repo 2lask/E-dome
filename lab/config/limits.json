@@ -16,6 +16,15 @@
   "humanDelayScale": 0.3,
   "errorBreaker": { "windowMs": 60000, "rate": 0.2, "minSamples": 20 },
   "deadLinkCheckMax": 150,
+  "design": {
+    "_doc": "Audit design (--design-audit). Largeurs auditées, plafond de captures ciblées par campagne et par page, attente avant mesure, seuil CLS, durée maximale du balayage (--design-sweep).",
+    "widths": [1440, 390],
+    "maxShots": 30,
+    "maxShotsPerPage": 4,
+    "settleMs": 700,
+    "clsThreshold": 0.1,
+    "sweepMaxMs": 300000
+  },
   "sim": {
     "_doc": "Niveau 0 (simulation sans navigateur). Plafonds durs : une demande plus grande est refusée.",
     "agents": { "default": 10000, "max": 100000 },

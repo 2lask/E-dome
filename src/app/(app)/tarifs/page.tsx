@@ -97,7 +97,7 @@ export default function TarifsPage() {
       </Section>
 
       <CtaBand title="Rien à payer pour commencer. Choisissez votre rôle." className="mb-4">
-        <Button asChild size="lg" variant="outline"><Link href="/auth/inscription?redirect=/publier">Publier mon bien</Link></Button>
+        <Button asChild size="lg" variant="outline"><Link href="/publier">Publier mon bien</Link></Button>
         <Button asChild size="lg"><Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
       </CtaBand>
     </div>

@@ -1,11 +1,13 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { setFavorite, type FavoriteState } from "@/lib/supabase/favorite-actions";
 import { cn } from "@/lib/utils";
+import { InlineAuth } from "@/components/auth/inline-auth";
+import { browserSession, forgetIntent, readIntent, resolveReplay, stripReplayMarker } from "@/lib/auth-intent";
 
 /* ── Le cœur : ajouter un bien aux favoris (migration 015) ───────────────────
 
@@ -13,7 +15,10 @@ import { cn } from "@/lib/utils";
    arrière (avec un message) si le serveur refuse. Les cœurs d'une même page
    partagent un état (FavoritesProvider) : la carte et la fiche restent
    d'accord.
-   · Visiteur : invitation à se connecter, avec retour sur la page.
+   · Visiteur : l'inscription intégrée s'ouvre sur place (inline-auth) ;
+     une fois la session ouverte, le bien est ajouté sans autre clic. Si
+     l'e-mail doit d'abord être confirmé, le lien ramène sur la page avec
+     `?favori=<id>` et l'ajout se fait à l'arrivée.
    · Sans la migration 015 : « Favoris bientôt disponibles », sans erreur. */
 
 type Ctx = {
@@ -25,22 +30,61 @@ type Ctx = {
 
 const FavoritesContext = createContext<Ctx | null>(null);
 
-/** La connexion, avec retour sur la page actuelle (chemin et filtres). */
-function loginHref(): string {
-  const back = `${window.location.pathname}${window.location.search}`;
-  return `/auth/connexion?redirect=${encodeURIComponent(back)}`;
-}
+/** La page actuelle (chemin et filtres) : on y revient après l'inscription. */
+const here = () => `${window.location.pathname}${window.location.search}`;
 
 export function FavoritesProvider({ state, children }: { state: FavoriteState; children: React.ReactNode }) {
   const [ids, setIds] = useState<Set<string>>(() => new Set(state.ids));
   const [pending, setPending] = useState<Set<string>>(() => new Set());
   const { addToast } = useToast();
   const router = useRouter();
+  /* Session ouverte dans la boîte d'inscription : `state` (serveur) le
+     saura au prochain rafraîchissement, on n'attend pas. */
+  const [authed, setAuthed] = useState(false);
+  const signedIn = state.signedIn || authed;
+  /* Le bien qu'un visiteur voulait enregistrer, et la page où il était. */
+  const [asking, setAsking] = useState<{ id: string; returnTo: string } | null>(null);
+
+  /* Ajout rejoué après l'inscription (sur place ou au retour de l'e-mail). */
+  const replayAdd = useCallback(
+    async (id: string) => {
+      if (!state.ready) {
+        addToast("Les favoris arrivent bientôt.", "info");
+        return;
+      }
+      setIds((prev) => new Set(prev).add(id));
+      const r = await setFavorite(id, true).catch(() => ({ ok: false as const, error: "L'enregistrement n'a pas abouti. Réessayez.", unavailable: undefined }));
+      if (r.ok) {
+        addToast("Bien enregistré dans vos favoris.", "success");
+      } else {
+        setIds((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        addToast(r.error, r.unavailable ? "info" : "error");
+      }
+    },
+    [state.ready, addToast],
+  );
+
+  /* Retour du lien de confirmation : `?favori=<id>` dans l'URL. */
+  useEffect(() => {
+    if (!state.signedIn) return;
+    const loc = { pathname: window.location.pathname, search: window.location.search };
+    const todo = resolveReplay(loc, readIntent(browserSession(), Date.now()));
+    if (todo?.kind !== "favori") return;
+    forgetIntent(browserSession());
+    window.history.replaceState(window.history.state, "", `${loc.pathname}${stripReplayMarker(loc.search, "favori")}${window.location.hash}`);
+    const t = setTimeout(() => void replayAdd(todo.propertyId), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.signedIn]);
 
   const toggle = useCallback(
     (id: string) => {
-      if (!state.signedIn) {
-        router.push(loginHref());
+      if (!signedIn) {
+        setAsking({ id, returnTo: here() });
         return;
       }
       if (!state.ready) {
@@ -63,7 +107,10 @@ export function FavoritesProvider({ state, children }: { state: FavoriteState; c
           if (!r.ok) {
             flip(!on);
             addToast(r.error, r.unavailable ? "info" : "error");
-            if (r.needLogin) router.push(loginHref());
+            if (r.needLogin) {
+              setAuthed(false);
+              setAsking({ id, returnTo: here() });
+            }
           }
         })
         .catch(() => {
@@ -78,11 +125,31 @@ export function FavoritesProvider({ state, children }: { state: FavoriteState; c
           }),
         );
     },
-    [state.signedIn, state.ready, ids, pending, router, addToast],
+    [signedIn, state.ready, ids, pending, addToast],
   );
 
-  const value = useMemo<Ctx>(() => ({ ready: state.ready, signedIn: state.signedIn, has: (id) => ids.has(id), toggle }), [state.ready, state.signedIn, ids, toggle]);
-  return <FavoritesContext.Provider value={value}>{children}</FavoritesContext.Provider>;
+  const value = useMemo<Ctx>(() => ({ ready: state.ready, signedIn, has: (id) => ids.has(id), toggle }), [state.ready, signedIn, ids, toggle]);
+  return (
+    <FavoritesContext.Provider value={value}>
+      {children}
+      {asking && (
+        <InlineAuth
+          open
+          onOpenChange={(o) => { if (!o) setAsking(null); }}
+          intent={{ kind: "favori", propertyId: asking.id, returnTo: asking.returnTo }}
+          title="Enregistrez ce bien"
+          description="Un compte gratuit garde vos favoris : vous les retrouvez sur tous vos appareils, avec leur statut à jour."
+          onAuthenticated={async () => {
+            const id = asking.id;
+            setAsking(null);
+            setAuthed(true);
+            await replayAdd(id);
+            router.refresh();
+          }}
+        />
+      )}
+    </FavoritesContext.Provider>
+  );
 }
 
 /** `overlay` : rond blanc posé sur la photo d'une carte · `button` : bouton

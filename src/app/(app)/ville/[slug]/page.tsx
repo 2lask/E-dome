@@ -69,7 +69,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
               </p>
             </div>
             <Button asChild size="lg" className="shrink-0">
-              <Link href="/auth/inscription?redirect=/publier">Publier mon bien <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              <Link href="/publier">Publier mon bien <ArrowRight className="h-4 w-4" aria-hidden /></Link>
             </Button>
           </div>
         </section>

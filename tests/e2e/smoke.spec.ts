@@ -7,7 +7,7 @@ import { test, expect } from "@playwright/test";
    proxy laisse tout passer (mode sans backend) et ces cas sont ignorés. */
 
 const PUBLIC = ["/", "/explorer", "/recherches", "/apporteurs", "/vendre", "/a-propos", "/aide", "/tarifs", "/agences", "/demenagement", "/ville/neuchatel", "/ville/lausanne", "/auth/connexion", "/auth/inscription"];
-const MEMBER = ["/demandes", "/mes-demandes", "/mes-biens", "/publier", "/parametres", "/profil", "/recherches/nouvelle", "/agence", "/dossier", "/parametres/notifications", "/reglements", "/tableau-de-bord", "/messages", "/bienvenue", "/favoris", "/alertes"];
+const MEMBER = ["/demandes", "/mes-demandes", "/mes-biens", "/parametres", "/profil", "/recherches/nouvelle", "/agence", "/dossier", "/parametres/notifications", "/reglements", "/tableau-de-bord", "/messages", "/bienvenue", "/favoris", "/alertes"];
 const PARKED: [string, string][] = [
   ["/feed", "/"],
   ["/formations", "/"],
@@ -36,6 +36,44 @@ for (const path of MEMBER) {
     expect(res.headers().location).toContain(`/auth/connexion?redirect=${encodeURIComponent(path)}`);
   });
 }
+
+/* /publier n'est plus une zone fermée : un visiteur remplit le formulaire
+   (brouillon local) et le compte n'est demandé qu'au clic sur « Publier le
+   bien », dans l'inscription intégrée. Rien n'est envoyé ici. */
+test("visiteur · /publier répond 200 et la publication demande l'inscription", async ({ page, request }) => {
+  test.skip(!backend, "Supabase non configuré : pas de compte à demander");
+  const res = await request.get("/publier", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+
+  await page.goto("/publier");
+  await page.getByRole("button", { name: "Appartement", exact: true }).click();
+  await page.getByLabel("Localité", { exact: true }).fill("Lausanne");
+  await page.getByLabel("Prix de vente").fill("950000");
+  await page.getByLabel("Titre").fill("3,5 pièces lumineux proche de la gare");
+  await page.locator("label", { hasText: "Proposer une commission sur ce bien" }).locator('input[type="checkbox"]').uncheck();
+  await page.locator("label", { hasText: "J'atteste" }).locator('input[type="checkbox"]').check();
+  await page.getByRole("button", { name: "Publier le bien" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Votre annonce est prête" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Créer mon compte" })).toBeVisible();
+  await expect(dialog.getByRole("tab", { name: "J'ai déjà un compte" })).toBeVisible();
+  /* Contrôle local, avant tout appel réseau. */
+  await dialog.getByLabel("Prénom").fill("Marc");
+  await dialog.locator('input[type="email"]').fill("pas-une-adresse");
+  await dialog.locator('input[type="password"]').fill("motdepasse-long");
+  await dialog.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(/adresse e-mail valide/);
+  await expect(page).toHaveURL(/\/publier$/);
+});
+
+/* La page redirige elle-même (redirection diffusée par le rendu en flux,
+   à cause du loading.tsx du groupe) : on suit la navigation. */
+test("visiteur · /publier?edit= reste réservé au propriétaire connecté", async ({ page }) => {
+  test.skip(!backend, "Supabase non configuré : pas de zone fermée");
+  await page.goto("/publier?edit=00000000-0000-0000-0000-000000000000");
+  await expect(page).toHaveURL(/\/auth\/connexion\?redirect=%2Fpublier%3Fedit%3D/);
+});
 
 for (const [from, to] of PARKED) {
   test(`parqué · ${from} → ${to}`, async ({ request }) => {

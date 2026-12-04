@@ -14,6 +14,7 @@ Prérequis : le serveur local tourne sur `http://localhost:3002` (`npm run build
 ```bash
 npm run lab:test                         # tests unitaires (node --test, aucune requête réseau)
 npm run lab:run -- --agents 12 --seed 42 --concurrency 5 --minutes 3
+npm run lab:design                       # audit design et accessibilité (4 agents + balayage, 1440 et 390 px)
 npm run lab:report                       # régénère le rapport de la dernière campagne
 npm run lab:report -- lab/runs/<horodatage> --compare lab/runs/<autre>
 npm run lab:sim:compare -- --agents 10000 --seed 42   # niveau 0 : sans serveur (voir plus bas)
@@ -31,6 +32,9 @@ Options de `lab:run` :
 | `--verify-events` | non | compte `property_events` avant et après (lecture REST, clé de service lue dans `.env.local`, jamais affichée) |
 | `--inject-bug` | non | mode de test : erreurs console et exceptions injectées sur `/tarifs` et `/aide`, lien mort ajouté sur `/aide`, un agent sur quatre commence par une URL inexistante. Rien n'est modifié dans `src/`. |
 | `--no-report` | non | n'écrit pas le rapport à la fin |
+| `--design-audit` | non | audit design des pages visitées (voir « Audit design ») |
+| `--design-sweep` | non | après les agents, balaie les pages publiques connues à chaque largeur auditée (implique `--design-audit`) |
+| `--widths` | `1440,390` | largeurs auditées (`config/limits.json`, section `design`) |
 
 Sorties, dans `lab/runs/<horodatage>/` (ignoré par git) :
 - `events.jsonl` : journal au schéma du §5.1, un événement par ligne ;
@@ -72,7 +76,7 @@ sont exclus des actions possibles, et les champs de mot de passe ne sont jamais 
 | `observers/` | console, `pageerror`, réponses 4xx/5xx du même hôte, requêtes échouées |
 | `runner/` | `browser-agent.mjs` (un agent = un contexte Playwright), `campaign.mjs` (CLI) |
 | `analysis/` | signatures, gravité, entonnoirs, couverture, abandons, comparaison |
-| `report/` | rapport HTML statique (feuille de style `REPORT_CSS` partagée avec le niveau 0) |
+| `report/` | rapport HTML statique (feuille de style `REPORT_CSS` partagée avec le niveau 0), vue design |
 | `sim/` | niveau 0 : graphe du site, moteur à pas de temps, scénarios, étalonnage, rapport de simulation |
 
 ### Niveau 1 en lecture seule (implémenté)
@@ -96,6 +100,48 @@ Vue d'ensemble et synthèse en 5 lignes, problèmes regroupés et classés (bloq
 mineur) avec captures, entonnoirs par rôle et objectif, couverture des pages et lenteurs,
 transitions entre pages, tableau filtrable des agents avec leur frise, abandons, requêtes
 bloquées, comparaison avec la campagne précédente de même population.
+
+## Audit design et accessibilité (`--design-audit`, `npm run lab:design`)
+
+Désactivé par défaut. Activé, chaque page distincte (URL normalisée, `/explorer/[id]` compte
+une fois) est auditée **une fois par largeur** (1440 et 390 px), par le premier agent qui
+l'atteint ; `--design-sweep` complète ensuite les pages publiques de `config/routes.json` et
+une fiche d'annonce. En mode audit, les écrans bureau et tablette des agents passent à 1440 px ;
+les largeurs non auditées (basse vision, 195 ou 720 px) ne le sont pas. Un seul `page.evaluate`
+par page (quelques dizaines de ms), après le chargement, les polices et 700 ms de stabilisation.
+
+| Règle | Mesure | Gravité |
+|---|---|---|
+| Contraste | WCAG AA 4,5:1 (3:1 grand texte), couleurs effectives : fonds remontés et composés (alpha, opacité), textes invisibles, coupés, désactivés ou `aria-hidden` ignorés. Texte sur image, dégradé, calque superposé, filtre : **indéterminable**, compté à part | < 1,5 bloquant ; écart ≥ 1 majeur ; sinon mineur |
+| Cible tactile (390 px seulement) | 44 × 44 px ; zone d'un champ = champ + libellé ; liens dans une phrase et zones agrandies par pseudo-élément exclus | < 24 px sans espacement (WCAG 2.5.8) majeur ; sinon mineur |
+| Texte trop petit | < 12 px, au moins 3 lettres, hors exposants | < 10 px majeur ; sinon mineur |
+| Débordement | défilement horizontal de la page (élément fautif le plus externe) ; texte qui sort de sa boîte ; élément en flux plus large que son parent | page majeur ; élément mineur |
+| Images | `alt` absent (sauf `role=presentation`, `aria-hidden`) ; cassée (`naturalWidth` 0, hors hôte tiers coupé par le labo) ; déformée (ratio ± 5 %, `object-fit: fill`) | majeur ; déformation ≤ 15 % mineur |
+| CLS | `PerformanceObserver` `layout-shift` posé avant le chargement, fenêtres de session, page courante | > 0,25 majeur ; > 0,1 mineur |
+| Titres | aucun h1, plusieurs h1, saut de niveau | mineur |
+| Champs | aucun nom accessible (aria-labelledby, aria-label, label, title) ; pots de miel exclus | majeur ; indication de saisie seule mineur |
+| Cohérence | couleurs de texte et de fond, rayons, police en tête de `font-family`, comparés aux tokens de `src/app/globals.css` lus au démarrage | **cohérence** (avertissement) |
+
+Chaque constat (`design_issue` dans le journal) porte la page, la largeur, un sélecteur CSS
+court, l'extrait de texte, la valeur mesurée et la règle attendue ; il est regroupé par
+signature `design_<règle>|page|élément` (les deux largeurs fusionnent). Captures ciblées de
+l'élément encadré en rouge : 30 par campagne, 4 par page, les plus graves d'abord
+(`shots/design-NN.jpg`). Le rapport gagne la vue **Design et accessibilité** : « à corriger
+en premier » (regroupé entre pages : une correction de la barre de navigation règle 16 pages),
+scores par page et largeur, règles, contrastes indéterminables, problèmes les plus fréquents,
+captures, listes complètes. Les constats design ne comptent ni dans les problèmes
+fonctionnels, ni dans la frustration des agents, ni dans l'étalonnage du niveau 0.
+
+Fichiers : `observers/design-audit.mjs` (script de page, cache, captures),
+`observers/design-math.mjs` (couleurs, contraste, tokens, CLS — fonctions injectées telles
+quelles dans la page), `analysis/design-rules.mjs` (libellés, gravités, score),
+`runner/design-sweep.mjs` (balayage, même barrière réseau que les agents).
+
+Limites : états au repos seulement (pas de survol, de focus ni de menu ouvert, sauf si un
+agent l'a ouvert) ; contraste des champs de saisie et des icônes non mesuré ; zone de clic
+réelle inconnue si elle est agrandie autrement que par la boîte ; CLS mesuré jusqu'à l'audit,
+pas pendant toute la lecture ; serveur de développement (`next dev`) : quelques styles
+peuvent changer pendant une campagne si des fichiers sont modifiés.
 
 ## Niveau 0 : simulation de population (`lab/sim/`)
 

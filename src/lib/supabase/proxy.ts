@@ -13,14 +13,17 @@ import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./conf
 
 /* Zones fermées : redirection vers la connexion si non connecté. Ce sont les
    espaces d'un MEMBRE (REBUILD.md §3.3) : un visiteur n'a ni demandes, ni
-   biens, ni réglages — et publier crée une annonce à son nom. */
+   biens, ni réglages.
+   /publier n'en fait PLUS partie : un visiteur remplit le formulaire
+   (brouillon local) et le compte ne lui est demandé qu'au clic sur
+   « Publier le bien » (inscription intégrée). La page garde elle-même la
+   modification (`?edit=`) et le serveur refuse toute écriture sans session. */
 const PROTECTED_PREFIXES = [
   "/admin",
   "/dashboard",
   "/demandes",
   "/mes-demandes",
   "/mes-biens",
-  "/publier",
   "/parametres",
   "/favoris",
   "/alertes",

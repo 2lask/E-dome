@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, BadgeCheck, Eye, EyeOff, Loader2, Lock, Mail, MailCheck, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { translateAuthError } from "@/lib/auth-errors";
+import { safeReturnPath } from "@/lib/auth-intent";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -23,17 +25,7 @@ interface AuthFormProps {
   mode: "login" | "signup";
 }
 
-const ERRORS: [RegExp, string][] = [
-  [/invalid login credentials/i, "E-mail ou mot de passe incorrect."],
-  [/email not confirmed/i, "Confirmez d'abord votre adresse : un lien vous a été envoyé par e-mail."],
-  [/user already registered/i, "Un compte existe déjà avec cet e-mail. Connectez-vous."],
-  [/password should be at least/i, "Le mot de passe doit contenir au moins 8 caractères."],
-  /* Service d'e-mail de Supabase saturé ou refusé (pas de SMTP configuré). */
-  [/sending (confirmation|magic link)|email rate limit|error sending/i, "Nous n'avons pas pu envoyer l'e-mail de confirmation. Réessayez dans quelques minutes ou écrivez-nous via la page Contact."],
-  [/rate limit|too many/i, "Trop de tentatives. Patientez une minute puis réessayez."],
-  [/network|fetch/i, "Connexion impossible. Vérifiez votre réseau."],
-];
-const translate = (m: string) => ERRORS.find(([re]) => re.test(m))?.[1] ?? "Une erreur s'est produite. Réessayez.";
+const translate = translateAuthError;
 
 
 /* Le bouton Google n'apparaît que si le fournisseur est activé dans Supabase
@@ -46,8 +38,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const searchParams = useSearchParams();
   /* Chemin relatif uniquement : sans ce garde, « ?redirect=https://evil.com »
      éjecterait l'utilisateur vers un site tiers après connexion. */
-  const rawRedirect = searchParams.get("redirect") ?? "/";
-  const redirect = /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : "/";
+  const redirect = safeReturnPath(searchParams.get("redirect"));
   const keep = redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : "";
   /* Un nouveau membre sans destination précise passe par l'accueil. */
   const afterSignup = redirect === "/" ? "/bienvenue" : redirect;

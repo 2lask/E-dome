@@ -24,7 +24,7 @@ export function loadLevel1Sessions(runsDir, { filter = () => true } = {}) {
     if (!existsSync(file)) continue;
     const events = readEvents(file);
     const start = events.find((e) => e.type === "campaign_start");
-    if (!start || start.level !== 1 || start.data.injectBug || !events.some((e) => e.type === "campaign_end")) continue;
+    if (!start || start.level !== 1 || start.data.injectBug || start.data.designAudit || !events.some((e) => e.type === "campaign_end")) continue;
     const personas = {};
     for (const e of events) if (e.type === "agent_spawn") personas[e.agent] = e.data.persona;
     const bySession = new Map();

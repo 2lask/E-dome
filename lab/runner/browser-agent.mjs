@@ -11,6 +11,7 @@ import { GOALS, reachedSteps, goalSuccess } from "../policies/goals.mjs";
 import { initState, addFrustration, spendPatience, updateProgress, stateFingerprint, shouldAbandon, chooseAction, candidateKey, readingDelay } from "../policies/decide.mjs";
 import { isForbiddenButton, isSkippedField, isSearchField, valueFor } from "../policies/forms.mjs";
 import { signatureOf, isProblem } from "../analysis/signature.mjs";
+import { SHIFT_INIT_SCRIPT } from "../observers/design-audit.mjs";
 
 const DEVICES = {
   mobile: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -18,10 +19,15 @@ const DEVICES = {
   bureau: { viewport: { width: 1366, height: 900 } },
 };
 
-/** Options du contexte selon le persona (appareil, langue, basse vision = zoom 200 %). */
-export function contextOptions(persona, campaign) {
+/**
+ * Options du contexte selon le persona (appareil, langue, basse vision = zoom 200 %).
+ * Avec l'audit design (designWidths), les écrans non mobiles prennent la plus grande
+ * largeur auditée (1440 px) pour que leurs pages soient auditées.
+ */
+export function contextOptions(persona, campaign, { designWidths } = {}) {
   const d = DEVICES[persona.device] ?? DEVICES.bureau;
   const opts = { ...d, viewport: { ...d.viewport }, locale: persona.langue, timezoneId: "Europe/Zurich", serviceWorkers: "block", acceptDownloads: false };
+  if (designWidths?.length && persona.device !== "mobile") opts.viewport = { width: Math.max(...designWidths), height: 900 };
   if (persona.accessibilite === "basse_vision") {
     opts.viewport = { width: Math.round(d.viewport.width / 2), height: Math.round(d.viewport.height / 2) };
     opts.deviceScaleFactor = 2;
@@ -127,6 +133,36 @@ export const INJECT_BUG_SCRIPT = `(() => {
 })();`;
 
 /**
+ * Barrière réseau d'un contexte : lecture seule (GET/HEAD vers l'application, lectures
+ * publiques Supabase), tout le reste coupé ; WebSocket coupés. onBlocked(data) reçoit
+ * chaque requête coupée (journalisée « bloquée par le labo »).
+ */
+export async function installReadOnlyGuard(context, runtime, onBlocked) {
+  const { campaign, safetyCtx, stats } = runtime;
+  await context.route("**/*", async (route) => {
+    const req = route.request();
+    const verdict = classifyRequest({ method: req.method(), url: req.url(), headers: req.headers() }, safetyCtx);
+    if (!verdict.allow) {
+      stats.blocked++;
+      stats.blockedByRule[verdict.rule] = (stats.blockedByRule[verdict.rule] ?? 0) + 1;
+      onBlocked({ method: req.method(), host: hostOf(req.url()), path: pathOf(req.url()), rule: verdict.rule, resource: req.resourceType(), note: "bloquée par le labo" });
+      return route.abort("blockedbyclient").catch(() => {});
+    }
+    stats.allowed++;
+    if (safetyCtx.appHosts.includes(new URL(req.url()).hostname)) {
+      return route.continue({ headers: { ...req.headers(), "x-edome-lab": campaign } }).catch(() => {});
+    }
+    return route.continue().catch(() => {});
+  });
+  await context.routeWebSocket(/.*/, (ws) => {
+    stats.blocked++;
+    stats.blockedByRule.websocket = (stats.blockedByRule.websocket ?? 0) + 1;
+    onBlocked({ method: "WS", host: hostOf(ws.url()), path: pathOf(ws.url()), rule: "websocket", note: "bloquée par le labo" });
+    ws.close().catch?.(() => {});
+  });
+}
+
+/**
  * Lance une session d'agent.
  * runtime : { campaign, target, cfg, journal, safetyCtx, stop, deadline, sessionCapMs, limiter,
  *             shots, stats, links, breaker, injectBug, runDir }
@@ -163,34 +199,16 @@ export async function runAgent(browser, persona, runtime) {
 
   emit("session_start", null, { goals, entryDevice: persona.device, sessionCapMs: Math.round(sessionDeadline - startedAt) });
 
-  const context = await browser.newContext(contextOptions(persona, campaign));
+  const context = await browser.newContext(contextOptions(persona, campaign, { designWidths: runtime.design?.widths }));
   context.setDefaultTimeout(L.actionTimeoutMs);
   context.setDefaultNavigationTimeout(L.navTimeoutMs);
 
   /* ── Barrière réseau : lecture seule ────────────────────────────────────── */
-  await context.route("**/*", async (route) => {
-    const req = route.request();
-    const verdict = classifyRequest({ method: req.method(), url: req.url(), headers: req.headers() }, safetyCtx);
-    if (!verdict.allow) {
-      lastBlockedAt = Date.now();
-      stats.blocked++;
-      stats.blockedByRule[verdict.rule] = (stats.blockedByRule[verdict.rule] ?? 0) + 1;
-      emit("blocked_request", current, { method: req.method(), host: hostOf(req.url()), path: pathOf(req.url()), rule: verdict.rule, resource: req.resourceType(), note: "bloquée par le labo" });
-      return route.abort("blockedbyclient").catch(() => {});
-    }
-    stats.allowed++;
-    if (safetyCtx.appHosts.includes(new URL(req.url()).hostname)) {
-      return route.continue({ headers: { ...req.headers(), "x-edome-lab": campaign } }).catch(() => {});
-    }
-    return route.continue().catch(() => {});
-  });
-  await context.routeWebSocket(/.*/, (ws) => {
+  await installReadOnlyGuard(context, runtime, (data) => {
     lastBlockedAt = Date.now();
-    stats.blocked++;
-    stats.blockedByRule.websocket = (stats.blockedByRule.websocket ?? 0) + 1;
-    emit("blocked_request", current, { method: "WS", host: hostOf(ws.url()), path: pathOf(ws.url()), rule: "websocket", note: "bloquée par le labo" });
-    ws.close().catch?.(() => {});
+    emit("blocked_request", current, data);
   });
+  if (runtime.design) await context.addInitScript(SHIFT_INIT_SCRIPT);
   if (runtime.injectBug) await context.addInitScript(INJECT_BUG_SCRIPT);
   let page = null;
   context.on("page", (p) => {
@@ -481,6 +499,10 @@ export async function runAgent(browser, persona, runtime) {
         result = "timeout";
         reason = "pas_max";
         break;
+      }
+      if (runtime.design) {
+        const vp = page.viewportSize();
+        if (vp && runtime.design.shouldAudit(page.url(), vp.width)) await runtime.design.audit(page, { width: vp.width, emit });
       }
       const obs = await observe();
       lastObs = obs;

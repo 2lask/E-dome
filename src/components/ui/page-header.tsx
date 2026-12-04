@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
    Rythme : 32 px sous l'en-tête (mb-8) avant le premier bloc. */
 
-export type PageHeaderVariant = "default" | "serif" | "compact";
+export type PageHeaderVariant = "default" | "serif" | "compact" | "display";
 
 interface PageHeaderProps {
   title: ReactNode;
@@ -30,8 +30,9 @@ interface PageHeaderProps {
   breadcrumb?: ReactNode;
   /** Bouton retour optionnel. */
   back?: ReactNode;
-  /** `default` / `serif` (alias historique) : titre de page.
-      `compact` : titre de sous-page ou de panneau. */
+  /** `default` / `serif` (alias historique) : titre de page (Geist).
+      `compact` : titre de sous-page ou de panneau.
+      `display` : titre éditorial (Newsreader) des pages publiques. */
   variant?: PageHeaderVariant;
   className?: string;
 }
@@ -40,6 +41,7 @@ const TITLE_CLS: Record<PageHeaderVariant, string> = {
   default: "text-[24px] leading-[1.2] md:text-[28px]",
   serif: "text-[24px] leading-[1.2] md:text-[28px]",
   compact: "text-[20px] leading-[1.25]",
+  display: "",
 };
 
 export function PageHeader({
@@ -59,9 +61,20 @@ export function PageHeader({
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-6">
         <div className="min-w-0 max-w-2xl">
           {eyebrow && <p className="eyebrow mb-2">{eyebrow}</p>}
-          <h1 className={cn("font-semibold tracking-[-0.02em] text-foreground", TITLE_CLS[variant])}>{title}</h1>
+          {variant === "display" ? (
+            <h1 className="display-l">{title}</h1>
+          ) : (
+            <h1 className={cn("font-semibold tracking-[-0.022em] text-foreground", TITLE_CLS[variant])}>{title}</h1>
+          )}
           {description && (
-            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{description}</p>
+            <p
+              className={cn(
+                "leading-relaxed",
+                variant === "display" ? "mt-4 text-base text-secondary-text md:text-[17px]" : "mt-2 text-[15px] text-muted-foreground",
+              )}
+            >
+              {description}
+            </p>
           )}
         </div>
         {actions && (

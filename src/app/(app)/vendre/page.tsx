@@ -39,7 +39,7 @@ export default function VendrePage() {
         </p>}
       >
         <HeroActions>
-          <Button asChild size="lg"><Link href="/auth/inscription?redirect=/publier">Publier mon bien — gratuit</Link></Button>
+          <Button asChild size="lg"><Link href="/publier">Publier mon bien — gratuit</Link></Button>
           <Button asChild size="lg" variant="outline"><Link href="/tarifs">Voir les tarifs <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
         </HeroActions>
       </PageHero>
@@ -104,7 +104,7 @@ export default function VendrePage() {
 
       <CtaBand title="Votre bien, tout un réseau derrière lui." className="mb-4"
         text="Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque offre.">
-        <Button asChild size="lg"><Link href="/auth/inscription?redirect=/publier">Publier mon bien — gratuit</Link></Button>
+        <Button asChild size="lg"><Link href="/publier">Publier mon bien — gratuit</Link></Button>
         <Button asChild size="lg" variant="outline"><Link href="/tarifs">Voir les tarifs</Link></Button>
       </CtaBand>
     </div>

@@ -4,8 +4,9 @@ import { type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/* État vide (DESIGN.md §5.9) : une carte calme, centrée. Icône neutre sans
-   pastille colorée · titre (15 px, 600) · une phrase qui dit quoi faire ·
+/* État vide (DESIGN.md v2 §5.9) : une carte calme, centrée, bordure
+   PLEINE (les pointillés sont réservés aux zones de dépôt). Icône neutre de
+   20 px sans pastille · titre (15 px, 600) · une phrase qui dit quoi faire ·
    une action (secondaire). Jamais d'illustration décorative ni d'emoji. */
 
 interface EmptyStateProps {
@@ -31,12 +32,12 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-strong bg-card px-6 py-10 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-xl border bg-card px-6 py-12 text-center",
         className,
       )}
     >
-      {Icon && <Icon className="h-6 w-6 text-muted-foreground" aria-hidden />}
-      <div className="max-w-sm space-y-1">
+      {Icon && <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />}
+      <div className="max-w-sm space-y-1.5">
         <p className="text-[15px] font-semibold text-foreground">{title}</p>
         {description && (
           <p className="text-[13px] leading-relaxed text-muted-foreground">{description}</p>

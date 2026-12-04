@@ -25,6 +25,8 @@ import { AI_OPEN_EVENT } from "@/lib/nav";
 import { formatNumber } from "@/lib/format";
 import type { PropertyType } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { InlineAuth } from "@/components/auth/inline-auth";
+import { browserSession, forgetIntent } from "@/lib/auth-intent";
 
 /* ── Publier / modifier un bien (REBUILD.md §6) ──────────────────────────────
 
@@ -37,7 +39,15 @@ import { cn } from "@/lib/utils";
    pièces au demi près, NPA, étage, disponibilité, loyer NET et charges
    mensuelles pour une location, statut de l'annonce en modification. Sans la
    migration, le serveur range ces valeurs dans `analytics.suisse` : le
-   formulaire est le même avant et après. */
+   formulaire est le même avant et après.
+
+   Visiteur (`signedIn` faux) : tout le formulaire est ouvert, en brouillon
+   local. Les photos et la vidéo restent SUR L'APPAREIL (aperçu local, aucun
+   envoi : le stockage exige un compte). Au clic sur « Publier le bien »,
+   après la validation, l'inscription intégrée s'ouvre ; la session ouverte,
+   les fichiers sont envoyés puis l'annonce publiée, sans autre clic. Si
+   l'e-mail doit d'abord être confirmé, le brouillon (texte) est gardé et le
+   lien ramène sur /publier?reprendre=1. */
 
 type Tx = "vente" | "location-lt";
 
@@ -64,9 +74,11 @@ const DRAFT_KEY = "edome_publish_v2";
 interface Photo {
   key: string;
   url?: string;
-  /** Aperçu local pendant l'envoi. */
+  /** Aperçu local pendant l'envoi (ou en attente du compte). */
   preview?: string;
-  status: "uploading" | "done" | "error";
+  /** Visiteur : le fichier, envoyé au stockage une fois le compte ouvert. */
+  file?: File;
+  status: "local" | "uploading" | "done" | "error";
   error?: string;
 }
 
@@ -127,7 +139,13 @@ export function PublishForm({
   initial,
   initialCommission,
   initialMode,
+  signedIn = true,
+  resumed = false,
 }: {
+  /** Faux pour un visiteur : brouillon local, compte demandé au moment de publier. */
+  signedIn?: boolean;
+  /** Retour du lien de confirmation d'e-mail : le brouillon est conservé. */
+  resumed?: boolean;
   /** Mode de départ en création (« Remettre son bail » depuis l'accueil). */
   initialMode?: "reprise" | "location";
   /** Mode modification : le bien existant. */
@@ -140,6 +158,17 @@ export function PublishForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [attest, setAttest] = useState(editing);
+  /* Visiteur → membre dès que la boîte d'inscription ouvre la session. */
+  const [member, setMember] = useState(signedIn);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  /* Retour de l'e-mail de confirmation : l'intention est consommée et le
+     marqueur quitte l'URL (le brouillon, lui, est relu plus bas). */
+  useEffect(() => {
+    if (!resumed) return;
+    forgetIntent(browserSession());
+    window.history.replaceState(window.history.state, "", "/publier");
+  }, [resumed]);
 
   const [d, setD] = useState<Draft>(() =>
     initial
@@ -179,12 +208,19 @@ export function PublishForm({
 
   /* Vidéo (une, 50 Mo max) : visite filmée, mise en avant en grand sur l'annonce. */
   const videoRef = useRef<HTMLInputElement>(null);
-  const [video, setVideo] = useState<{ url?: string; status: "idle" | "uploading" | "done" | "error"; error?: string }>(
+  const [video, setVideo] = useState<{ url?: string; preview?: string; file?: File; status: "idle" | "local" | "uploading" | "done" | "error"; error?: string }>(
     initial?.videos?.[0] ? { url: initial.videos[0], status: "done" } : { status: "idle" },
   );
   const addVideo = async (files: FileList | null) => {
     const f = files?.[0];
     if (!f) return;
+    if (!member) {
+      /* Visiteur : la vidéo attend le compte, sur l'appareil. */
+      if (!f.type.startsWith("video/")) { setVideo({ status: "error", error: `« ${f.name} » n'est pas une vidéo.` }); return; }
+      if (f.size > 50 * 1024 * 1024) { setVideo({ status: "error", error: "La vidéo dépasse 50 Mo." }); return; }
+      setVideo({ status: "local", file: f, preview: URL.createObjectURL(f) });
+      return;
+    }
     setVideo({ status: "uploading" });
     const res = await uploadPropertyVideo(f);
     setVideo(res.ok ? { url: res.url, status: "done" } : { status: "error", error: res.error });
@@ -217,6 +253,16 @@ export function PublishForm({
     if (!files?.length) return;
     const room = MAX_PHOTOS - photos.length;
     const list = Array.from(files).slice(0, Math.max(0, room));
+    if (!member) {
+      /* Visiteur : aperçu local, envoi au moment de publier (compte ouvert). */
+      setPhotos((p) => [
+        ...p,
+        ...list.map((f): Photo => f.type.startsWith("image/")
+          ? { key: `${f.name}-${f.size}-${Math.random().toString(36).slice(2)}`, preview: URL.createObjectURL(f), file: f, status: "local" }
+          : { key: `${f.name}-${Math.random().toString(36).slice(2)}`, status: "error", error: `« ${f.name} » n'est pas une image.` }),
+      ]);
+      return;
+    }
     const pending: Photo[] = list.map((f) => ({
       key: `${f.name}-${f.size}-${Math.random().toString(36).slice(2)}`,
       preview: URL.createObjectURL(f),
@@ -250,6 +296,9 @@ export function PublishForm({
   });
   const uploading = photos.some((p) => p.status === "uploading") || video.status === "uploading";
   const photoUrls = photos.filter((p) => p.status === "done" && p.url).map((p) => p.url!);
+  /* Pour la qualité et l'avancement : les photos en attente du compte comptent. */
+  const photoCount = photos.filter((p) => p.status === "done" || p.status === "local").length;
+  const hasLocalFiles = photos.some((p) => p.status === "local") || video.status === "local";
 
   /* ── Validation + qualité ─────────────────────────────────────────────── */
   const price = digits(d.price);
@@ -282,11 +331,11 @@ export function PublishForm({
   const shown = tried ? errors : {};
 
   const quality = [
-    { ok: photoUrls.length >= 3, label: "Au moins 3 photos" },
+    { ok: photoCount >= 3, label: "Au moins 3 photos" },
     { ok: d.title.trim().length >= 20, label: "Un titre descriptif" },
     { ok: d.description.trim().length >= 250, label: "Une description de 250 caractères" },
     { ok: digits(d.area) > 0, label: "La surface" },
-    { ok: video.status === "done", label: "Une vidéo (visite filmée)" },
+    { ok: video.status === "done" || video.status === "local", label: "Une vidéo (visite filmée)" },
     { ok: d.primeOn && !termsError, label: "Une commission pour les apporteurs" },
   ];
   const qualityScore = quality.filter((q) => q.ok).length;
@@ -296,7 +345,7 @@ export function PublishForm({
      est « faite » tant qu'elle ne contient pas d'erreur. */
   const sectionsDone = [
     !errors.type && !errors.city && !errors.npa && !errors.price && !errors.availableFrom,
-    photoUrls.length > 0,
+    photoCount > 0,
     !errors.title && d.description.trim().length >= 50,
     !errors.prime,
     attest,
@@ -362,7 +411,46 @@ export function PublishForm({
       return;
     }
     if (uploading || !d.type) return;
+    /* Visiteur : le compte est demandé maintenant, puis la publication reprend. */
+    if (!member) {
+      setAuthOpen(true);
+      return;
+    }
+    publish();
+  };
+
+  /* Les fichiers gardés sur l'appareil par un visiteur, envoyés maintenant
+     que le compte existe. Renvoie les URL finales, ou null en cas d'échec. */
+  const sendLocalFiles = async (): Promise<{ images: string[]; videos: string[] } | null> => {
+    const sent = await Promise.all(
+      photos.map(async (ph) => {
+        if (ph.status !== "local" || !ph.file) return ph;
+        const res = await uploadPropertyImage(ph.file);
+        return res.ok
+          ? { key: ph.key, url: res.url, preview: ph.preview, status: "done" as const }
+          : { ...ph, status: "error" as const, error: res.error };
+      }),
+    );
+    setPhotos(sent);
+    let videos = video.status === "done" && video.url ? [video.url] : [];
+    if (video.status === "local" && video.file) {
+      const res = await uploadPropertyVideo(video.file);
+      setVideo(res.ok ? { url: res.url, status: "done" } : { status: "error", error: res.error });
+      if (!res.ok) return null;
+      videos = [res.url];
+    }
+    if (sent.some((ph) => ph.status === "error" && ph.file)) return null;
+    return { images: sent.filter((ph) => ph.status === "done" && ph.url).map((ph) => ph.url!), videos };
+  };
+
+  const publish = () => {
+    if (!d.type) return;
     startTransition(async () => {
+      const files = hasLocalFiles ? await sendLocalFiles() : { images: photoUrls, videos: video.status === "done" && video.url ? [video.url] : [] };
+      if (!files) {
+        setError("Certaines photos n'ont pas pu être envoyées : retirez-les ou réessayez, puis publiez.");
+        return;
+      }
       const input = {
         title: d.title.trim().slice(0, 120),
         description: d.description.trim(),
@@ -375,8 +463,8 @@ export function PublishForm({
         bedrooms: digits(d.bedrooms),
         bathrooms: digits(d.bathrooms),
         area: digits(d.area),
-        images: photoUrls,
-        videos: video.status === "done" && video.url ? [video.url] : [],
+        images: files.images,
+        videos: files.videos,
         amenities: d.amenities,
         analytics: d.reprise
           ? { reprise: true, availableFrom: d.availableFrom, regie: d.regie.trim() || null }
@@ -395,7 +483,13 @@ export function PublishForm({
       } else {
         const res = await createMyProperty(input);
         if (!res.ok || !res.id) {
-          setError(res.error === "non-connecte" ? "Votre session a expiré : reconnectez-vous." : readable(res.error) ?? "La publication a échoué. Réessayez.");
+          if (res.error === "non-connecte") {
+            /* Session expirée : on la rouvre sur place, le formulaire reste. */
+            setMember(false);
+            setAuthOpen(true);
+            return;
+          }
+          setError(readable(res.error) ?? "La publication a échoué. Réessayez.");
           return;
         }
         id = res.id;
@@ -428,6 +522,18 @@ export function PublishForm({
           ? "Les changements sont visibles dès l'enregistrement."
           : "Gratuit, aucun pourcentage sur votre prix. L'aperçu se met à jour pendant que vous écrivez."}
       />
+
+      {resumed && (
+        <p role="status" className="mb-6 flex items-start gap-2 rounded-lg border border-leman-border bg-leman-soft px-4 py-3 text-[13px] text-leman-text">
+          <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          Compte activé. Votre brouillon est conservé : vérifiez-le, ajoutez vos photos si besoin, cochez l&apos;attestation et publiez.
+        </p>
+      )}
+      {!member && !editing && (
+        <p className="mb-6 text-[13px] leading-relaxed text-muted-foreground">
+          Remplissez tout sans compte : le brouillon reste sur cet appareil. Le compte gratuit n&apos;est demandé qu&apos;au moment de publier.
+        </p>
+      )}
 
       {/* Étapes : avancement réel, chaque étape mène à sa section. */}
       <nav aria-label="Étapes" className="mb-8">
@@ -596,6 +702,9 @@ export function PublishForm({
           {/* 2 · Photos ─────────────────────────────────────────────────── */}
           <Section n={2} title="Photos et vidéo" aside={`${photoUrls.length}/${MAX_PHOTOS}`} done={sectionsDone[1]}>
             <p className="-mt-1 text-[13px] text-muted-foreground">La première est la couverture. Lumière du jour, pièces rangées, une photo par pièce.</p>
+            {!member && (
+              <p className="-mt-2 text-[13px] text-muted-foreground">Vos photos restent sur cet appareil : elles ne sont envoyées qu&apos;au moment de publier.</p>
+            )}
             <div
               onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
@@ -611,11 +720,11 @@ export function PublishForm({
                   {ph.status === "error" && (
                     <span className="absolute inset-x-2 bottom-2 rounded-md bg-danger-soft px-2 py-1 text-[12px] text-[var(--danger-text)]">{ph.error}</span>
                   )}
-                  {i === 0 && ph.status === "done" && (
+                  {i === 0 && (ph.status === "done" || ph.status === "local") && (
                     <span className="absolute left-2 top-2 rounded-md border bg-card px-1.5 py-0.5 text-[12px] font-medium text-foreground">Couverture</span>
                   )}
                   <div className="absolute right-1.5 top-1.5 flex gap-1 opacity-100 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                    {i > 0 && ph.status === "done" && (
+                    {i > 0 && (ph.status === "done" || ph.status === "local") && (
                       <button type="button" onClick={() => makeCover(ph.key)} aria-label="Utiliser comme couverture"
                         className="flex h-9 w-9 items-center justify-center rounded-md border bg-card text-foreground hover:bg-subtle sm:h-7 sm:w-7"><Star className="h-3.5 w-3.5" aria-hidden /></button>
                     )}
@@ -643,7 +752,7 @@ export function PublishForm({
                   <p className="text-sm font-medium">Vidéo de visite <span className="font-normal text-muted-foreground">(recommandé)</span></p>
                   <p className="mt-0.5 text-[13px] text-muted-foreground">30 à 60 secondes filmées au téléphone, à l&apos;horizontale. Elle passe en grand en haut de l&apos;annonce. MP4 ou MOV, 50 Mo max.</p>
                 </div>
-                {video.status === "done" ? (
+                {video.status === "done" || video.status === "local" ? (
                   <Button type="button" size="sm" variant="ghost" className="max-md:h-11" onClick={() => setVideo({ status: "idle" })}><X className="h-4 w-4" aria-hidden /> Retirer</Button>
                 ) : (
                   <Button type="button" size="sm" variant="outline" className="max-md:h-11" disabled={video.status === "uploading"} onClick={() => videoRef.current?.click()}>
@@ -651,8 +760,8 @@ export function PublishForm({
                   </Button>
                 )}
               </div>
-              {video.status === "done" && video.url && (
-                <video src={video.url} controls muted playsInline preload="metadata" className="mt-3 aspect-video w-full rounded-lg bg-black object-contain" />
+              {(video.status === "done" || video.status === "local") && (video.url ?? video.preview) && (
+                <video src={video.url ?? video.preview} controls muted playsInline preload="metadata" className="mt-3 aspect-video w-full rounded-lg bg-black object-contain" />
               )}
               {video.status === "error" && <p className="mt-2 text-[12px] text-danger">{video.error}</p>}
               <input ref={videoRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
@@ -744,6 +853,19 @@ export function PublishForm({
             </p>
           )}
 
+          <InlineAuth
+            open={authOpen}
+            onOpenChange={setAuthOpen}
+            intent={{ kind: "publier" }}
+            title="Votre annonce est prête"
+            description="Créez votre compte gratuit pour la mettre en ligne : elle est publiée aussitôt, sans rien ressaisir."
+            confirmNote={hasLocalFiles ? "Votre texte est gardé sur cet appareil. Les photos et la vidéo, elles, seront à ajouter à nouveau après l'activation." : "Votre brouillon est gardé sur cet appareil."}
+            onAuthenticated={() => {
+              setMember(true);
+              publish();
+            }}
+          />
+
           <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <p className={cn("text-[13px]", !valid && tried ? "text-[var(--danger-text)]" : "text-muted-foreground")}>
               {uploading
@@ -752,7 +874,7 @@ export function PublishForm({
                   ? `À compléter : ${Object.values(errors)[0]}`
                   : !attest
                     ? "Cochez l'attestation pour publier."
-                    : editing ? "Prêt à enregistrer." : "Prêt : votre annonce sera en ligne immédiatement."}
+                    : editing ? "Prêt à enregistrer." : !member ? "Prêt : créez votre compte gratuit au clic, l'annonce est ensuite en ligne immédiatement." : "Prêt : votre annonce sera en ligne immédiatement."}
             </p>
             <Button size="lg" onClick={submit} disabled={uploading || isPending} className="shrink-0 sm:min-w-[220px]">
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
@@ -765,7 +887,7 @@ export function PublishForm({
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start" aria-label="Aperçu et qualité">
           <Card className="p-4">
             <p className="mb-3 text-[13px] font-medium text-muted-foreground">Aperçu dans l&apos;Explorer</p>
-            <div className="pointer-events-none">
+            <div className="pointer-events-none" inert aria-label="Aperçu de l'annonce (non cliquable)">
               <ListingCard p={preview} />
             </div>
           </Card>

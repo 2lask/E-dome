@@ -12,6 +12,8 @@ import { ALERT_LABEL_MAX, FREQUENCY_LABEL, alertLabel, normalizeAlertParams, typ
 import { explorerHref, type ExplorerFilters } from "@/lib/explorer-params";
 import { createAlert } from "@/lib/supabase/alert-actions";
 import { cn } from "@/lib/utils";
+import { InlineAuth } from "@/components/auth/inline-auth";
+import { browserSession, forgetIntent, readIntent } from "@/lib/auth-intent";
 
 /* ── Créer une alerte pour une recherche de l'Explorer (migration 015) ───────
 
@@ -22,8 +24,15 @@ import { cn } from "@/lib/utils";
      recherche VIDE. C'est la mesure de la demande au lancement : chaque
      alerte créée ici est une personne qui attend ce bien.
    Le nom est proposé à partir des filtres (« Vente · Neuchâtel ·
-   ≤ 1'000'000 CHF »), modifiable. Visiteur : connexion, puis retour sur la
-   même recherche avec le formulaire ouvert (`?alerte=1`). */
+   ≤ 1'000'000 CHF »), modifiable. Visiteur : l'inscription intégrée s'ouvre
+   sur place (inline-auth), puis l'alerte est créée avec ce nom et la
+   fréquence par défaut, sans autre clic (modifiable dans « Mes alertes »).
+   Si l'e-mail doit d'abord être confirmé, le lien ramène sur la même
+   recherche (`?alerte=1`) : l'alerte est créée si l'intention a été gardée
+   dans cet onglet, sinon le formulaire s'ouvre, prérempli. */
+
+/* L'Explorer peut monter plusieurs formulaires d'alerte : un seul rejoue. */
+let replayedAt = 0;
 
 export type AlertAvailability = { ready: boolean; signedIn: boolean };
 
@@ -47,6 +56,12 @@ export function CreateAlert({
   const [created, setCreated] = useState(false);
   const [pending, startTransition] = useTransition();
   const nameId = useId();
+  /* Session ouverte dans la boîte d'inscription (le serveur le saura au
+     prochain rafraîchissement) ; `asking` : la boîte est ouverte. */
+  const [authed, setAuthed] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const signedIn = availability.signedIn || authed;
+  const defaultFrequency: AlertFrequency = variant === "notify" ? "instantanee" : "quotidienne";
 
   /* Le nom proposé suit les filtres tant que le formulaire est fermé. */
   const proposed = alertLabel(filters);
@@ -57,11 +72,23 @@ export function CreateAlert({
     if (!open) setLabel(proposed);
   }
 
+  /* L'action rejouée après l'inscription : créer l'alerte proposée. */
+  const quickCreate = () =>
+    startTransition(async () => {
+      const r = await createAlert({ params: normalizeAlertParams(filters), label: proposed, frequency: defaultFrequency });
+      if (!r.ok) {
+        addToast(r.error, r.unavailable ? "info" : "error");
+        return;
+      }
+      setLabel(proposed);
+      setCreated(true);
+      addToast("Alerte créée.", "success");
+      router.refresh();
+    });
+
   const start = () => {
-    if (!availability.signedIn) {
-      /* Retour sur la même recherche, formulaire ouvert. */
-      const back = `${explorerHref(filters)}${explorerHref(filters).includes("?") ? "&" : "?"}alerte=1`;
-      router.push(`/auth/connexion?redirect=${encodeURIComponent(back)}`);
+    if (!signedIn) {
+      setAsking(true);
       return;
     }
     if (!availability.ready) {
@@ -78,6 +105,16 @@ export function CreateAlert({
     if (!autoOpen) return;
     window.history.replaceState(window.history.state, "", explorerHref(filters));
     if (availability.signedIn && availability.ready) {
+      /* Intention gardée dans cet onglet : on crée directement ; sinon le
+         formulaire s'ouvre, prérempli (une seule instance la consomme). */
+      const stored = readIntent(browserSession(), Date.now());
+      if (stored?.kind === "alerte") {
+        forgetIntent(browserSession());
+        replayedAt = Date.now();
+        quickCreate();
+        return;
+      }
+      if (Date.now() - replayedAt < 5000) return;
       const t = setTimeout(() => setOpen(true), 0);
       return () => clearTimeout(t);
     }
@@ -166,6 +203,26 @@ export function CreateAlert({
     </Dialog>
   );
 
+  const auth = asking && (
+    <InlineAuth
+      open
+      onOpenChange={(o) => { if (!o) setAsking(false); }}
+      intent={{ kind: "alerte", returnTo: explorerHref(filters) }}
+      title="Soyez prévenu en premier"
+      description="Créez votre compte gratuit : l'alerte est enregistrée aussitôt, et vous recevez un e-mail dès qu'un bien correspond à cette recherche."
+      onAuthenticated={() => {
+        setAsking(false);
+        setAuthed(true);
+        if (!availability.ready) {
+          addToast("Les alertes arrivent bientôt.", "info");
+          router.refresh();
+          return;
+        }
+        quickCreate();
+      }}
+    />
+  );
+
   if (variant === "notify") {
     return (
       <section aria-label="Être prévenu" className="mt-4 flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center">
@@ -195,6 +252,7 @@ export function CreateAlert({
           </Button>
         )}
         {dialog}
+        {auth}
       </section>
     );
   }
@@ -211,6 +269,7 @@ export function CreateAlert({
         </Button>
       )}
       {dialog}
+      {auth}
     </>
   );
 }
