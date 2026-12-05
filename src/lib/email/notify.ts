@@ -31,7 +31,13 @@ async function send(to: string[], notice: Notice): Promise<boolean> {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject: email.subject, html: email.html, text: email.text }),
+      /* `headers` : champ documenté de l'API Resend (« Custom headers to add
+         to the email »). Seules les alertes de recherche en portent
+         (List-Unsubscribe) ; les e-mails transactionnels n'en ont pas. */
+      body: JSON.stringify({
+        from, to, subject: email.subject, html: email.html, text: email.text,
+        ...(email.headers ? { headers: email.headers } : {}),
+      }),
       signal: AbortSignal.timeout(8000),
     });
     /* Journal minimal : le type d'événement et le statut, jamais l'adresse. */

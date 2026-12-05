@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import {
   ArrowRight, Coins, Inbox, ImageOff, Gift, Check, Circle, Plus, Compass, Building2, UserRound, BarChart3,
+  CalendarDays, MessageSquareText, Send,
 } from "lucide-react";
 import { CopilotButton } from "@/components/home/copilot-button";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
 import { apporteurNetChf, primeEligible, type MyIntroduction, type MyPrime, type MyProperty } from "@/lib/my-property";
 import type { Demande, PendingIntroduction } from "@/lib/demandes";
+import type { SentDemande } from "@/lib/supabase/inquiry-thread-actions";
 import type { SessionUser } from "@/lib/session-user";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +47,7 @@ export function MemberHome({
   intros,
   pendingAnswers = 0,
   settlementTodos = 0,
+  sent = [],
 }: {
   user: SessionUser;
   biens: MyProperty[];
@@ -56,6 +59,8 @@ export function MemberHome({
   pendingAnswers?: number;
   /** Règlements à payer ou à confirmer. */
   settlementTodos?: number;
+  /** Mes demandes envoyées (côté acheteur ou locataire) : réponses et créneaux. */
+  sent?: SentDemande[];
 }) {
   const activePrimes = primes.filter((p) => p.active);
   const primed = new Set(activePrimes.map((p) => p.propertyId));
@@ -80,6 +85,28 @@ export function MemberHome({
       key: "settle", href: "/reglements", icon: Coins, prime: true,
       title: `${settlementTodos} règlement${settlementTodos > 1 ? "s" : ""} à traiter`,
       hint: "Une commission à verser, ou un paiement reçu à confirmer.",
+    });
+  /* Côté acheteur ou locataire : la réponse du propriétaire et les créneaux
+     proposés vivent dans Mes demandes (docs/DECOUVERTE-FONCTIONS.md). */
+  const withSlots = sent.filter((d) => d.openSlots > 0);
+  const slotCount = withSlots.reduce((s, d) => s + d.openSlots, 0);
+  if (slotCount > 0)
+    todos.push({
+      key: "slots", href: withSlots.length === 1 ? `/mes-demandes?d=${withSlots[0].id}` : "/mes-demandes", icon: CalendarDays,
+      title: `${slotCount} créneau${slotCount > 1 ? "x" : ""} de visite à choisir`,
+      hint: withSlots.length === 1
+        ? `Le propriétaire de « ${withSlots[0].property.title} » propose des dates. Choisissez-en une pour confirmer la visite.`
+        : "Des propriétaires proposent des dates de visite. Choisissez-en une pour confirmer chaque visite.",
+    });
+  const withUnread = sent.filter((d) => d.unread > 0);
+  const unreadCount = withUnread.reduce((s, d) => s + d.unread, 0);
+  if (unreadCount > 0)
+    todos.push({
+      key: "replies", href: withUnread.length === 1 ? `/mes-demandes?d=${withUnread[0].id}` : "/mes-demandes", icon: MessageSquareText,
+      title: `${unreadCount} message${unreadCount > 1 ? "s" : ""} non lu${unreadCount > 1 ? "s" : ""} sur vos demandes`,
+      hint: withUnread.length === 1
+        ? `${withUnread[0].sellerName} vous a répondu au sujet de « ${withUnread[0].property.title} ».`
+        : "Des propriétaires vous ont répondu. L'échange se poursuit dans Mes demandes.",
     });
   if (pendingAnswers > 0)
     todos.push({
@@ -263,6 +290,7 @@ export function MemberHome({
               <Shortcut href="/tableau-de-bord" icon={BarChart3} label="Tableau de bord en direct" />
               <Shortcut href="/explorer" icon={Compass} label="Explorer les biens" />
               <Shortcut href="/mes-biens" icon={Building2} label="Mes biens et commissions" />
+              {sent.length > 0 && <Shortcut href="/mes-demandes" icon={Send} label="Mes demandes envoyées" />}
               <Shortcut href="/apporteurs" icon={Coins} label="Recommander et gagner" />
             </ul>
           </Card>

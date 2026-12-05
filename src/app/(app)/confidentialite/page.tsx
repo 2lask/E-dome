@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import React from "react";
 import { LegalDocument, LegalSection } from "@/components/legal/legal-document";
 
-export const metadata: Metadata = { title: "Politique de confidentialité" };
+export const metadata: Metadata = pageMetadata({
+  title: "Politique de confidentialité",
+  description: "Quelles données E-Dome traite, pourquoi, avec qui elles sont partagées et comment exercer vos droits (nLPD).",
+  path: "/confidentialite",
+});
 
 /* ─── Rendu du gras ──────────────────────────────────────────────────────────
 

@@ -237,7 +237,9 @@ export interface SentDemande {
   message: string;
   preferredDate: string | null;
   createdAt: string;
-  property: { id: string; title: string; city: string; cover: string };
+  property: { id: string; title: string; city: string; cover: string; transactionType: string };
+  /** Mon dossier de location est-il joint (lien personnel, migration 005) ? */
+  dossierAttached: boolean;
   /** Prénom et initiale du propriétaire. */
   sellerName: string;
   unread: number;
@@ -251,7 +253,7 @@ export async function listMySentDemandes(): Promise<{ demandes: SentDemande[]; t
   if (!supabase || !user) return { demandes: [], threadReady: true };
   const { data, error } = await supabase
     .from("inquiries")
-    .select("id, kind, status, message, preferred_date, created_at, property:properties!property_id ( id, title, city, type, images ), seller:profiles!seller_id ( first_name, last_name )")
+    .select("id, kind, status, message, preferred_date, created_at, property:properties!property_id ( id, title, city, type, transaction_type, images ), seller:profiles!seller_id ( first_name, last_name )")
     .eq("sender_id", user.id)
     .order("created_at", { ascending: false })
     .limit(200);
@@ -260,15 +262,19 @@ export async function listMySentDemandes(): Promise<{ demandes: SentDemande[]; t
   type Prof = { first_name: string | null; last_name: string | null } | null;
   type Row = {
     id: string; kind: DemandeKind; status: DemandeStatus; message: string; preferred_date: string | null; created_at: string;
-    property: { id: string; title: string; city: string; type: string; images: string[] | null } | null; seller: Prof;
+    property: { id: string; title: string; city: string; type: string; transaction_type: string | null; images: string[] | null } | null; seller: Prof;
   };
   const rows = (data ?? []) as unknown as Row[];
   const ids = rows.map((r) => r.id);
 
   const unread: Record<string, number> = {};
   const slots = new Map<string, SlotRow[]>();
+  const withDossier = new Set<string>();
   let threadReady = true;
   if (ids.length) {
+    /* Jeton du dossier joint : requête à part, une base sans 005 ne casse pas la liste. */
+    const { data: t, error: tErr } = await supabase.from("inquiries").select("id, dossier_token").in("id", ids);
+    if (!tErr) for (const r of (t ?? []) as { id: string; dossier_token: string | null }[]) if (r.dossier_token) withDossier.add(r.id);
     const [m, s] = await Promise.all([
       supabase.from("inquiry_messages").select("inquiry_id").in("inquiry_id", ids).neq("sender_id", user.id).is("read_at", null).limit(2000),
       supabase.from("visit_slots").select("id, inquiry_id, starts_at, duration_min, status, created_at").in("inquiry_id", ids).limit(1000),
@@ -304,7 +310,9 @@ export async function listMySentDemandes(): Promise<{ demandes: SentDemande[]; t
           title: r.property?.title ?? "Bien supprimé",
           city: r.property?.city ?? "",
           cover: coverOf({ images: r.property?.images ?? [] }),
+          transactionType: r.property?.transaction_type ?? "",
         },
+        dossierAttached: withDossier.has(r.id),
         sellerName: shortName(r.seller),
         unread: unread[r.id] ?? 0,
         openSlots: list.filter((s) => s.status === "propose" && new Date(s.starts_at).getTime() > now).length,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Tag, Coins, Compass, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,10 +7,11 @@ import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketi
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Comment fonctionne E-Dome",
   description: "Vendre ou louer sans agence, recommander un bien avec son lien et toucher la commission d'apport : les règles d'E-Dome.",
-};
+  path: "/a-propos",
+});
 
 /* ── /a-propos — comment fonctionne E-Dome (REBUILD.md) ──────────────────────
    Remplace l'ancien explicatif « sept pôles » (services, formations, lives,

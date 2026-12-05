@@ -17,9 +17,21 @@
 //    d'envoyer vers /auth/* ;
 //  - les pages /auth/* restent atteignables par la navigation (« Créer un compte »,
 //    « Se connecter ») : un clic vers elles reste un mur « page ».
+//
+// Découverte contextuelle (décembre 2026, docs/DECOUVERTE-FONCTIONS.md) : une fonction
+// peut aussi se montrer HORS de sa page, au moment du parcours où elle sert (CONTEXTS) :
+//  - fiche d'une location : « Préparez votre dossier de location » près du formulaire ;
+//  - après l'envoi d'une demande : « Suivre l'échange dans Mes demandes » (membre),
+//    « Joindre votre dossier de location » (location) ;
+//  - accueil d'un membre à qui un propriétaire a répondu : lignes « À faire » (messages
+//    non lus, créneaux à choisir) vers Mes demandes ;
+//  - demande conclue : Déménagement (Mes demandes) et Règlements (Demandes, accueil).
+//    Le modèle ne simule pas la conclusion d'une vente ou d'un bail : ces deux chemins
+//    sont déclarés mais jamais déclenchés (événement « conclusion »).
+// Agences et Recherches sortent des points d'entrée au lancement : aucun lien n'y mène.
 
 /** Version du modèle : un changement de modèle impose de réajuster κ. */
-export const MODEL_VERSION = "2026-12-inscription-integree";
+export const MODEL_VERSION = "2026-12-decouverte-contextuelle";
 
 /** Pages du graphe. access : public | auth | member. */
 export const PAGES = {
@@ -49,11 +61,11 @@ export const PAGES = {
   "/tableau-de-bord": { access: "member", label: "Tableau de bord", links: ["/demandes", "/messages", "/reglements"] },
   "/demandes": { access: "member", label: "Demandes", links: ["/messages", "/tableau-de-bord"] },
   "/messages": { access: "member", label: "Messages", links: ["/demandes"] },
-  "/mes-demandes": { access: "member", label: "Mes demandes (acheteur)", links: ["/explorer"] },
+  "/mes-demandes": { access: "member", label: "Mes demandes (acheteur)", links: ["/explorer", "/explorer/[id]", "/dossier", "/demenagement"] },
   "/favoris": { access: "member", label: "Favoris", links: ["/explorer/[id]", "/alertes"] },
   "/alertes": { access: "member", label: "Alertes", links: ["/explorer"] },
   "/reglements": { access: "member", label: "Règlements", links: ["/tableau-de-bord"] },
-  "/dossier": { access: "member", label: "Dossier locataire", links: ["/explorer"] },
+  "/dossier": { access: "member", label: "Dossier locataire", links: ["/explorer", "/demenagement"] },
 };
 
 /** Pages du graphe dont l'accès est réservé aux membres (src/lib/nav.ts). */
@@ -85,10 +97,45 @@ export const FEATURES = {
   tableau_de_bord: { label: "Tableau de bord", page: "/tableau-de-bord", requires: [], account: true, visibility: 1, src: "src/lib/nav.ts (memberOnly)" },
   dossier: { label: "Dossier locataire", page: "/dossier", requires: [], account: true, visibility: 1, src: "src/app/(app)/dossier" },
   demenagement: { label: "Déménagement", page: "/demenagement", requires: [], account: false, visibility: 1, src: "src/app/(app)/demenagement" },
-  agences: { label: "Espace agences", page: "/agences", requires: [], account: false, visibility: 1, src: "src/app/(app)/agences" },
-  recherches: { label: "Recherches (demande publique)", page: "/recherches", requires: [], account: false, visibility: 1, src: "src/app/(app)/recherches" },
+  agences: { label: "Espace agences", page: "/agences", requires: [], account: false, visibility: 1, src: "src/app/(app)/agences (hors des points d'entrée au lancement)" },
+  recherches: { label: "Recherches (demande publique)", page: "/recherches", requires: [], account: false, visibility: 1, src: "src/app/(app)/recherches (hors des points d'entrée au lancement)" },
+  mes_demandes: { label: "Mes demandes envoyées", page: "/mes-demandes", requires: [], account: true, visibility: 1, src: "src/app/(app)/mes-demandes" },
   reglements: { label: "Règlements des commissions", page: "/reglements", requires: [], account: true, visibility: 1, src: "src/app/(app)/reglements" },
 };
+
+/**
+ * Découverte contextuelle : une fonction montrée hors de sa page, à un moment du
+ * parcours (événement). when : conditions (member : compte connecté ; tx : type du bien
+ * de la demande ; reponse : un propriétaire a répondu). visibility : probabilité de
+ * remarquer l'élément (HYPOTHÈSE, modulée par la curiosité, comme FEATURES).
+ * Événements émis par sim/engine.mjs : fiche, demande_envoyee, accueil_membre.
+ * « conclusion » n'est pas émis (vente ou bail conclus non simulés).
+ */
+export const CONTEXTS = [
+  { feature: "dossier", event: "fiche", when: { tx: "location" }, visibility: 0.3, src: "inquiry-form.tsx : « Préparez votre dossier de location » près du formulaire (location à l'année)" },
+  { feature: "dossier", event: "demande_envoyee", when: { tx: "location" }, visibility: 0.6, src: "inquiry-form.tsx : « Joindre votre dossier de location » après « Demande envoyée »" },
+  { feature: "mes_demandes", event: "demande_envoyee", when: { member: true }, visibility: 0.6, src: "inquiry-form.tsx : « Suivre l'échange dans Mes demandes »" },
+  { feature: "mes_demandes", event: "accueil_membre", when: { member: true, reponse: true }, visibility: 0.8, src: "member-home.tsx : « À faire » (messages non lus, créneaux à choisir)" },
+  { feature: "messagerie", event: "accueil_membre", when: { member: true, reponse: true }, visibility: 0.8, src: "member-home.tsx : « N messages non lus sur vos demandes »" },
+  { feature: "creneaux_visite", event: "accueil_membre", when: { member: true, reponse: true }, visibility: 0.4, src: "member-home.tsx : « N créneaux de visite à choisir » (si le propriétaire en propose)" },
+  { feature: "demenagement", event: "conclusion", when: { member: true }, visibility: 0.5, src: "sent-demandes.tsx : « Demander des devis » sur une demande conclue" },
+  { feature: "reglements", event: "conclusion", when: { member: true }, visibility: 0.8, src: "demandes-inbox.tsx : « Voir le règlement » ; member-home.tsx : « règlements à traiter »" },
+];
+
+/** Contextes par événement (index inverse). */
+export const CONTEXTS_BY_EVENT = CONTEXTS.reduce((acc, c) => {
+  (acc[c.event] ??= []).push(c);
+  return acc;
+}, {});
+
+/** Le contexte s'applique-t-il ? s = { member, tx, replied }. */
+export function contextApplies(c, s) {
+  const w = c.when ?? {};
+  if (w.member && !s.member) return false;
+  if (w.tx && w.tx !== s.tx) return false;
+  if (w.reponse && !s.replied) return false;
+  return true;
+}
 
 /** Fonctions présentes sur chaque page (index inverse). */
 export const FEATURES_BY_PAGE = Object.entries(FEATURES).reduce((acc, [id, f]) => {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Building2, Coins, Home, Link2, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,10 +9,11 @@ import { PriceCard, PriceTable } from "@/components/marketing/price-card";
 import { apporteurNetChf } from "@/lib/my-property";
 import { formatNumber } from "@/lib/format";
 
-export const metadata: Metadata = {
-  title: "Tarifs",
+export const metadata: Metadata = pageMetadata({
+  title: "Tarifs : publier gratuitement",
   description: "Publier est gratuit. E-Dome ne se rémunère que sur la commission d'apport : 12 %, et seulement si une commission est versée.",
-};
+  path: "/tarifs",
+});
 
 /* ── /tarifs — un seul modèle, celui du lancement ────────────────────────────
    Publier : 0 CHF. Recommander : gratuit. E-Dome : 12 % de la commission

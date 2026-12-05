@@ -7,8 +7,14 @@ import { FaqList } from "@/components/marketing/faq-list";
 import { TocNav } from "@/components/marketing/toc-nav";
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
+import { JsonLd } from "@/components/seo/json-ld";
+import { faqJsonLd, nodeText, pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Aide", description: "Réponses aux questions sur E-Dome : publier, vendre, la commission d'apport, la confidentialité." };
+export const metadata: Metadata = pageMetadata({
+  title: "Aide : questions fréquentes",
+  description: "Réponses aux questions sur E-Dome : publier un bien, vendre sans agence, la commission d'apport, son versement et la confidentialité.",
+  path: "/aide",
+});
 
 /* ── /aide — le centre d'aide (REBUILD.md §8) ────────────────────────────────
 
@@ -120,8 +126,11 @@ const SECTIONS: { title: string; items: { q: string; a: React.ReactNode }[] }[] 
 export default function AidePage() {
   const toc = SECTIONS.map((s) => ({ id: slug(s.title), label: s.title }));
   const total = SECTIONS.reduce((n, s) => n + s.items.length, 0);
+  /* FAQPage : les mêmes questions et réponses que la page, en texte brut. */
+  const faq = faqJsonLd(SECTIONS.flatMap((s) => s.items.map((it) => ({ q: it.q, a: nodeText(it.a).replace(/\s+/g, " ").trim() }))));
   return (
     <div className="mx-auto w-full max-w-6xl">
+      <JsonLd data={faq} />
       <PageHero
         eyebrow="Centre d'aide"
         title="Aide"

@@ -133,3 +133,51 @@ développement, il désinscrit tout service worker comme avant). Changer
 l'application » est dans le menu du compte (Chrome, Edge, Android ; aide
 « Partager → Sur l'écran d'accueil » sur iPhone). Les notifications push ne
 sont pas faites : elles demandent une décision et des clés VAPID.
+
+## 7. E-mails : Resend et délivrabilité (05.12.2026)
+
+**Ce qui est prêt.** Tous les e-mails de notification passent par un gabarit
+commun (`src/lib/email/layout.ts`) : HTML en tableaux, 600 px, version texte
+brut, pré-entête, mode sombre, raison de l'envoi et lien vers
+`/parametres/notifications` en pied. Les modèles sont dans
+`src/lib/email/templates.ts`. Aperçu de chaque e-mail, sur des données
+d'exemple : `/admin/emails` (même accès que `/admin/confiance`,
+`EDOME_ADMIN_EMAILS` ; rien n'y est envoyé). Lien depuis la console `/admin`.
+
+**À configurer (rien n'est envoyé tant que ce n'est pas fait) :**
+1. **Domaine vérifié.** Resend → Domains → Add domain. Resend recommande un
+   sous-domaine d'envoi plutôt que le domaine racine, par exemple
+   `notifications.<domaine>` : la réputation des notifications reste séparée
+   de celle des e-mails de l'équipe.
+2. **SPF et DKIM.** Copier EXACTEMENT les enregistrements DNS de l'onglet
+   « Records » du domaine dans Resend (TXT pour la clé DKIM, MX et TXT SPF sur
+   le sous-domaine de retour, `send.<domaine>` par défaut). Sur Cloudflare, ne
+   pas activer le proxy (nuage orange) sur ces enregistrements. Attendre le
+   statut « Verified ».
+3. **DMARC.** Ajouter un TXT `_dmarc.<domaine>` :
+   `v=DMARC1; p=none; rua=mailto:<adresse de rapports>;`. Vérifier dans les
+   en-têtes d'un e-mail reçu que `dmarc=pass`, puis passer à
+   `p=quarantine`, enfin `p=reject`, en gardant `rua`.
+4. **Adresse d'expédition.** `EDOME_EMAIL_FROM` = `E-Dome <notifications@<sous-domaine vérifié>>`.
+   Le domaine de l'adresse DOIT être celui vérifié à l'étape 1.
+5. **Variables Vercel** (Production) : `RESEND_API_KEY` (clé « Sending
+   access » limitée à ce domaine, jamais préfixée `NEXT_PUBLIC_`),
+   `EDOME_EMAIL_FROM`, `NEXT_PUBLIC_SITE_URL` (adresse publique, sans barre
+   finale ; tous les liens des e-mails en dépendent). Redéployer.
+6. **Premier essai.** Se créer un compte de test, déclencher une notification
+   (une demande sur un de ses biens, par exemple), puis vérifier la réception
+   sur Gmail et Outlook, l'absence du dossier « Indésirables » et
+   `dmarc=pass`. Le journal serveur n'écrit que le type d'e-mail et le statut,
+   jamais l'adresse.
+
+**Désinscription.** Les e-mails transactionnels (demandes, décisions,
+règlements, messages, visites) n'ont pas d'en-tête de désinscription ; le pied
+mène aux réglages, et `email_notifications = false` coupe tout. Les **alertes
+de recherche**, non transactionnelles, portent l'en-tête
+`List-Unsubscribe: <https://<domaine>/alertes>`, passé par le champ
+`headers` de l'API Resend (documenté : « Custom headers to add to the
+email »). Limite connue : il n'y a pas encore de désinscription « en un
+clic » (RFC 8058, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`), qui
+demande une adresse acceptant un `POST` sans connexion, donc un jeton signé
+par alerte. Gmail et Yahoo l'exigent des expéditeurs de plus de 5'000
+e-mails par jour : à faire avant d'atteindre ce volume.

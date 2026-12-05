@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Check } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
@@ -9,6 +10,10 @@ import { AuthShowcase } from "@/components/auth/auth-showcase";
    un aperçu sobre explicitement marqué « Illustration ». Aucun halo, aucune
    aurore, aucune lévitation. L'ancienne note « 4.14 · 487 avis » était
    inventée : elle a disparu. */
+
+/* Connexion, inscription, erreurs : jamais indexées (robots.txt les exclut
+   aussi de l'exploration). */
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const RULES = [
   "Publier un bien est gratuit, sans commission d'agence.",

@@ -9,6 +9,8 @@ import { ListingCard } from "@/components/listing/listing-card";
 import { ShareButton } from "@/components/listing/share-button";
 import { formatNumber } from "@/lib/format";
 import { CITIES, cityBySlug, inCity } from "@/lib/villes";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbJsonLd, itemListJsonLd, pageMetadata } from "@/lib/seo";
 
 /* ── /ville/[slug] — tout l'immobilier d'une ville de lancement ──────────────
    Une page à trouver (« logement Neuchâtel ») et à partager dans les groupes
@@ -17,12 +19,14 @@ import { CITIES, cityBySlug, inCity } from "@/lib/villes";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const c = cityBySlug((await params).slug);
-  if (!c) return { title: "Ville introuvable" };
-  return {
+  if (!c) return { title: "Ville introuvable", robots: { index: false, follow: true } };
+  /* Les communes rattachées sont citées (les trois premières) : c'est ce que
+     tape la personne qui cherche, et elles sont réellement couvertes. */
+  return pageMetadata({
     title: `Immobilier à ${c.name} : biens à vendre et à louer sans agence`,
-    description: `Biens à vendre et à louer à ${c.name} et environs, en direct des propriétaires, sans frais d'agence. Recommandez un bien et touchez la commission.`,
-    alternates: { canonical: `/ville/${c.slug}` },
-  };
+    description: `Biens à vendre et à louer à ${c.name} (${c.canton}) et environs — ${c.nearby.slice(0, 3).join(", ")}… — en direct des propriétaires, sans frais d'agence. Recommandez un bien et touchez la commission.`,
+    path: `/ville/${c.slug}`,
+  });
 }
 
 export default async function CityPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -43,8 +47,17 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
     { l: "Avec commission", v: withCommission.length },
   ];
 
+  /* Données structurées : fil d'Ariane et liste des biens RÉELS de la page
+     (ceux affichés). Aucune statistique, aucun texte ajouté. */
+  const shown = [...sales.slice(0, 6), ...rentals.slice(0, 6)].map((p) => p.id);
+  const structured = [
+    breadcrumbJsonLd([{ name: "Accueil", path: "/" }, { name: `Immobilier à ${city.name}`, path: `/ville/${city.slug}` }]),
+    ...(shown.length ? [itemListJsonLd(`Biens à vendre et à louer à ${city.name}`, shown)] : []),
+  ];
+
   return (
     <div className="mx-auto w-full max-w-6xl">
+      <JsonLd data={structured} />
       <PageHero
         eyebrow={`${city.name} · ${city.canton}`}
         title={<>L&apos;immobilier à {city.name}, par votre réseau.</>}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listPrimedProperties } from "@/lib/supabase/introduction-actions";
 import { getDashboard } from "@/lib/supabase/dashboard-actions";
@@ -6,11 +7,12 @@ import { getMyPayout } from "@/lib/supabase/settlement-actions";
 import { ApporteurHub } from "@/components/business/apporteur-hub";
 import { GagnerPublic } from "@/components/business/gagner-public";
 
-export const metadata: Metadata = {
-  title: "Gagner en recommandant",
+export const metadata: Metadata = pageMetadata({
+  title: "Gagner en recommandant un bien",
   description:
     "Recommandez un bien avec votre lien personnel et touchez la commission fixée par le vendeur quand la personne que vous amenez achète ou loue.",
-};
+  path: "/apporteurs",
+});
 
 /* ── /apporteurs — « Gagner » ────────────────────────────────────────────────
    Membre : son espace apporteur (biens à commission, son lien en un geste,

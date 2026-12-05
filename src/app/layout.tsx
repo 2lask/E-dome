@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { PWARegister } from "@/components/pwa-register";
 import { AnalyticsScripts } from "@/components/analytics/analytics-scripts";
+import { SITE_NAME, SITE_URL, isIndexableEnv } from "@/lib/seo";
 
 /* Une seule famille (REBUILD.md §4) : Geist pour l'interface, Geist Mono pour
    les montants et références. Auto-hébergées par next/font : aucune requête
@@ -12,10 +13,15 @@ const geistSans = Geist({
   variable: "--font-geist-sans",
   display: "swap",
 });
+/* Pas de préchargement : la chasse fixe ne sert qu'aux références et aux
+   blocs de code, jamais au premier affichage. Préchargée, elle disputait la
+   bande passante à l'image principale (LCP) sur chaque page ; elle reste
+   téléchargée, en `swap`, là où elle est utilisée. */
 const geistMono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-geist-mono",
   display: "swap",
+  preload: false,
 });
 /* Voix de titrage éditoriale (DESIGN.md v2 §2) : Newsreader, à taille
    optique (axe `opsz`) — fine et serrée en grand, sans maniérisme. Réservée
@@ -30,11 +36,10 @@ const newsreader = Newsreader({
   style: ["normal"],
 });
 
-/* Adresse absolue des aperçus partagés (og:image) : le domaine public en
-   production, l'URL du déploiement sur un aperçu Vercel, localhost sinon. */
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3002");
+/* Adresse absolue des canoniques et aperçus partagés (og:image) : le domaine
+   public en production, l'URL du déploiement sur un aperçu Vercel, localhost
+   sinon. Même source que le plan du site et robots.txt (src/lib/seo.ts). */
+const INDEXABLE = isIndexableEnv(process.env);
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -45,6 +50,16 @@ export const metadata: Metadata = {
   description:
     "Vendez ou louez sans agence, recommandé par tout un réseau. Liens d'apporteurs tracés, suivi en temps réel, commission calculée à la vente. Le réseau immobilier suisse, transparent.",
   keywords: ["immobilier", "apport d'affaires", "vendre sans agence", "prime", "Suisse romande", "E-Dome"],
+  applicationName: SITE_NAME,
+  /* Valeurs par défaut des aperçus partagés ; chaque page publique les
+     remplace par les siennes (`pageMetadata`, src/lib/seo.ts). L'image vient
+     de src/app/opengraph-image.tsx (ou de celle du segment). */
+  openGraph: { siteName: SITE_NAME, locale: "fr_CH", type: "website" },
+  twitter: { card: "summary_large_image" },
+  /* Préversion Vercel : jamais indexée (voir aussi robots.ts et l'en-tête
+     X-Robots-Tag de next.config.ts). Une page qui déclare son propre
+     `robots` (espaces membres) reste en noindex. */
+  ...(INDEXABLE ? {} : { robots: { index: false, follow: false } }),
   manifest: "/manifest.json",
   /* Aucune clé `icons` ici, et aucune balise écrite à la main dans un `<head>` :
      c'est volontaire. Next 16 émet lui-même `<link rel="icon">` et

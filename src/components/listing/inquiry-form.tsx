@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { ArrowRight, CheckCircle2, CalendarDays, MessageSquareText } from "lucide-react";
+import { ArrowRight, CheckCircle2, CalendarDays, FileCheck, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,19 +13,34 @@ import { cn } from "@/lib/utils";
 
    Contacter ou demander une visite — visiteurs compris, sans compte. La
    demande arrive dans la boîte « Demandes » du vendeur ; le vendeur est déduit
-   du bien côté serveur. Un champ caché (pot de miel) écarte les robots. */
+   du bien côté serveur. Un champ caché (pot de miel) écarte les robots.
+
+   Location à l'année (docs/DECOUVERTE-FONCTIONS.md) : le dossier de location
+   est proposé ici, au moment où il sert — à joindre (membre qui en a un), à
+   préparer (membre sans dossier, visiteur). Après l'envoi, deux suites au
+   plus : suivre l'échange (membre) et joindre le dossier (location). */
+
+/* Un visiteur prépare son dossier avec un compte, puis revient sur /dossier. */
+const DOSSIER_SIGNUP = "/auth/inscription?redirect=%2Fdossier";
+const DOSSIER_PROMPT =
+  "flex min-h-11 items-center justify-between gap-2 rounded-lg border border-dashed border-border-strong px-3 py-2.5 text-[13px] text-secondary-text transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const NEXT_LINK =
+  "inline-flex min-h-11 items-center gap-1 rounded-md text-[13px] font-medium text-leman hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
 
 export function InquiryForm({
   propertyId,
   propertyTitle,
   defaults,
   dossierPct = null,
+  rental = false,
 }: {
   propertyId: string;
   propertyTitle: string;
   defaults?: { name: string; email: string } | null;
   /** Location + membre : complétude de son dossier (null = rien à joindre). */
   dossierPct?: number | null;
+  /** Location à l'année : le dossier de location sert à cette demande. */
+  rental?: boolean;
 }) {
   const [kind, setKind] = useState<"contact" | "visite">("contact");
   const [name, setName] = useState(defaults?.name ?? "");
@@ -37,6 +52,7 @@ export function InquiryForm({
   const [attach, setAttach] = useState(dossierPct !== null && dossierPct > 0);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [attached, setAttached] = useState(false);
   const [isPending, startTransition] = useTransition();
   const uid = useId();
 
@@ -59,6 +75,7 @@ export function InquiryForm({
         attachDossier: attach && dossierPct !== null && dossierPct > 0,
       });
       if (!res.ok) { setError(res.error); return; }
+      setAttached(attach && dossierPct !== null && dossierPct > 0);
       setSent(true);
     });
   };
@@ -73,17 +90,34 @@ export function InquiryForm({
           {defaults ? " dans votre compte ou" : ""}
           {email && phone ? " par e-mail ou par téléphone" : email ? " par e-mail" : " par téléphone"}.
         </p>
-        {defaults && (
-          <p className="mt-3">
-            <a href="/mes-demandes" className="inline-flex items-center gap-1 text-[13px] font-medium text-leman hover:underline">
-              Suivre l&apos;échange dans Mes demandes <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </a>
-          </p>
-        )}
-        {dossierPct !== null && (
-          <a href="/demenagement?service=demenagement,nettoyage" className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-leman hover:underline">
-            Bientôt un déménagement ? Devis gratuits <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-          </a>
+        {(defaults || rental) && (
+          <ul className="mt-3 space-y-1">
+            {defaults && (
+              <li>
+                <a href="/mes-demandes" className={NEXT_LINK}>
+                  Suivre l&apos;échange dans Mes demandes <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </a>
+              </li>
+            )}
+            {rental && (attached ? (
+              <li className="flex min-h-11 items-center justify-center gap-1.5 text-[13px] text-secondary-text md:min-h-9">
+                <FileCheck className="h-3.5 w-3.5 text-muted-foreground" aria-hidden /> Votre dossier de location est joint
+              </li>
+            ) : (
+              <li>
+                <a href={!defaults ? DOSSIER_SIGNUP : dossierPct ? "/mes-demandes" : "/dossier"} className={NEXT_LINK}>
+                  Joindre votre dossier de location <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </a>
+                <span className="mx-auto block max-w-[30ch] text-[12px] leading-snug text-muted-foreground">
+                  {!defaults
+                    ? "Avec un compte gratuit, il se joint en un clic à vos prochaines demandes."
+                    : dossierPct
+                      ? "En un clic depuis Mes demandes : le propriétaire reçoit un lien personnel de 30 jours."
+                      : "Préparez-le une fois, puis joignez-le depuis Mes demandes."}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     );
@@ -160,6 +194,11 @@ export function InquiryForm({
         className="absolute left-[-9999px] h-0 w-0 opacity-0"
       />
 
+      {rental && dossierPct === null && !defaults && (
+        <a href={DOSSIER_SIGNUP} className={DOSSIER_PROMPT}>
+          Locataire ? Préparez votre dossier de location une fois, joignez-le en un clic <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        </a>
+      )}
       {dossierPct !== null && (
         dossierPct > 0 ? (
           <label className="flex items-start gap-2.5 rounded-lg bg-subtle px-3 py-2.5 text-[13px]">
@@ -167,7 +206,7 @@ export function InquiryForm({
             <span>Joindre mon dossier de location <span className="text-muted-foreground">({dossierPct} % complet · lien personnel 30 jours)</span></span>
           </label>
         ) : (
-          <a href="/dossier" className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-border-strong px-3 py-2.5 text-[13px] text-secondary-text transition-colors hover:text-foreground">
+          <a href="/dossier" className={DOSSIER_PROMPT}>
             Préparez votre dossier de location une fois, joignez-le en un clic <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
           </a>
         )

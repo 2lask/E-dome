@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { explorerFacets, searchPublicProperties } from "@/lib/supabase/property-actions";
 import { myFavoriteState } from "@/lib/supabase/favorite-actions";
 import { alertsReady } from "@/lib/supabase/alert-actions";
@@ -7,10 +8,13 @@ import { parseExplorerParams } from "@/lib/explorer-params";
 import { ExplorerView } from "@/components/listing/explorer-view";
 import { ExplorerSkeleton } from "@/components/listing/explorer-skeleton";
 
-export const metadata: Metadata = {
-  title: "Explorer les biens",
-  description: "Biens à vendre et à louer en Suisse romande, proposés directement par leurs propriétaires.",
-};
+/* Canonique sans paramètre : une recherche filtrée (?q=, ?ville=, ?page=…)
+   renvoie à l'Explorer ; les pages de ville portent leur propre canonique. */
+export const metadata: Metadata = pageMetadata({
+  title: "Biens à vendre et à louer en Suisse romande",
+  description: "Appartements, maisons et reprises de bail à Neuchâtel, Lausanne et en Suisse romande, proposés directement par leurs propriétaires, sans frais d'agence.",
+  path: "/explorer",
+});
 
 /* ── /explorer (REBUILD.md §3, PLAN-PRODUIT.md action 4) ─────────────────────
    Composant serveur. Les filtres vivent dans l'adresse (`parseExplorerParams`,

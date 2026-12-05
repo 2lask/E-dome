@@ -22,7 +22,7 @@ import { generatePopulation, makePersona } from "../personas/generate.mjs";
 import { CANTONS } from "../personas/data-ch.mjs";
 import { initState, addFrustration, spendPatience, shouldAbandon, readOnlyOutcome } from "../policies/decide.mjs";
 import { goalSuccess, progression, pendingTargets } from "../policies/goals.mjs";
-import { PAGES, FEATURES, FEATURES_BY_PAGE, featureAvailable, wallIntent, wallKind, PUBLISHERS, entryWeights, discoveryReached, isAuthPage } from "./model/site.mjs";
+import { PAGES, FEATURES, FEATURES_BY_PAGE, CONTEXTS_BY_EVENT, contextApplies, featureAvailable, wallIntent, wallKind, PUBLISHERS, entryWeights, discoveryReached, isAuthPage } from "./model/site.mjs";
 
 export const STAGES = ["arrivee", "decouverte", "intention", "inscription", "action_cle", "succes"];
 export const STAGE_LABELS = {
@@ -201,6 +201,8 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
   function newAgent(persona, kind, extra = {}) {
     const a = {
       idx: agentsList.length, persona, kind, role: persona.role, rng: createRng(persona.seed).fork("sim"),
+      // Flux à part pour la découverte contextuelle : le reste de la simulation n'en dépend pas.
+      ctxRng: createRng(persona.seed).fork("contexte"),
       stage: S_ARR, arrived: false, sessions: 0, scheduled: 0, member: false, signedUp: false, pendingConfirm: false,
       visited: new Set(), features: new Set(), refused: new Set(), blocker: null, lastEnd: null, lastEndPage: null,
       lead: false, replied: false, ownListings: [], linkListing: null, shared: false, leadsViaLink: 0, alerts: 0, favorites: 0,
@@ -349,6 +351,17 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         }
       }
     };
+    /** Découverte contextuelle (sim/model/site.mjs : CONTEXTS). info.tx : type du bien. */
+    const discoverContext = (event, info = {}) => {
+      for (const c of CONTEXTS_BY_EVENT[event] ?? []) {
+        if (a.features.has(c.feature) || !featureAvailable(c.feature, M)) continue;
+        if (!contextApplies(c, { member: a.member, tx: info.tx, replied: a.replied })) continue;
+        if (a.ctxRng.next() < clamp01(c.visibility * (0.6 + 0.8 * persona.curiosite))) {
+          a.features.add(c.feature);
+          featureSeen[c.feature] = (featureSeen[c.feature] ?? 0) + 1;
+        }
+      }
+    };
     const used = (id) => {
       featureUsed[id] = (featureUsed[id] ?? 0) + 1;
       if (!a.features.has(id)) {
@@ -391,6 +404,7 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
           if (rng.next() < 0.5) used("creneaux_visite");
         }
       } else if (BUYERS.has(role)) friction(a, "pas_de_reponse", "/explorer/[id]");
+      discoverContext("demande_envoyee", { tx: listing.tx });
       if (role === "curieux") setStage(a, S_SUC);
       jw?.(persona.id, sid, "goal_progress", "/explorer/[id]", { goal: "lead", via, listing: listing.id, reply: a.replied });
     };
@@ -641,9 +655,11 @@ export function simulate(scenario, { agents = 10000, seed = 42, calibration = nu
         return null;
       }
       discover(pg, false);
+      if (pg === "/" && a.member) discoverContext("accueil_membre");
       if (pg === "/publier") return onPublishPage(pg);
       if (pg === "/explorer/[id]") {
         visitListing();
+        if (ficheListing) discoverContext("fiche", { tx: ficheListing.tx });
         if (mimic) {
           if (rng.next() < (contactFill[role] ?? 0)) {
             st.flags.contactFilled = true;

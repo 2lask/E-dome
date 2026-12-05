@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Globe, Phone, Mail, MapPin, UserPlus } from "lucide-react";
@@ -22,11 +23,12 @@ import { formatNumber } from "@/lib/format";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const a = await getAgencyBySlug((await params).slug);
-  if (!a) return { title: "Agence introuvable" };
-  return {
+  if (!a) return { title: "Agence introuvable", robots: { index: false, follow: true } };
+  return pageMetadata({
     title: `${a.name} — programme d'apporteurs`,
     description: `Présentez un vendeur ou un acheteur à ${a.name} (${a.city}) et touchez une récompense fixe.`,
-  };
+    path: `/agences/${a.slug}`,
+  });
 }
 
 export default async function AgencyPublicPage({ params }: { params: Promise<{ slug: string }> }) {

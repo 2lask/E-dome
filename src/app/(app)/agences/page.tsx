@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { BadgeCheck, MapPin, ArrowRight, Building2 } from "lucide-react";
 import { listAgencies } from "@/lib/supabase/agency-actions";
@@ -6,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Agences partenaires",
   description: "Les agences qui récompensent qui leur présente un vendeur, un acheteur ou un locataire.",
-};
+  path: "/agences",
+});
 
 /* ── /agences — l'annuaire des programmes d'apporteurs ───────────────────────
    Pour l'apporteur : où mon réseau peut me rapporter. Pour l'agence : être

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { Sparkles, Truck, ShieldCheck, Clock3 } from "lucide-react";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyMoveRequests } from "@/lib/supabase/move-actions";
@@ -9,10 +10,11 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { frDay } from "@/lib/my-property";
 import { MOVE_STATUS_LABEL, SERVICE_LABEL, isMoveService, type MoveService } from "@/lib/demenagement";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Déménagement : nettoyage de fin de bail, déménageurs — devis gratuits",
   description: "Décrivez votre déménagement une fois : nettoyage avec garantie de remise, transport, débarras. Jusqu'à trois devis d'artisans de votre région.",
-};
+  path: "/demenagement",
+});
 
 /* ── /demenagement — le service du moment de vérité ──────────────────────────
    Celui qui remet son bail ou trouve un logement doit, la même semaine, faire

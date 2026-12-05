@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { formatNumber } from "@/lib/format";
 import Link from "next/link";
+import { getImageProps } from "next/image";
+import { isOptimizableSrc } from "@/lib/image-src";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft, MapPin, ShieldCheck, Settings2, Eye, LayoutDashboard, Check, CalendarDays, Sparkles,
@@ -34,6 +36,8 @@ import { SafetyTips, VerifiedBadge, VerifiedNote } from "@/components/listing/tr
 import { trustReady } from "@/lib/supabase/trust-actions";
 import { myFavoriteState } from "@/lib/supabase/favorite-actions";
 import { FavoriteButton, FavoritesProvider } from "@/components/listing/favorite-button";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbJsonLd, cityOf, displayCity, listingDescription, listingJsonLd, listingTitle, pageMetadata } from "@/lib/seo";
 
 /* ── /explorer/[id] — la fiche d'un bien (REBUILD.md §3) ─────────────────────
 
@@ -70,6 +74,13 @@ const DECLARED: { key: string; label: string; fmt: (v: number) => string }[] = [
   { key: "roi10ans", label: "Rendement à 10 ans", fmt: (v) => `${formatNumber(v, v % 1 ? 1 : 0)} %` },
 ];
 
+/* L'affiche de la vidéo (sous la ligne de flottaison) : la couverture
+   redimensionnée par l'optimiseur (~830 px, WebP) plutôt que le fichier
+   d'origine (souvent 250 Ko et plus). docs/SEO-PERF.md. */
+function posterSrc(src: string): string {
+  return isOptimizableSrc(src) ? getImageProps({ src, alt: "", width: 414, height: 233 }).props.src : src;
+}
+
 async function load(id: string): Promise<MyProperty | null> {
   return isDbPropertyId(id) ? getPublicProperty(id) : null;
 }
@@ -84,12 +95,16 @@ async function viewCount(id: string): Promise<number> {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await load((await params).id);
-  if (!p) return { title: "Bien introuvable" };
-  return {
-    title: `${p.title} — ${p.city}`,
-    description: `${TX_LABEL[p.transactionType]} · ${chfPrice(p.price)}${PRICE_UNIT[p.transactionType]} · ${p.city}. ${p.description.slice(0, 140)}`,
-    /* L'aperçu partagé est produit par opengraph-image.tsx (photo, prix, prime). */
-  };
+  if (!p) return { title: "Bien introuvable", robots: { index: false, follow: true } };
+  /* « Appartement 3,5 pièces à vendre, 2000 Neuchâtel · CHF 890'000 » et une
+     description tirée de l'annonce (src/lib/seo.ts). Canonique sans
+     paramètre : les liens d'apporteurs (?lien=, ?ref=) comptent pour la
+     fiche. L'aperçu partagé est produit par opengraph-image.tsx (photo, prix,
+     commission) ; un bien vendu ou loué reste consultable mais n'est plus
+     indexé. */
+  const meta = pageMetadata({ title: listingTitle(p), description: listingDescription(p), path: `/explorer/${p.id}`, ownImage: true });
+  const gone = p.listingStatus === "vendu" || p.listingStatus === "loue" || !!p.soldTo;
+  return gone ? { ...meta, robots: { index: false, follow: true } } : meta;
 }
 
 export default async function BienPage({
@@ -113,9 +128,11 @@ export default async function BienPage({
 
   const isOwner = !!user && user.id === p.hostId;
   const reprise = repriseOf(p);
-  /* Location + membre (pas le propriétaire) : complétude de son dossier. */
+  /* Location à l'année + membre (pas le propriétaire) : complétude de son
+     dossier. Un visiteur se voit proposer de le préparer (InquiryForm). */
+  const rental = p.transactionType === "location-lt" && !isOwner;
   let dossierPct: number | null = null;
-  if (user && !isOwner && p.transactionType !== "vente") {
+  if (user && rental) {
     const { dossier, docs, ready } = await getMyDossier();
     if (ready) dossierPct = dossier.updatedAt ? dossierScore(dossier, docs).pct : 0;
   }
@@ -173,8 +190,22 @@ export default async function BienPage({
     p.area > 0 ? `${formatNumber(p.area)}\u00a0m²` : null,
   ].filter(Boolean) as string[];
 
+  /* Données structurées : l'annonce (localité et NPA, jamais la rue) et le
+     fil d'Ariane Accueil › Explorer › ville de lancement › bien. */
+  const launchCity = cityOf(p.city);
+  const structured = [
+    listingJsonLd(p),
+    breadcrumbJsonLd([
+      { name: "Accueil", path: "/" },
+      { name: "Explorer", path: "/explorer" },
+      ...(launchCity ? [{ name: `Immobilier à ${launchCity.name}`, path: `/ville/${launchCity.slug}` }] : []),
+      { name: `${TYPE_LABEL[p.type] ?? "Bien"} à ${displayCity(p.city)}`, path: `/explorer/${p.id}` },
+    ]),
+  ];
+
   return (
     <div className="mx-auto w-full max-w-6xl">
+      <JsonLd data={structured} />
       {/* ── Barre de tête : retour, vues, enregistrer, partager ───────────── */}
       <div className="flex items-center justify-between gap-3">
         <Link
@@ -374,7 +405,7 @@ export default async function BienPage({
           {video && (
             <Section id="video" title="Visite en vidéo">
               <div className="overflow-hidden rounded-xl bg-ink">
-                <TrackedVideo src={video} poster={cover} propertyId={p.id} />
+                <TrackedVideo src={video} poster={cover ? posterSrc(cover) : undefined} propertyId={p.id} />
               </div>
             </Section>
           )}
@@ -451,6 +482,7 @@ export default async function BienPage({
                   propertyTitle={p.title}
                   defaults={user ? { name: `${user.firstName} ${user.lastName}`.trim(), email: user.email ?? "" } : null}
                   dossierPct={dossierPct}
+                  rental={rental}
                 />
               )}
             </div>

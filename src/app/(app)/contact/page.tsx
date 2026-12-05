@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Mail } from "lucide-react";
 import { PageHero } from "@/components/marketing/blocks";
 import { ContactForm } from "@/components/marketing/contact-form";
 import { CopyEmail } from "@/components/marketing/copy-email";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description: "Une question, une suggestion ou un problème ? Écrivez à l'équipe E-Dome.",
-};
+  path: "/contact",
+});
 
 /* ── /contact ────────────────────────────────────────────────────────────────
    Server Component ; seul le formulaire est interactif. Retirés : le

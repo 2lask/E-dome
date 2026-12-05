@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, X, Expand, LayoutGrid, PlayCircle } from "lucide-react";
+import { getImageProps } from "next/image";
 import { cn } from "@/lib/utils";
+import { isOptimizableSrc } from "@/lib/image-src";
 
 /* ── Galerie d'un bien + visionneuse plein écran ─────────────────────────────
 
@@ -19,6 +21,22 @@ import { cn } from "@/lib/utils";
    Rendue dans un portail : les seules <img> de la section sont les photos. */
 
 const noopSubscribe = () => () => {};
+
+/* Performance (docs/SEO-PERF.md) : chaque tuile garde la photo d'origine en
+   `src` et reçoit un `srcSet` de versions redimensionnées par l'optimiseur de
+   Next ; le navigateur charge la plus petite qui couvre la tuile. Même rendu.
+   Largeur affichée par tuile : la page fait au plus 1152 px (max-w-6xl). */
+function tileSizes(t: number, i: number): string {
+  /* Part de la largeur occupée par la tuile en mosaïque (bureau). */
+  const share = t === 1 ? 1 : i === 0 ? (t === 3 ? 2 / 3 : 1 / 2) : t === 2 || (t === 4 && i === 3) ? 1 / 2 : t === 3 ? 1 / 3 : 1 / 4;
+  return `(min-width: 1152px) ${Math.round(1152 * share)}px, (min-width: 768px) ${Math.round(100 * share)}vw, 100vw`;
+}
+
+function responsive(src: string, sizes: string): { srcSet?: string; sizes?: string } {
+  if (!isOptimizableSrc(src)) return {};
+  const { props } = getImageProps({ src, alt: "", fill: true, sizes });
+  return props.srcSet ? { srcSet: props.srcSet, sizes } : {};
+}
 const photoLabel = (n: number) => `${n} photo${n > 1 ? "s" : ""}`;
 
 export function Gallery({ images, title, hasVideo = false }: { images: string[]; title: string; hasVideo?: boolean }) {
@@ -74,6 +92,7 @@ export function Gallery({ images, title, hasVideo = false }: { images: string[];
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={src}
+              {...responsive(src, tileSizes(t, i))}
               alt={i === 0 ? title : `${title} — photo ${i + 1}`}
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : undefined}

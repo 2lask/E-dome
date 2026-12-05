@@ -264,7 +264,9 @@ export function ApporteurReal() {
       </section>
 
       {/* Mes mises en relation */}
-      {/* Recherches à récompense : le côté demande */}
+      {/* Recherches à récompense : le côté demande. Hors du lancement : la section
+          n'apparaît que si une recherche ou une proposition existe (docs/DECOUVERTE-FONCTIONS.md). */}
+      {(searches.length > 0 || answers.length > 0) && (
       <section className="space-y-3" aria-label="Recherches à récompense">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
@@ -296,6 +298,7 @@ export function ApporteurReal() {
           </ul>
         )}
       </section>
+      )}
 
       <section className="space-y-3" aria-label="Vos mises en relation">
         <h2 className="text-sm font-semibold text-[var(--foreground)]">Vos mises en relation</h2>

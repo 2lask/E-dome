@@ -28,14 +28,28 @@ const PARKED_TO_HOME = [
   "/paiement",
 ];
 
+/* Déploiement Vercel autre que la production (préversion, branche). */
+const PREVIEW = !!process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production";
+
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
+    /* Photos des annonces : le stockage public Supabase (seul le dossier
+       public `object/public/` est accepté). Servies à la taille affichée, en
+       WebP (format par défaut, docs/SEO-PERF.md). */
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com" },
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
+    /* Les photos d'annonce changent rarement à adresse égale (un nouveau
+       fichier = une nouvelle adresse) : un mois en cache. */
+    minimumCacheTTL: 2_678_400,
   },
   /* Service worker : revérifié à chaque chargement (jamais servi depuis un
      cache HTTP), pour qu'une nouvelle version soit vue tout de suite. */
   async headers() {
     return [
+      /* Préversion Vercel : aucune page indexable (voir robots.ts). */
+      ...(PREVIEW ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       {
         source: "/sw.js",
         headers: [

@@ -457,6 +457,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
                 Lead apporté par <strong className="font-semibold">{d.attribution.apporteurName}</strong>. Commission promise :{" "}
                 <strong className="font-semibold tabular-nums text-laiton">{commissionLabel(terms)}</strong>, {dueLabel(terms)}.
                 {d.status === "conclue" && d.salePrice ? <> Vendu {chf(d.salePrice)} — commission <span className="font-semibold tabular-nums text-laiton">{chf(commissionChf(terms, d.salePrice) ?? 0)}</span>.</> : null}
+                {d.status === "conclue" && <>{" "}<SettlementLink /></>}
               </p>
             </div>
           )}
@@ -468,7 +469,8 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
               <p>
                 Apporté par <strong className="font-semibold">{d.introduction.apporteurName}</strong>. Prime de{" "}
                 <strong className="font-semibold tabular-nums text-laiton">{chf(d.introduction.amountChf)}</strong> due (acceptée) —
-                l&apos;apporteur en touche {chf(apporteurNetChf(d.introduction.amountChf))} net.
+                l&apos;apporteur en touche {chf(apporteurNetChf(d.introduction.amountChf))} net.{" "}
+                <SettlementLink />
               </p>
             </div>
           )}
@@ -693,5 +695,14 @@ function MigrationNotice() {
         <code className="rounded bg-subtle px-1 font-mono">supabase/migrations/002_demandes.sql</code> (Supabase → SQL Editor → Run).
       </p>
     </div>
+  );
+}
+
+/** Le règlement créé à la conclusion (ou à l'acceptation) : où le traiter. */
+function SettlementLink() {
+  return (
+    <Link href="/reglements" className="inline-flex items-center font-medium text-leman underline underline-offset-2 max-md:min-h-11">
+      Voir le règlement
+    </Link>
   );
 }

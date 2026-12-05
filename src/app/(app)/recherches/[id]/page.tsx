@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { clipText, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, ShieldCheck } from "lucide-react";
@@ -20,11 +21,15 @@ import { KIND_LABEL, searchTitle } from "@/lib/recherches";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const s = await getSearch((await params).id);
-  if (!s) return { title: "Recherche introuvable" };
-  return {
+  if (!s) return { title: "Recherche introuvable", robots: { index: false, follow: true } };
+  const meta = pageMetadata({
     title: `${searchTitle(s)} — récompense ${formatNumber(s.rewardChf)} CHF`,
-    description: s.description.slice(0, 160),
-  };
+    description: clipText(s.description, 160),
+    path: `/recherches/${s.id}`,
+    ownImage: true,
+  });
+  /* Une recherche close reste lisible par son auteur, mais sort de l'index. */
+  return s.active ? meta : { ...meta, robots: { index: false, follow: true } };
 }
 
 export default async function RecherchePage({

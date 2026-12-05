@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CalendarCheck, CalendarDays, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarCheck, CalendarDays, FileCheck, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,13 +13,18 @@ import { InquiryThread } from "@/components/demandes/inquiry-thread";
 import { PropertyThumb } from "@/components/publish/property-thumb";
 import { KIND_LABEL, STATUS_LABEL, isOpen, relativeFr, type DemandeStatus } from "@/lib/demandes";
 import type { SentDemande } from "@/lib/supabase/inquiry-thread-actions";
+import { attachDossierToMyInquiry } from "@/lib/supabase/demande-actions";
 import { formatSlotZurich } from "@/lib/visites";
 import { cn } from "@/lib/utils";
 
 /* ── Mes demandes (acheteur connecté) ────────────────────────────────────────
    Même lecture que la boîte du vendeur : la liste à gauche, la demande à
    droite (mon message, puis l'échange et les créneaux). Sur téléphone, l'une
-   après l'autre. Aucun chiffre inventé : tout vient de la base. */
+   après l'autre. Aucun chiffre inventé : tout vient de la base.
+
+   Suite utile, au bon moment (docs/DECOUVERTE-FONCTIONS.md) : joindre le
+   dossier de location tant qu'une location est en discussion ; une fois la
+   demande conclue, proposer le déménagement. */
 
 /* L'acheteur voit une étape lisible de son point de vue. */
 const BUYER_STATUS: Record<DemandeStatus, string> = {
@@ -126,6 +131,7 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
                 </div>
 
                 <div className="divide-y">
+                  <NextStep d={desktopSelected} onChanged={() => router.refresh()} />
                   <div className="space-y-3 p-5 sm:p-6">
                     <h3 className="text-[13px] font-semibold">Votre message <span className="font-normal text-muted-foreground">· {relativeFr(desktopSelected.createdAt)}</span></h3>
                     {desktopSelected.preferredDate && (
@@ -156,5 +162,62 @@ export function SentDemandes({ demandes, initial }: { demandes: SentDemande[]; i
         </div>
       </Card>
     </>
+  );
+}
+
+const LINK =
+  "inline-flex min-h-11 items-center gap-1 rounded-md text-[13px] font-medium text-leman hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:min-h-9";
+
+/** Location en discussion : joindre le dossier. Demande conclue : le déménagement. */
+function NextStep({ d, onChanged }: { d: SentDemande; onChanged: () => void }) {
+  const [error, setError] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const rentalOpen = d.property.transactionType === "location-lt" && isOpen(d.status);
+
+  if (d.status === "conclue") {
+    return (
+      <div className="flex flex-col gap-1 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-6">
+        <p className="text-[13px] text-secondary-text">
+          Prochaine étape, le déménagement : nettoyage de fin de bail, déménageurs, débarras, en une seule demande de devis.
+        </p>
+        <Link href="/demenagement?service=nettoyage,demenagement" className={cn(LINK, "shrink-0")}>
+          Demander des devis <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      </div>
+    );
+  }
+  if (!rentalOpen) return null;
+  if (d.dossierAttached) {
+    return (
+      <p className="flex items-center gap-1.5 p-5 text-[13px] text-secondary-text sm:p-6">
+        <FileCheck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> Votre dossier de location est joint (lien personnel de 30 jours).
+      </p>
+    );
+  }
+  const attach = () => {
+    setError("");
+    startTransition(async () => {
+      const res = await attachDossierToMyInquiry(d.id);
+      if (!res.ok) { setError(res.error); return; }
+      onChanged();
+    });
+  };
+  return (
+    <div className="space-y-2 p-5 sm:p-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <p className="text-[13px] text-secondary-text">
+          Joignez votre dossier de location : le propriétaire reçoit un lien personnel de 30 jours, révocable à tout moment.
+        </p>
+        <Button type="button" variant="outline" size="sm" className="shrink-0 max-md:h-11" onClick={attach} disabled={isPending}>
+          {isPending ? "Ajout…" : "Joindre mon dossier"}
+        </Button>
+      </div>
+      {error && (
+        <p role="alert" className="text-[13px] text-[var(--danger-text)]">
+          {error}{" "}
+          <Link href="/dossier" className="inline-flex min-h-11 items-center font-medium text-leman underline underline-offset-2 md:min-h-0">Préparer mon dossier</Link>
+        </p>
+      )}
+    </div>
   );
 }

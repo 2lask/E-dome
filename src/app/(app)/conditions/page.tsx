@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { SECTIONS, conditionsMeta } from "@/content/conditions";
 import { LegalDocument, LegalSection } from "@/components/legal/legal-document";
 
-export const metadata: Metadata = { title: conditionsMeta.title };
+export const metadata: Metadata = pageMetadata({
+  title: conditionsMeta.title,
+  description: "Les conditions d'utilisation d'E-Dome : publication des biens, commission d'apport, rôle de la plateforme, barème et responsabilités.",
+  path: "/conditions",
+});
 
 /* ── /conditions ────────────────────────────────────────────────────────────
 

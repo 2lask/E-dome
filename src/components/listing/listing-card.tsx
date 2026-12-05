@@ -1,9 +1,11 @@
+import Image from "next/image";
 import Link from "next/link";
 import { PlayCircle, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
 import { formatNumber } from "@/lib/format";
+import { isOptimizableSrc } from "@/lib/image-src";
 import { frDay, repriseOf, type MyProperty } from "@/lib/my-property";
 import { STATUS_LABEL, chargesLabel, formatFloor, formatLocality, formatRooms, type ListingStatus } from "@/lib/swiss-listing";
 import type { TransactionType } from "@/lib/types";
@@ -25,6 +27,10 @@ import type { TransactionType } from "@/lib/types";
    l'étage, les charges d'une location et le statut (réservé, vendu, loué),
    quand le vendeur les a renseignés. Composant sans état, utilisable côté
    serveur comme côté client. */
+
+/* Largeur affichée de la carte : 1 colonne sur mobile, 2 dès 640 px, 3 dès
+   1024 px (toutes les grilles qui l'accueillent), jamais plus de ~400 px. */
+const CARD_SIZES = "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw";
 
 /** Le badge d'un bien qui n'est plus disponible (réservé, vendu, loué). */
 export function ListingStatusBadge({ status, className }: { status?: ListingStatus; className?: string }) {
@@ -86,12 +92,17 @@ export function ListingCard({ p, priority = false, action }: { p: MyProperty; pr
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-subtle">
           {cover ? (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
+            /* Optimisée par next/image (performance, docs/SEO-PERF.md) : la
+               photo d'origine (souvent 250 Ko et plus) est servie à la largeur
+               de la carte, en WebP/AVIF. Même rendu : remplit la case 4:3. */
+            <Image
               src={cover}
               alt=""
+              fill
+              sizes={CARD_SIZES}
+              unoptimized={!isOptimizableSrc(cover)}
               loading={priority ? "eager" : "lazy"}
-              decoding="async"
+              fetchPriority={priority ? "high" : undefined}
               className="h-full w-full object-cover transition-transform duration-200 ease-[cubic-bezier(.2,0,0,1)] group-hover/card:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover/card:scale-100"
             />
           ) : (

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,10 +7,11 @@ import { PlatformRules } from "@/components/legal/platform-rules";
 import { CtaBand, HeroActions, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { StepsTimeline } from "@/components/marketing/steps-timeline";
 
-export const metadata: Metadata = {
-  title: "Vendre son bien",
+export const metadata: Metadata = pageMetadata({
+  title: "Vendre son bien sans agence",
   description: "Vendez sans agence : annonce avec photos et vidéo, commission d'apport facultative, leads suivis en temps réel, offres et étapes jusqu'à l'acte.",
-};
+  path: "/vendre",
+});
 
 /* ── /vendre — le parcours du vendeur, tel qu'il existe ──────────────────────
    Six étapes réelles (toutes livrées), puis ce qu'E-Dome fait et ne fait pas.

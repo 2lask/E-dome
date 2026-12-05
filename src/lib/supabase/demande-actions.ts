@@ -395,3 +395,38 @@ export async function decideIntroduction(id: string, decision: "acceptee" | "ref
   }
   return { ok: true };
 }
+
+/* ── Joindre mon dossier à une demande déjà envoyée ──────────────────────────
+   Côté acheteur connecté (Mes demandes, docs/DECOUVERTE-FONCTIONS.md) : même
+   jeton personnel que la case « Joindre mon dossier » du formulaire (lien de
+   30 jours, révocable depuis /dossier). Seulement sur SA demande, encore
+   ouverte, d'une location à l'année, et sans dossier déjà joint. */
+export async function attachDossierToMyInquiry(inquiryId: string): Promise<Ok> {
+  if (!z.string().uuid().safeParse(inquiryId).success) return { ok: false, error: "Demande introuvable." };
+  const { user } = await me();
+  if (!user) return { ok: false, error: "Connectez-vous pour joindre votre dossier." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "Service momentanément indisponible." };
+
+  const { data: q, error } = await admin
+    .from("inquiries")
+    .select("id, sender_id, property_id, status, dossier_token, property:properties!property_id ( transaction_type )")
+    .eq("id", inquiryId)
+    .maybeSingle();
+  if (error || !q) return { ok: false, error: "Demande introuvable." };
+  const row = q as unknown as {
+    sender_id: string | null; property_id: string; status: DemandeStatus; dossier_token: string | null;
+    property: { transaction_type: string } | { transaction_type: string }[] | null;
+  };
+  const prop = Array.isArray(row.property) ? row.property[0] : row.property;
+  if (row.sender_id !== user.id) return { ok: false, error: "Demande introuvable." };
+  if (row.dossier_token) return { ok: true };
+  if (row.status === "conclue" || row.status === "fermee") return { ok: false, error: "Cette demande est close." };
+  if (prop?.transaction_type !== "location-lt") return { ok: false, error: "Le dossier de location se joint aux locations." };
+
+  const token = await createDossierShareFor(user.id, row.property_id);
+  if (!token) return { ok: false, error: "Préparez d'abord votre dossier de location." };
+  const { error: upErr } = await admin.from("inquiries").update({ dossier_token: token }).eq("id", inquiryId).eq("sender_id", user.id);
+  if (upErr) return { ok: false, error: "L'ajout a échoué. Réessayez." };
+  return { ok: true };
+}
