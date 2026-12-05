@@ -81,6 +81,18 @@ export function notifyUser(userId: string | null | undefined, notice: Notice): v
   }
 }
 
+/** Écrit à une ADRESSE (personne sans compte), après la réponse. Réservé
+    aux accusés de réception, avec limite de fréquence côté appelant. */
+export function notifyAddress(email: string | null | undefined, notice: Notice): void {
+  const to = (email ?? "").trim();
+  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !isEmailConfigured()) return;
+  try {
+    after(async () => { await send([to], notice); });
+  } catch {
+    /* Hors contexte de requête : rien. */
+  }
+}
+
 /** Prévient l'équipe E-Dome (EDOME_ADMIN_EMAILS), après la réponse. */
 export function notifyAdmins(notice: Notice): void {
   const to = adminEmails();

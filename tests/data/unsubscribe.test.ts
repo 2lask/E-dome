@@ -24,3 +24,14 @@ test("U2 · e-mail d'alerte : List-Unsubscribe en un clic (RFC 8058)", () => {
   const plain = buildEmail({ kind: "alerte-recherche", alertLabel: "x", titles: [], total: 1, query: "" }, "https://e-dome.example");
   assert.equal(plain.headers?.["List-Unsubscribe-Post"], undefined);
 });
+
+test("U3 · rattacher une demande : jeton propre à la demande et à l'usage", async () => {
+  const { claimToken, verifyClaimToken, verifyAlertToken } = await import("@/lib/unsubscribe");
+  const t = claimToken(ID, ENV)!;
+  assert.equal(verifyClaimToken(ID, t, ENV), true);
+  assert.equal(verifyAlertToken(ID, t, ENV), false); // un jeton d'alerte ne rattache rien, et inversement
+  const e = buildEmail({ kind: "demande-envoyee", propertyTitle: "Villa", inquiryId: ID, claimToken: t }, "https://e-dome.example");
+  assert.ok(e.text.includes(`https://e-dome.example/api/demandes/rattacher?i=${ID}&t=${t}`));
+  const bad = buildEmail({ kind: "demande-envoyee", propertyTitle: "Villa", inquiryId: "x", claimToken: "<script>" }, "https://e-dome.example");
+  assert.ok(bad.text.includes("/auth/inscription") && !bad.text.includes("<script>"));
+});

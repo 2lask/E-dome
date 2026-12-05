@@ -59,7 +59,7 @@ test("E5 · la conciergerie reçoit un résumé sans coordonnées", () => {
 
 const ALL_KINDS: NoticeKind[] = [
   "demande", "mise-en-relation", "proposition", "decision-relation", "decision-proposition", "demenagement",
-  "paiement-declare", "facture", "message", "message-demande", "creneaux-visite", "bien-indisponible", "alerte-recherche",
+  "paiement-declare", "facture", "demande-envoyee", "message", "message-demande", "creneaux-visite", "bien-indisponible", "alerte-recherche",
 ];
 
 test("E6 · chaque type a un exemple, un objet non vide, un HTML complet et un texte", () => {

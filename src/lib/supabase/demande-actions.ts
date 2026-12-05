@@ -1,6 +1,7 @@
 "use server";
 
-import { notifyUser } from "../email/notify";
+import { notifyAddress, notifyUser } from "../email/notify";
+import { claimToken } from "../unsubscribe";
 import { apporteurNetChf as netOf } from "../my-property";
 
 import { z } from "zod";
@@ -125,6 +126,23 @@ export async function createInquiry(raw: z.input<typeof InquiryInput>): Promise<
     data: { kind: v.kind },
   });
   notifyUser(prop.host_id, { kind: "demande", propertyTitle: prop.title ?? "votre bien", senderName: v.name, visit: v.kind === "visite" });
+
+  /* Sans compte : accusé de réception avec un lien qui rattache la demande à
+     un compte (la preuve est la réception de l'e-mail). Au plus 3 accusés par
+     adresse et par 24 h, pour qu'on ne puisse pas se servir du formulaire
+     pour écrire à quelqu'un en boucle. */
+  if (!user && v.email) {
+    const since = new Date(Date.now() - 86400000).toISOString();
+    const { count } = await admin
+      .from("inquiries")
+      .select("id", { count: "exact", head: true })
+      .ilike("sender_email", v.email.replace(/[%_\\]/g, "\\$&"))
+      .gte("created_at", since);
+    const token = claimToken(inq.id);
+    if ((count ?? 0) <= 3 && token) {
+      notifyAddress(v.email, { kind: "demande-envoyee", propertyTitle: prop.title ?? "un bien", inquiryId: inq.id, claimToken: token });
+    }
+  }
   return { ok: true };
 }
 

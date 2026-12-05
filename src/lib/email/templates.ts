@@ -31,6 +31,10 @@ export type Notice =
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
   | { kind: "message"; propertyTitle: string }
+  /* Accusé de réception à la personne qui a écrit SANS compte : son message
+     est transmis ; le lien (jeton signé, preuve qu'elle reçoit cet e-mail)
+     rattache la demande à son compte, à créer ou existant. */
+  | { kind: "demande-envoyee"; propertyTitle: string; inquiryId: string; claimToken: string }
   /* Message dans une demande, entre l'acheteur connecté et le vendeur
      (migration 016) : contenu NON recopié ; le lien mène à la page de la
      personne (« Demandes » pour le vendeur, « Mes demandes » pour l'acheteur). */
@@ -238,6 +242,22 @@ function draft(n: Notice): Draft {
         cta: { label: "Voir la facture", path: `/factures/${encodeURIComponent(n.invoiceId)}` },
         reason: "une commission d'apport que vous avez réglée a été confirmée sur E-Dome.",
       };
+    case "demande-envoyee": {
+      const okLink = /^[0-9a-f-]{36}$/i.test(n.inquiryId) && /^[A-Za-z0-9_-]{8,64}$/.test(n.claimToken);
+      return {
+        subject: `Demande transmise · ${short(n.propertyTitle)}`,
+        preheader: "Le propriétaire a reçu votre message. Suivez sa réponse sur E-Dome.",
+        heading: "Votre demande est transmise",
+        paragraphs: [
+          `Le propriétaire de « ${n.propertyTitle} » a reçu votre message. Il vous répondra par les coordonnées que vous avez laissées.`,
+          "Pour suivre sa réponse, échanger des messages et choisir un créneau de visite, retrouvez cette demande dans votre espace : créez votre compte gratuit (ou connectez-vous) avec ce lien.",
+        ],
+        cta: okLink
+          ? { label: "Suivre ma demande", path: `/api/demandes/rattacher?i=${n.inquiryId}&t=${n.claimToken}` }
+          : { label: "Créer mon compte", path: "/auth/inscription" },
+        reason: "vous venez d'envoyer une demande à un propriétaire sur E-Dome.",
+      };
+    }
     case "message":
       return {
         subject: `Nouveau message · ${short(n.propertyTitle)}`,

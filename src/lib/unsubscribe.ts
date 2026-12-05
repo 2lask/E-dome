@@ -17,17 +17,35 @@ function key(env: Env = process.env): Buffer | null {
   return null;
 }
 
-/** Jeton d'une alerte (`null` sans clé). */
-export function alertToken(alertId: string, env: Env = process.env): string | null {
+/** Jeton signé pour un usage (`purpose`) et un identifiant ; `null` sans clé. */
+export function signedToken(purpose: string, id: string, env: Env = process.env): string | null {
   const k = key(env);
   if (!k) return null;
-  return createHmac("sha256", k).update(`alerte:${alertId}`).digest("base64url").slice(0, 32);
+  return createHmac("sha256", k).update(`${purpose}:${id}`).digest("base64url").slice(0, 32);
 }
 
-export function verifyAlertToken(alertId: string, token: string, env: Env = process.env): boolean {
-  const expected = alertToken(alertId, env);
+export function verifySignedToken(purpose: string, id: string, token: string, env: Env = process.env): boolean {
+  const expected = signedToken(purpose, id, env);
   if (!expected || !token) return false;
   const a = Buffer.from(expected);
   const b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Jeton d'une alerte (`null` sans clé). */
+export function alertToken(alertId: string, env: Env = process.env): string | null {
+  return signedToken("alerte", alertId, env);
+}
+
+export function verifyAlertToken(alertId: string, token: string, env: Env = process.env): boolean {
+  return verifySignedToken("alerte", alertId, token, env);
+}
+
+/** Jeton de rattachement d'une demande envoyée sans compte (preuve : l'e-mail). */
+export function claimToken(inquiryId: string, env: Env = process.env): string | null {
+  return signedToken("rattacher-demande", inquiryId, env);
+}
+
+export function verifyClaimToken(inquiryId: string, token: string, env: Env = process.env): boolean {
+  return verifySignedToken("rattacher-demande", inquiryId, token, env);
 }
