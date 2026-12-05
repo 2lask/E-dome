@@ -3,7 +3,8 @@
 import { z } from "zod";
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
-import { isAdminEmail } from "./admin-guard";
+import { allowAction } from "../action-rate-limit";
+import { isAdminUser } from "./admin-guard";
 import { notifyAdmins } from "../email/notify";
 import { SERVICE_LABEL, isMoveService, type MoveRequest, type MoveService, type MoveStatus } from "../demenagement";
 
@@ -76,6 +77,9 @@ export async function createMoveRequest(raw: z.input<typeof MoveInput>): Promise
   const v = parsed.data;
   if (v.website) return { ok: true }; // robot : on fait comme si.
 
+  if (!(await allowAction("demenagement", 5, 3600000))) {
+    return { ok: false, error: "Trop de demandes en peu de temps. Réessayez dans une heure." };
+  }
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Service momentanément indisponible." };
   const { user } = await me();
@@ -123,7 +127,7 @@ export async function listMyMoveRequests(): Promise<{ requests: MoveRequest[]; r
 
 async function adminOrNull() {
   const { user } = await me();
-  if (!user || !isAdminEmail(user.email)) return null;
+  if (!user || !isAdminUser(user)) return null;
   return createAdminClient();
 }
 

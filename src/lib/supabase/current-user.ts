@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "./server";
 import type { SessionUser } from "../session-user";
+import { isAdminUser } from "./admin-guard";
 
 /* ── La personne connectée ──────────────────────────────────────────────────
 
@@ -56,6 +57,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     trades: profile?.trades ?? [],
     interests: profile?.interests ?? [],
     createdAt: profile?.created_at ?? user.created_at ?? "",
+    isAdmin: isAdminUser(user),
   };
 }
 

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Cover } from "@/components/ui/cover";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CtaBand, HeroActions, Section, SectionHeading } from "@/components/marketing/blocks";
+import { BrandPage, Container, CtaBand, HeroActions, Section, SectionHeading } from "@/components/marketing/blocks";
 import { FaqList } from "@/components/marketing/faq-list";
 import { StepsTimeline } from "@/components/marketing/steps-timeline";
 import { apporteurNetChf, type PrimedProperty } from "@/lib/my-property";
@@ -61,30 +61,34 @@ const ARROW = "h-4 w-4 transition-transform duration-150 motion-reduce:transitio
 
 export function GagnerPublic({ offers }: { offers: PrimedProperty[] }) {
   return (
-    <div className="mx-auto w-full max-w-6xl">
-      {/* ── En-tête : promesse + simulateur ── */}
-      <header className="grid items-start gap-12 border-b pb-16 pt-2 md:pb-24 md:pt-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
+    /* `flushTop={false}` : le bandeau de la Part du réseau peut être posé
+       au-dessus de la page (app/(app)/apporteurs). */
+    <BrandPage flushTop={false}>
+      {/* ── En-tête obsidienne : promesse + simulateur (carte blanche qui flotte) ── */}
+      <header className="surface-obsidian overflow-hidden">
+        <Container className="grid items-center gap-12 pb-16 pt-12 md:pb-24 md:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
         <div className="min-w-0">
-          <p className="eyebrow">Programme apporteur · gratuit</p>
-          <h1 className="display-l mt-5">
+          <p className="text-[13px] font-medium tracking-[-0.005em] text-[var(--leman-bright)]">Programme apporteur · gratuit</p>
+          <h1 className="display-l text-silver-gradient mt-5">
             Votre réseau trouve l&apos;acheteur. Vous touchez la commission.
           </h1>
-          <p className="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-secondary-text md:text-[18px]">
+          <p className="mt-6 max-w-[34rem] text-[17px] leading-[1.6] text-[var(--silver)] md:text-[18px]">
             Des propriétaires proposent une commission à qui leur amène le bon acheteur ou locataire. Prenez votre lien,
             envoyez-le à qui cherche : visites, contacts et vente vous sont attribués, la commission se calcule toute seule.
           </p>
           <HeroActions>
-            <Button asChild size="lg" className="group/cta">
+            <Button asChild size="lg" variant="inverse" className="group/cta">
               <Link href={SIGNUP}>Devenir apporteur, gratuitement <ArrowRight className={`${ARROW} group-hover/cta:translate-x-0.5`} aria-hidden /></Link>
             </Button>
             {offers.length > 0 && (
-              <Button asChild size="lg" variant="outline">
+              <Button asChild size="lg" variant="outline-inverse">
                 <a href="#biens">{offers.length > 1 ? `Voir les ${offers.length} biens à commission` : "Voir le bien à commission"}</a>
               </Button>
             )}
           </HeroActions>
         </div>
         <Simulator />
+        </Container>
       </header>
 
       <Section first labelledBy="comment">
@@ -95,7 +99,7 @@ export function GagnerPublic({ offers }: { offers: PrimedProperty[] }) {
       </Section>
 
       {/* Les vrais biens à commission */}
-      <Section id="biens" labelledBy="biens-t" className="scroll-mt-20">
+      <Section tone="white" id="biens" labelledBy="biens-t" className="scroll-mt-20">
         <SectionHeading
           id="biens-t"
           title="Biens à commission"
@@ -136,12 +140,12 @@ export function GagnerPublic({ offers }: { offers: PrimedProperty[] }) {
         )}
       </Section>
 
-      <Section labelledBy="garanties">
+      <Section first labelledBy="garanties">
         <SectionHeading id="garanties" title="Vos garanties" />
         <ul className="mt-10 grid gap-x-10 gap-y-10 md:mt-12 md:grid-cols-3">
           {GUARANTEES.map((g) => (
             <li key={g.t} className="min-w-0 border-t pt-5">
-              <g.icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <g.icon className="h-5 w-5 text-leman" strokeWidth={1.75} aria-hidden />
               <h3 className="mt-4 text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">{g.t}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]">{g.d}</p>
               {g.list && (
@@ -173,11 +177,11 @@ export function GagnerPublic({ offers }: { offers: PrimedProperty[] }) {
       </Section>
 
       <CtaBand title="Votre réseau vaut de l'argent. Créer un compte est gratuit.">
-        <Button asChild size="lg" className="group/cta">
+        <Button asChild size="lg" variant="inverse" className="group/cta">
           <Link href={SIGNUP}>Devenir apporteur <ArrowRight className={`${ARROW} group-hover/cta:translate-x-0.5`} aria-hidden /></Link>
         </Button>
       </CtaBand>
-    </div>
+    </BrandPage>
   );
 }
 
@@ -194,7 +198,7 @@ function Simulator() {
   const netPct = gross > 0 ? Math.max(0, Math.min(100, (net / gross) * 100)) : 0;
 
   return (
-    <section aria-labelledby="sim-title" className="rounded-xl border bg-card">
+    <section aria-labelledby="sim-title" className="rounded-[20px] bg-card text-foreground shadow-[0_40px_80px_-24px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.08)]">
       <div className="p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 id="sim-title" className="text-[15px] font-semibold tracking-[-0.01em]">Combien pouvez-vous toucher ?</h2>
@@ -221,7 +225,7 @@ function Simulator() {
         )}
       </div>
 
-      <div className="rounded-b-xl border-t bg-paper p-5 sm:p-6">
+      <div className="rounded-b-[20px] border-t bg-paper p-5 sm:p-6">
         <p className="text-[13px] text-muted-foreground">Vous touchez, net</p>
         <p className="num mt-2 text-[36px] font-semibold leading-none tracking-[-0.03em] text-laiton sm:text-[40px]" aria-live="polite">
           {formatNumber(Math.round(net))}&nbsp;CHF

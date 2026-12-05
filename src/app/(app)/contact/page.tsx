@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Mail } from "lucide-react";
-import { PageHero } from "@/components/marketing/blocks";
+import { BrandPage, Container, PageHero } from "@/components/marketing/blocks";
 import { ContactForm } from "@/components/marketing/contact-form";
 import { CopyEmail } from "@/components/marketing/copy-email";
 
@@ -30,27 +30,28 @@ const QUICK = [
 
 export default function ContactPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <PageHero
         eyebrow="Contact"
         title="Contactez-nous. Nous sommes là pour vous aider."
         lead="Une question, une suggestion ou un problème ? Écrivez-nous : nous vous répondons par e-mail."
       />
 
-      <div className="grid gap-14 pb-4 pt-10 md:pt-16 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-16">
+      <Container>
+      <div className="grid gap-14 pb-20 pt-10 md:pb-28 md:pt-16 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-16">
         <ContactForm email={SUPPORT_EMAIL} />
 
         <aside className="space-y-12" aria-label="Autres moyens">
           <section aria-labelledby="contact-email" className="border-t pt-5">
             <Mail className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 id="contact-email" className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">Par e-mail</h2>
+            <h2 id="contact-email" className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">Par e-mail</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-secondary-text">Directement, sans passer par le formulaire.</p>
             <div className="mt-5"><CopyEmail email={SUPPORT_EMAIL} /></div>
           </section>
 
           <section aria-labelledby="contact-aide" className="border-t pt-5">
             <BookOpen className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 id="contact-aide" className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">Avant d&apos;écrire</h2>
+            <h2 id="contact-aide" className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">Avant d&apos;écrire</h2>
             <p className="mt-2 text-[15px] leading-relaxed text-secondary-text">La réponse est peut-être déjà dans l&apos;aide.</p>
             <ul className="mt-4 divide-y border-y">
               {QUICK.map((it) => (
@@ -69,6 +70,7 @@ export default function ContactPage() {
           </p>
         </aside>
       </div>
-    </div>
+      </Container>
+    </BrandPage>
   );
 }

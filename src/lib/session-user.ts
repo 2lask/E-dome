@@ -18,4 +18,6 @@ export interface SessionUser {
   interests: string[];
   /** Date d'inscription (ISO), pour « Membre depuis … ». */
   createdAt: string;
+  /** Équipe E-Dome (calculé côté serveur : liste d'adresses ET app_metadata). */
+  isAdmin?: boolean;
 }

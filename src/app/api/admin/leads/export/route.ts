@@ -47,7 +47,7 @@ function questionColumns(): string[] {
 function cell(value: unknown): string {
   if (value === null || value === undefined) return "";
   const raw = Array.isArray(value) ? value.join(" | ") : String(value);
-  const guarded = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  const guarded = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
   return `"${guarded.replace(/"/g, '""')}"`;
 }
 

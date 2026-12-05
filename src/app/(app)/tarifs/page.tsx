@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowRight, Building2, Coins, Home, Link2, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { BrandPage, CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { CommissionFlow } from "@/components/marketing/commission-flow";
 import { PriceCard, PriceTable } from "@/components/marketing/price-card";
 import { apporteurNetChf } from "@/lib/my-property";
@@ -29,7 +29,7 @@ const EX_FEE = EX_GROSS - EX_NET;
 
 export default function TarifsPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <PageHero
         eyebrow="Tarifs"
         title={<>Rien à payer pour publier. <span className="whitespace-nowrap">E-Dome</span> ne gagne que si ça marche.</>}
@@ -56,8 +56,9 @@ export default function TarifsPage() {
         </div>
       </Section>
 
-      <Section labelledBy="exemple">
+      <Section tone="dark" labelledBy="exemple">
         <SectionHeading
+          tone="dark"
           id="exemple"
           title="Un exemple, du début à la fin"
           lead={<>
@@ -67,7 +68,7 @@ export default function TarifsPage() {
           </>}
         />
         <figure className="mt-10 md:mt-12">
-          <div className="rounded-xl border bg-card">
+          <div className="overflow-hidden rounded-[20px] bg-card text-foreground shadow-[0_40px_80px_-24px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.08)]">
             <div className="flex items-center justify-between gap-3 border-b px-5 py-3 sm:px-8">
               <p className="text-[13px] font-medium text-foreground">Vente avec un apporteur</p>
               <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Exemple</span>
@@ -80,15 +81,15 @@ export default function TarifsPage() {
               <dd className="num whitespace-nowrap text-[26px] font-semibold leading-none tracking-[-0.02em] text-foreground sm:text-[30px]">{formatNumber(Math.round(EX_PRICE - EX_GROSS))}&nbsp;CHF</dd>
             </dl>
           </div>
-          <figcaption className="mt-3 text-[13px] text-muted-foreground">Exemple de calcul. Sans apporteur, vous ne payez rien à E-Dome.</figcaption>
+          <figcaption className="mt-4 text-[13px] text-[var(--mist)]">Exemple de calcul. Sans apporteur, vous ne payez rien à E-Dome.</figcaption>
         </figure>
       </Section>
 
-      <Section label="Professionnels et cadre légal">
+      <Section first label="Professionnels et cadre légal">
         <div className="grid gap-x-10 gap-y-10 md:grid-cols-2">
           <div className="flex min-w-0 flex-col border-t pt-5">
             <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">
+            <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
               Pour les professionnels
             </h2>
             <p className="mt-2.5 max-w-[34rem] flex-1 text-[15px] leading-relaxed text-secondary-text">
@@ -101,7 +102,7 @@ export default function TarifsPage() {
           </div>
           <div className="flex min-w-0 flex-col border-t pt-5">
             <Scale className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">
+            <h2 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">
               Le cadre
             </h2>
             <p className="mt-2.5 max-w-[34rem] text-[15px] leading-relaxed text-secondary-text">
@@ -113,11 +114,11 @@ export default function TarifsPage() {
       </Section>
 
       <CtaBand title="Rien à payer pour commencer. Choisissez votre rôle.">
-        <Button asChild size="lg"><Link href="/publier">Publier mon bien</Link></Button>
-        <Button asChild size="lg" variant="outline" className="group/cta">
+        <Button asChild size="lg" variant="inverse"><Link href="/publier">Publier mon bien</Link></Button>
+        <Button asChild size="lg" variant="outline-inverse" className="group/cta">
           <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
         </Button>
       </CtaBand>
-    </div>
+    </BrandPage>
   );
 }

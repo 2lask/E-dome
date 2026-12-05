@@ -10,7 +10,7 @@ import { isIsoDate, isListingStatus, isValidFloor, isValidNpa, parseRooms, type 
 import { EXPLORER_PAGE_SIZE, textPattern, type ExplorerFilters } from "../explorer-params";
 import { alertKindForStatus } from "../trust";
 import { openApportLeads, sendApporteurAlerts } from "./apporteur-alerts";
-import { boundingBox, geocodeListing, geocodePlace, type GeoPoint, type GeoPrecision } from "../geo";
+import { boundingBox, geocodeListing, geocodePlace, stripHouseNumber, type GeoPoint, type GeoPrecision } from "../geo";
 
 /* ── Actions serveur : les biens EN BASE (chantier C4) ───────────────────────
 
@@ -158,6 +158,13 @@ function swissOf(r: Row) {
   };
 }
 
+/* Lecture PUBLIQUE : la rue sans numéro, jamais l'adresse exacte (promesse
+   de la fiche d'un bien). Seul le propriétaire voit son adresse complète. */
+function mapPublicRow(r: Row): MyProperty {
+  const p = mapRow(r);
+  return { ...p, address: r.address ? stripHouseNumber(r.address) || undefined : undefined };
+}
+
 function mapRow(r: Row): MyProperty {
   const sw = swissOf(r);
   return {
@@ -251,6 +258,16 @@ function checkInput(input: NewPropertyInput): string | null {
     rooms: sw.rooms, postalCode: sw.postalCode, floor: sw.floor, monthlyCharges: sw.monthlyCharges,
   });
   if (insane) return insane.message;
+  /* Longueurs et médias bornés (audit de sécurité) : le titre est repris dans
+     des e-mails ; les images et vidéos ne viennent que de notre stockage,
+     jamais d'un domaine tiers (pixel de pistage). */
+  if ((input.title ?? "").trim().length > 160) return "Vérifiez le titre : 160 caractères au plus.";
+  if ((input.description ?? "").length > 8000) return "Vérifiez la description : 8'000 caractères au plus.";
+  const media = [...(input.images ?? []), ...(input.videos ?? [])];
+  if (media.length > 40) return "Vérifiez les médias : 40 au plus.";
+  const storage = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/+$/, "");
+  if (storage && media.some((u) => typeof u !== "string" || !u.startsWith(`${storage}/storage/v1/object/public/`)))
+    return "Vérifiez les médias : ils doivent être envoyés depuis E-Dome.";
   if (sw.availableFrom && !isIsoDate(sw.availableFrom)) return "Vérifiez la date de disponibilité.";
   if (input.listingStatus && !isListingStatus(input.listingStatus)) return "Vérifiez le statut de l'annonce.";
   return null;
@@ -484,7 +501,7 @@ export async function listPublicProperties(limit = 60): Promise<MyProperty[]> {
       .limit(Math.min(Math.max(limit, 1), 200));
   });
   if (error || !data) return [];
-  return (data as unknown as Row[]).map(mapRow);
+  return (data as unknown as Row[]).map(mapPublicRow);
 }
 
 /** Les biens publics d'UN hôte (page publique d'une agence). Les biens
@@ -497,7 +514,7 @@ export async function listPublicPropertiesByHost(hostId: string): Promise<MyProp
     supabase.from("properties").select(cols).eq("host_id", hostId).is("sold_to", null).order("created_at", { ascending: false }).limit(60),
   );
   if (error || !data) return [];
-  return (data as unknown as Row[]).map(mapRow);
+  return (data as unknown as Row[]).map(mapPublicRow);
 }
 
 /** Un bien public par son id, hôte joint (fiche de l'Explorer). `null` si
@@ -510,7 +527,10 @@ export async function getPublicProperty(id: string): Promise<MyProperty | null> 
   if (error || !data) return null;
   /* PostgREST infère l'hôte joint comme un tableau ; à l'exécution, une
      relation « plusieurs-à-un » renvoie bien un objet unique. */
-  return mapRow(data as unknown as Row);
+  const row = data as unknown as Row;
+  // Le propriétaire (formulaire de modification) garde son adresse complète.
+  const { data: { user } } = await supabase.auth.getUser();
+  return user && user.id === row.host_id ? mapRow(row) : mapPublicRow(row);
 }
 
 /** D'où vient le point d'un bien (rue, NPA, commune), pour le zoom de la
@@ -551,7 +571,7 @@ export async function getPublicPropertiesByIds(ids: string[]): Promise<MyPropert
   if (!supabase) return null;
   const { data, error } = await withHost((cols) => supabase.from("properties").select(cols).in("id", valid));
   if (error || !data) return null;
-  return (data as unknown as Row[]).map(mapRow);
+  return (data as unknown as Row[]).map(mapPublicRow);
 }
 
 const isDbUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -656,7 +676,7 @@ export async function searchPublicProperties(
   if (res.error || !res.data) return { ...empty, swiss: res.swiss, failed: true };
   const total = res.count ?? res.data.length;
   return {
-    items: (res.data as unknown as Row[]).map(mapRow),
+    items: (res.data as unknown as Row[]).map(mapPublicRow),
     total,
     page,
     pageCount: Math.ceil(total / EXPLORER_PAGE_SIZE),

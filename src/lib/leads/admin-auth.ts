@@ -72,12 +72,14 @@ export async function signInAdmin(attempt: string): Promise<boolean> {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
-    path: "/admin",
+    path: "/", // envoyé aussi à /api/admin/leads/export (sinon 404)
     maxAge: MAX_AGE_SECONDS,
   });
   return true;
 }
 
 export async function signOutAdmin(): Promise<void> {
-  (await cookies()).delete({ name: COOKIE_NAME, path: "/admin" });
+  const jar = await cookies();
+  jar.delete({ name: COOKIE_NAME, path: "/" });
+  jar.delete({ name: COOKIE_NAME, path: "/admin" }); // anciennes sessions
 }

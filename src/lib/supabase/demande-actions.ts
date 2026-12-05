@@ -2,6 +2,7 @@
 
 import { notifyAddress, notifyUser } from "../email/notify";
 import { claimToken } from "../unsubscribe";
+import { allowAction, quotaEmail } from "../action-rate-limit";
 import { apporteurNetChf as netOf } from "../my-property";
 
 import { z } from "zod";
@@ -83,10 +84,22 @@ export async function createInquiry(raw: z.input<typeof InquiryInput>): Promise<
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Service momentanément indisponible." };
 
-  const { data: prop } = await admin.from("properties").select("id, host_id, title").eq("id", v.propertyId).maybeSingle();
-  if (!prop) return { ok: false, error: "Ce bien n'existe plus." };
-
   const { user } = await me();
+  /* Limite de débit par empreinte d'IP : 10 demandes par heure sans compte,
+     30 avec (chaque demande écrit au vendeur, et à l'expéditeur sans compte). */
+  if (!(await allowAction(user ? "demande-membre" : "demande", user ? 30 : 10, 3600000))) {
+    return { ok: false, error: "Trop de demandes en peu de temps. Réessayez dans une heure." };
+  }
+
+  const { data: prop } = await admin.from("properties").select("id, host_id, title, sold_to").eq("id", v.propertyId).maybeSingle();
+  if (!prop) return { ok: false, error: "Ce bien n'existe plus." };
+  if (prop.sold_to) return { ok: false, error: "Ce bien n'est plus disponible." };
+  {
+    // Statut d'annonce (migration 013) : un bien retiré ne reçoit plus de demande.
+    const { data: st, error: stErr } = await admin.from("properties").select("listing_status").eq("id", prop.id).maybeSingle();
+    if (!stErr && st && ["retire", "vendu", "loue"].includes(String(st.listing_status))) return { ok: false, error: "Ce bien n'est plus disponible." };
+  }
+
   if (user && user.id === prop.host_id) return { ok: false, error: "C'est votre propre bien." };
 
   /* Dossier joint : jeton créé pour la personne CONNECTÉE elle-même, lié à ce
@@ -133,10 +146,13 @@ export async function createInquiry(raw: z.input<typeof InquiryInput>): Promise<
      pour écrire à quelqu'un en boucle. */
   if (!user && v.email) {
     const since = new Date(Date.now() - 86400000).toISOString();
+    // Quota par adresse normalisée (sans « +étiquette ») : 3 accusés par 24 h.
+    const [local, domain = ""] = quotaEmail(v.email).split("@");
+    const esc = (x: string) => x.replace(/[%_\\]/g, "\\$&");
     const { count } = await admin
       .from("inquiries")
       .select("id", { count: "exact", head: true })
-      .ilike("sender_email", v.email.replace(/[%_\\]/g, "\\$&"))
+      .ilike("sender_email", `${esc(local)}%@${esc(domain)}`)
       .gte("created_at", since);
     const token = claimToken(inq.id);
     if ((count ?? 0) <= 3 && token) {

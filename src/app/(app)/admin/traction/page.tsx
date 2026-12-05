@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isAdminEmail } from "@/lib/supabase/admin-guard";
 import { apporteurNetChf } from "@/lib/my-property";
 import { formatNumber } from "@/lib/format";
 
@@ -29,7 +28,7 @@ function clock() {
 export default async function TractionPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=%2Fadmin%2Ftraction");
-  if (!isAdminEmail(user.email)) {
+  if (!user.isAdmin === true) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <h1 className="text-[20px] font-semibold">Accès réservé</h1>

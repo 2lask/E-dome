@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { Tag, Coins, Compass, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { BrandPage, CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
 
@@ -43,7 +43,7 @@ const SOON = [
 export default function AProposPage() {
   const example = 800;
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <PageHero
         eyebrow="Comment ça marche"
         title="Le réseau immobilier où votre réseau vous rapporte"
@@ -59,16 +59,16 @@ export default function AProposPage() {
           {ROLES.map((r) => (
             <li key={r.t} className="min-w-0 border-t pt-5">
               <r.icon className="h-5 w-5 text-muted-foreground" aria-hidden />
-              <h3 className="mt-4 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">{r.t}</h3>
+              <h3 className="mt-4 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{r.t}</h3>
               <p className="mt-2.5 text-[15px] leading-relaxed text-secondary-text">{r.d}</p>
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section labelledBy="qui-paie">
-        <SectionHeading id="qui-paie" title="Qui paie quoi" />
-        <dl className="mt-10 grid divide-y overflow-hidden rounded-xl border bg-card md:mt-12 md:grid-cols-3 md:divide-x md:divide-y-0">
+      <Section tone="dark" labelledBy="qui-paie">
+        <SectionHeading tone="dark" id="qui-paie" title="Qui paie quoi" lead="Publier et recommander sont gratuits. E-Dome se rémunère uniquement sur la commission d'apport, quand elle est due." />
+        <dl className="mt-10 grid divide-y overflow-hidden rounded-[20px] bg-card text-foreground shadow-[0_40px_80px_-24px_rgb(0_0_0/0.6),0_0_0_1px_rgb(255_255_255/0.08)] md:mt-12 md:grid-cols-3 md:divide-x md:divide-y-0">
           <div className="flex min-w-0 flex-col p-6 sm:p-8">
             <dt className="text-[14px] font-medium text-secondary-text">Vendre ou louer</dt>
             <dd aria-hidden className="num mt-6 text-[40px] font-semibold leading-none tracking-[-0.03em]">0&nbsp;CHF</dd>
@@ -90,13 +90,13 @@ export default function AProposPage() {
         </dl>
       </Section>
 
-      <Section labelledBy="regles">
+      <Section first labelledBy="regles">
         <SectionHeading id="regles" title="Quatre règles, tenues par le produit" />
         <ol className="mt-10 grid gap-x-10 gap-y-10 sm:grid-cols-2 md:mt-12 lg:grid-cols-4 lg:gap-x-8">
           {RULES.map((r, i) => (
             <li key={r.t} className="min-w-0 border-t pt-5">
-              <span aria-hidden className="num block font-[family-name:var(--font-display)] text-[30px] font-medium leading-none tracking-[-0.02em] text-border-strong">{i + 1}</span>
-              <h3 className="mt-5 text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
+              <span aria-hidden className="num block text-[13px] font-semibold leading-none text-leman">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="mt-4 text-[17px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
                 <span className="sr-only">Règle {i + 1} : </span>{r.t}
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-secondary-text md:text-[14.5px]">{r.d}</p>
@@ -105,7 +105,7 @@ export default function AProposPage() {
         </ol>
       </Section>
 
-      <Section labelledBy="bientot">
+      <Section tone="white" labelledBy="bientot">
         <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
           <SectionHeading className="self-start" id="bientot" title="Ce qui n'est pas encore en place"
             lead="E-Dome vient d'ouvrir. Plutôt que de faire semblant, voici ce qui arrive :" />
@@ -121,12 +121,12 @@ export default function AProposPage() {
       </Section>
 
       <CtaBand title="Publiez, recommandez ou posez-nous la question."
-        text={<Link href="/aide" className="inline-flex min-h-11 items-center font-medium text-leman underline underline-offset-4">Une question ?</Link>}>
-        <Button asChild size="lg"><Link href="/publier">Publier un bien</Link></Button>
-        <Button asChild size="lg" variant="outline" className="group/cta">
+        text={<Link href="/aide" className="inline-flex min-h-11 items-center font-medium text-[var(--leman-bright)] underline underline-offset-4">Une question ? Toute l&apos;aide</Link>}>
+        <Button asChild size="lg" variant="inverse"><Link href="/publier">Publier un bien</Link></Button>
+        <Button asChild size="lg" variant="outline-inverse" className="group/cta">
           <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
         </Button>
       </CtaBand>
-    </div>
+    </BrandPage>
   );
 }

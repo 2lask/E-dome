@@ -249,7 +249,7 @@ function draft(n: Notice): Draft {
         preheader: "Le propriétaire a reçu votre message. Suivez sa réponse sur E-Dome.",
         heading: "Votre demande est transmise",
         paragraphs: [
-          `Le propriétaire de « ${n.propertyTitle} » a reçu votre message. Il vous répondra par les coordonnées que vous avez laissées.`,
+          `Le propriétaire de « ${short(n.propertyTitle, 80)} » a reçu votre message. Il vous répondra par les coordonnées que vous avez laissées.`,
           "Pour suivre sa réponse, échanger des messages et choisir un créneau de visite, retrouvez cette demande dans votre espace : créez votre compte gratuit (ou connectez-vous) avec ce lien.",
         ],
         cta: okLink

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CtaBand, PageHero } from "@/components/marketing/blocks";
+import { BrandPage, Container, CtaBand, PageHero } from "@/components/marketing/blocks";
 import { FaqList } from "@/components/marketing/faq-list";
 import { TocNav } from "@/components/marketing/toc-nav";
 import { formatNumber } from "@/lib/format";
@@ -129,7 +129,7 @@ export default function AidePage() {
   /* FAQPage : les mêmes questions et réponses que la page, en texte brut. */
   const faq = faqJsonLd(SECTIONS.flatMap((s) => s.items.map((it) => ({ q: it.q, a: nodeText(it.a).replace(/\s+/g, " ").trim() }))));
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <JsonLd data={faq} />
       <PageHero
         eyebrow="Centre d'aide"
@@ -140,6 +140,7 @@ export default function AidePage() {
         </>}
       />
 
+      <Container>
       <nav aria-label="Sections de l'aide" className="flex flex-wrap gap-2 pt-8 lg:hidden">
         {SECTIONS.map((s) => (
           <a key={s.title} href={`#${slug(s.title)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border bg-card px-3.5 text-[14px] text-secondary-text transition-colors duration-150 hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
@@ -148,7 +149,7 @@ export default function AidePage() {
         ))}
       </nav>
 
-      <div className="grid gap-12 pb-4 pt-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-20 lg:pt-16">
+      <div className="grid gap-12 pb-20 pt-10 md:pb-28 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-20 lg:pt-16">
         <aside className="hidden lg:block">
           <div className="sticky top-8 space-y-8">
             <TocNav items={toc} label="Sommaire de l'aide" />
@@ -164,19 +165,20 @@ export default function AidePage() {
         <div className="min-w-0 max-w-3xl space-y-16 md:space-y-20">
           {SECTIONS.map((s) => (
             <section key={s.title} id={slug(s.title)} aria-labelledby={`${slug(s.title)}-t`} className="scroll-mt-20">
-              <h2 id={`${slug(s.title)}-t`} className="mb-5 font-[family-name:var(--font-display)] text-[26px] font-medium leading-tight tracking-[-0.015em] text-foreground md:text-[28px]">{s.title}</h2>
+              <h2 id={`${slug(s.title)}-t`} className="mb-5 text-[24px] font-semibold leading-tight tracking-[-0.028em] text-foreground md:text-[28px]">{s.title}</h2>
               <FaqList items={s.items} />
             </section>
           ))}
-
-          <CtaBand title="Une question sans réponse ?" text="Décrivez-la depuis la page Contact : nous vous répondons par e-mail.">
-            <Button asChild size="lg" className="group/cta">
-              <Link href="/contact">Nous écrire <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
-            </Button>
-          </CtaBand>
         </div>
       </div>
-    </div>
+      </Container>
+
+      <CtaBand title="Une question sans réponse ?" text="Décrivez-la depuis la page Contact : nous vous répondons par e-mail.">
+        <Button asChild size="lg" variant="inverse" className="group/cta">
+          <Link href="/contact">Nous écrire <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+        </Button>
+      </CtaBand>
+    </BrandPage>
   );
 }
 

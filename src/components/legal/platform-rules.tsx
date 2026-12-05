@@ -41,10 +41,10 @@ export function PlatformRules({
     <ol className={`grid gap-x-14 gap-y-12 sm:grid-cols-2 ${className}`}>
       {PLATFORM_RULES.map((rule, i) => (
         <li key={rule.id} className="flex min-w-0 flex-col border-t pt-5">
-          <span aria-hidden className="num font-[family-name:var(--font-display)] text-[30px] font-medium leading-none tracking-[-0.02em] text-border-strong">
-            {i + 1}
+          <span aria-hidden className="num text-[13px] font-semibold leading-none text-leman">
+            {String(i + 1).padStart(2, "0")}
           </span>
-          <h3 className="mt-5 text-[16px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
+          <h3 className="mt-4 text-[17px] font-semibold leading-snug tracking-[-0.012em] text-foreground">
             <span className="sr-only">Règle {i + 1} : </span>
             {rule.short}
           </h3>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
-import { isAdminEmail } from "@/lib/supabase/admin-guard";
 import { buildEmail } from "@/lib/email/templates";
 import { EMAIL_SAMPLES } from "@/lib/email/samples";
 import { PageHeader } from "@/components/ui/page-header";
@@ -23,7 +22,7 @@ type Search = { type?: string; largeur?: string };
 export default async function EmailsAdminPage({ searchParams }: { searchParams: Promise<Search> }) {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=%2Fadmin%2Femails");
-  if (!isAdminEmail(user.email)) {
+  if (!user.isAdmin === true) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <h1 className="text-[20px] font-semibold tracking-[-0.01em]">Accès réservé</h1>

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
-import { isAdminEmail } from "@/lib/supabase/admin-guard";
 import { loadTrustConsole } from "@/lib/supabase/trust-actions";
 import { TrustConsoleView } from "@/components/admin/trust-console";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function TrustAdminPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=%2Fadmin%2Fconfiance");
-  if (!isAdminEmail(user.email)) {
+  if (!user.isAdmin === true) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <h1 className="text-[20px] font-semibold tracking-[-0.01em]">Accès réservé</h1>

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PlatformRules } from "@/components/legal/platform-rules";
-import { CtaBand, HeroActions, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { BrandPage, CtaBand, HeroActions, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { SellerPreview } from "@/components/marketing/seller-preview";
 import { StepsTimeline } from "@/components/marketing/steps-timeline";
 
 export const metadata: Metadata = pageMetadata({
@@ -31,8 +32,10 @@ const STEPS = [
 
 export default function VendrePage() {
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <PageHero
+        tone="dark"
+        visual={<SellerPreview />}
         eyebrow="Vendre son bien"
         title="Vendez sans agence, avec tout un réseau derrière vous."
         lead={<p>
@@ -41,8 +44,8 @@ export default function VendrePage() {
         </p>}
       >
         <HeroActions>
-          <Button asChild size="lg"><Link href="/publier">Publier mon bien, gratuitement</Link></Button>
-          <Button asChild size="lg" variant="outline" className="group/cta">
+          <Button asChild size="lg" variant="inverse"><Link href="/publier">Publier mon bien, gratuitement</Link></Button>
+          <Button asChild size="lg" variant="outline-inverse" className="group/cta">
             <Link href="/tarifs">Voir les tarifs <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
           </Button>
         </HeroActions>
@@ -56,7 +59,7 @@ export default function VendrePage() {
         </div>
       </Section>
 
-      <Section labelledBy="payez">
+      <Section tone="white" labelledBy="payez">
         <div className="grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="min-w-0">
             <h2 id="payez" className="display-m">Ce que vous payez</h2>
@@ -87,8 +90,8 @@ export default function VendrePage() {
             <ul className="mt-8 divide-y border-y" aria-label="Ce qui reste à vous">
               {["Le prix", "Les visites", "Le choix de l'acheteur", "La négociation"].map((t, i) => (
                 <li key={t} className="flex items-baseline gap-5 py-4">
-                  <span aria-hidden className="num w-5 shrink-0 font-[family-name:var(--font-display)] text-[20px] font-medium leading-none text-border-strong">{i + 1}</span>
-                  <span className="font-[family-name:var(--font-display)] text-[22px] font-medium leading-tight tracking-[-0.01em] text-foreground">{t}</span>
+                  <span aria-hidden className="num w-5 shrink-0 text-[15px] font-semibold leading-none text-muted-foreground">{i + 1}</span>
+                  <span className="text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{t}</span>
                 </li>
               ))}
             </ul>
@@ -100,7 +103,7 @@ export default function VendrePage() {
         </div>
       </Section>
 
-      <Section labelledBy="regles">
+      <Section first labelledBy="regles">
         <SectionHeading id="regles" title="Ce qu'E-Dome ne fait jamais"
           lead="Quatre règles, reprises telles quelles dans les conditions d'utilisation." />
         <div className="mt-10 md:mt-14">
@@ -110,9 +113,9 @@ export default function VendrePage() {
 
       <CtaBand title="Votre bien, tout un réseau derrière lui."
         text="Publication gratuite, aucun pourcentage sur votre prix. Vous gardez la main sur chaque visite et chaque offre.">
-        <Button asChild size="lg"><Link href="/publier">Publier mon bien, gratuitement</Link></Button>
-        <Button asChild size="lg" variant="outline"><Link href="/tarifs">Voir les tarifs</Link></Button>
+        <Button asChild size="lg" variant="inverse"><Link href="/publier">Publier mon bien, gratuitement</Link></Button>
+        <Button asChild size="lg" variant="outline-inverse"><Link href="/tarifs">Voir les tarifs</Link></Button>
       </CtaBand>
-    </div>
+    </BrandPage>
   );
 }

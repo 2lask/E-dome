@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
+import { BrandPage, CtaBand, PageHero, Section, SectionHeading } from "@/components/marketing/blocks";
 import { listPublicProperties } from "@/lib/supabase/property-actions";
 import { ListingCard } from "@/components/listing/listing-card";
 import { ShareButton } from "@/components/listing/share-button";
@@ -56,7 +56,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <BrandPage>
       <JsonLd data={structured} />
       <PageHero
         eyebrow={`${city.name} · ${city.canton}`}
@@ -81,24 +81,24 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
       </PageHero>
 
       {empty && (
-        <section aria-labelledby="premiers" className="py-16 md:py-24">
+        <Section first labelledBy="premiers">
           <SectionHeading
             id="premiers"
             title={`Soyez parmi les premiers à ${city.name}`}
             lead="E-Dome démarre ici. Publiez votre bien gratuitement et proposez une commission : tout le réseau peut vous amener l'acheteur."
             action={
-              <Button asChild size="lg" className="h-12 px-6">
+              <Button asChild size="xl" className="rounded-full">
                 <Link href="/publier">Publier mon bien</Link>
               </Button>
             }
           />
-        </section>
+        </Section>
       )}
 
-      {sales.length > 0 && <Block id="a-vendre" title={`À vendre à ${city.name}`} href="/explorer" count={sales.length}><Grid items={sales} /></Block>}
-      {rentals.length > 0 && <Block id="a-louer" title={`À louer à ${city.name}`} href="/explorer" count={rentals.length}><Grid items={rentals} /></Block>}
+      {sales.length > 0 && <Block first id="a-vendre" title={`À vendre à ${city.name}`} href="/explorer" count={sales.length}><Grid items={sales} /></Block>}
+      {rentals.length > 0 && <Block first={sales.length === 0} id="a-louer" title={`À louer à ${city.name}`} href="/explorer" count={rentals.length}><Grid items={rentals} /></Block>}
 
-      <Section labelledBy="portes" first={false}>
+      <Section tone="white" labelledBy="portes">
         <SectionHeading id="portes" title={`E-Dome à ${city.name}`} />
         <ul className="mt-10 grid gap-x-10 gap-y-2 md:mt-12 md:grid-cols-3">
           <Door href={`/explorer?q=${encodeURIComponent(city.name)}`} who="Acheteurs et locataires" title={`Trouver à ${city.name}`} text="Les biens en direct des propriétaires." cta="Explorer les biens" />
@@ -107,13 +107,7 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
         </ul>
       </Section>
 
-      <CtaBand title={<>Vous connaissez du monde à {city.name}&nbsp;? Votre réseau vaut de l&apos;argent.</>}>
-        <Button asChild size="lg" className="group/cta">
-          <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
-        </Button>
-      </CtaBand>
-
-      <nav aria-labelledby="autres-villes" className="mt-12 border-t pb-4 pt-8">
+      <nav aria-labelledby="autres-villes" className="mx-auto w-full max-w-6xl px-5 py-10 md:px-8 lg:px-10">
         <h2 id="autres-villes" className="text-[14px] font-medium text-foreground">Autres villes</h2>
         <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1">
           {CITIES.filter((c) => c.slug !== city.slug).map((c) => (
@@ -125,7 +119,13 @@ export default async function CityPage({ params }: { params: Promise<{ slug: str
           ))}
         </ul>
       </nav>
-    </div>
+
+      <CtaBand title={<>Vous connaissez du monde à {city.name}&nbsp;? Votre réseau vaut de l&apos;argent.</>}>
+        <Button asChild size="lg" variant="inverse" className="group/cta">
+          <Link href="/apporteurs">Devenir apporteur <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
+        </Button>
+      </CtaBand>
+    </BrandPage>
   );
 }
 
@@ -136,7 +136,7 @@ function Door({ href, who, title, text, cta }: { href: string; who: string; titl
     <li className="min-w-0">
       <Link href={href} className="group/door flex h-full flex-col border-t-2 border-border pb-6 pt-5 transition-colors duration-150 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
         <span className="text-[13px] text-muted-foreground">{who}</span>
-        <span className="mt-2 font-[family-name:var(--font-display)] text-[24px] font-medium leading-tight tracking-[-0.015em] text-foreground">{title}</span>
+        <span className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{title}</span>
         <span className="mt-2.5 flex-1 text-[15px] leading-relaxed text-secondary-text">{text}</span>
         <span className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-leman md:min-h-0">
           {cta}
@@ -147,20 +147,20 @@ function Door({ href, who, title, text, cta }: { href: string; who: string; titl
   );
 }
 
-function Block({ id, title, href, count, children }: { id: string; title: string; href: string; count: number; children: React.ReactNode }) {
+function Block({ id, title, href, count, first = false, children }: { id: string; title: string; href: string; count: number; first?: boolean; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="border-t py-16 first-of-type:border-t-0 md:py-24">
+    <Section first={first} labelledBy={id}>
       <SectionHeading
         id={id}
-        title={<>{title} <span className="num ml-1 font-sans text-[17px] font-normal tracking-normal text-muted-foreground">{formatNumber(count)}</span></>}
+        title={<>{title} <span className="num ml-1 text-[17px] font-normal tracking-normal text-muted-foreground">{formatNumber(count)}</span></>}
         action={
-          <Button asChild variant="outline" className="group/all">
+          <Button asChild variant="outline" className="group/all rounded-full px-5">
             <Link href={href}>Tout voir <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover/all:translate-x-0.5 motion-reduce:transition-none" aria-hidden /></Link>
           </Button>
         }
       />
       <div className="mt-10 md:mt-12">{children}</div>
-    </section>
+    </Section>
   );
 }
 

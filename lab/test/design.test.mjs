@@ -110,7 +110,8 @@ test("tokens : analyse d'un extrait et de src/app/globals.css", () => {
   const real = loadDesignTokens();
   assert.equal(real.source, "src/app/globals.css");
   const realHex = real.colors.map((c) => c.hex);
-  for (const h of ["#1c1b18", "#f7f6f3", "#ffffff", "#0d5f58", "#86590b", "#6b665e"]) assert.ok(realHex.includes(h), `token ${h} absent`);
+  // Palette v3 « Graphite & verre » (DESIGN.md v3).
+  for (const h of ["#15171b", "#f5f6f8", "#ffffff", "#0d5f58", "#86590b", "#5d646e"]) assert.ok(realHex.includes(h), `token ${h} absent`);
   for (const r of [6, 10, 14]) assert.ok(real.radii.includes(r), `rayon ${r} absent`);
   assert.ok(real.fontVars.includes("--font-geist-sans"));
 });

@@ -98,6 +98,8 @@ export const POINTS = {
 export const MONTH_WEIGHTS = [0.5, 0.3, 0.2] as const;
 
 export interface ScoreSettlement {
+  /** Identifiant du règlement (pour ne compter que les factures payées). */
+  id?: string;
   payerId: string; // le vendeur
   payeeId: string; // l'apporteur
   feeChf: number; // la part d'E-Dome

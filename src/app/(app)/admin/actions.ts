@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { allowAction } from "@/lib/action-rate-limit";
 import { signInAdmin, signOutAdmin } from "@/lib/leads/admin-auth";
 
 /* Connexion et déconnexion de la console de démonstration `/admin`.
@@ -11,6 +12,8 @@ import { signInAdmin, signOutAdmin } from "@/lib/leads/admin-auth";
 
 export async function loginAction(formData: FormData): Promise<void> {
   const attempt = String(formData.get("password") ?? "");
+  // 5 essais par quart d'heure et par empreinte d'IP : pas de force brute.
+  if (!(await allowAction("admin-login", 5, 15 * 60000))) redirect("/admin?erreur=1");
   const ok = await signInAdmin(attempt);
   redirect(ok ? "/admin" : "/admin?erreur=1");
 }

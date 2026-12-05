@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 export function PriceTable({ children, label }: { children: React.ReactNode; label?: string }) {
   return (
-    <ul aria-label={label} className="grid divide-y overflow-hidden rounded-xl border bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
+    <ul aria-label={label} className="grid divide-y overflow-hidden rounded-[20px] border bg-card shadow-xs md:grid-cols-3 md:divide-x md:divide-y-0">
       {children}
     </ul>
   );
@@ -38,7 +38,7 @@ export function PriceCard({
         {icon && <span aria-hidden className="text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
         {title}
       </h3>
-      <p className="num mt-6 whitespace-nowrap text-[40px] font-semibold leading-none tracking-[-0.03em] text-foreground md:text-[44px]">
+      <p className="num mt-6 whitespace-nowrap text-[40px] font-semibold leading-none tracking-[-0.04em] text-foreground md:text-[48px]">
         {price}
       </p>
       <p className="mt-3 min-h-[1.4em] text-[13.5px] leading-snug text-muted-foreground">{sub ?? ""}</p>

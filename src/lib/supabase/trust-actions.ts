@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
-import { isAdminEmail } from "./admin-guard";
+import { isAdminUser } from "./admin-guard";
 import { VISITOR_COOKIE } from "../tracking";
 import {
   REPORT_RATE_LIMIT, REPORT_STATUSES, REPORT_WINDOW_MS, isRateLimited, validateReport,
@@ -107,7 +107,7 @@ async function adminOrNull() {
   const supabase = await createClient();
   if (!supabase) return null;
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || !isAdminEmail(user.email)) return null;
+  if (!user || !isAdminUser(user)) return null;
   const admin = createAdminClient();
   return admin ? { admin, userId: user.id } : null;
 }

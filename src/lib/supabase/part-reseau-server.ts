@@ -53,12 +53,13 @@ const EMPTY_DIST: Distribution = { poolChf: 0, places: 0, allocations: [], carry
 async function loadSettlements(admin: NonNullable<ReturnType<typeof createAdminClient>>, since: Date) {
   const { data, error } = await admin
     .from("settlements")
-    .select("payer_id, payee_id, fee_chf, source_kind, confirmed_at, created_at")
+    .select("id, payer_id, payee_id, fee_chf, source_kind, confirmed_at, created_at")
     .eq("status", "confirmed")
     .gte("confirmed_at", since.toISOString())
     .limit(20000);
   if (error) return { ok: false as const, missing: MISSING.includes(error.code ?? "") };
   const list: ScoreSettlement[] = (data ?? []).map((r) => ({
+    id: r.id as string,
     payerId: r.payer_id as string,
     payeeId: r.payee_id as string,
     feeChf: Number(r.fee_chf) || 0,
@@ -117,7 +118,16 @@ export async function computeMonth(key: string): Promise<{
   const carry = await loadCarry(admin, key);
   const paid = await paidRevenue(admin, key);
   const revenue = paid ?? revenueOfMonth(res.list, key);
-  const scores = computeScores(res.list, key);
+  /* Facturation active : seuls les règlements dont la facture E-Dome est
+     PAYÉE rapportent des points. Sinon, deux complices pourraient confirmer
+     un règlement fictif sans jamais payer les 12 % et capter la cagnotte. */
+  let counted = res.list;
+  if (paid !== null) {
+    const { data: inv } = await admin.from("edome_invoices").select("settlement_id").eq("status", "payee").not("settlement_id", "is", null).limit(50000);
+    const ok = new Set((inv ?? []).map((r) => r.settlement_id as string));
+    counted = res.list.filter((s) => s.id && ok.has(s.id));
+  }
+  const scores = computeScores(counted, key);
   const pool = Math.round((revenue * POOL_RATE + carry.carryIn) * 100) / 100;
   return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready, collected: paid !== null };
 }

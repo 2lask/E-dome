@@ -3,7 +3,6 @@
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { getCurrentUser } from "./current-user";
-import { isAdminEmail } from "./admin-guard";
 import { creditorReference, qrBillPayload, qrBillSvg, QrBillError, type QrBillAddress } from "../qr-bill";
 import { formatIban } from "../reglements";
 
@@ -124,7 +123,7 @@ export async function getInvoice(id: string): Promise<
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { ok: false, error: "Facture introuvable." };
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Reconnectez-vous." };
-  const admin = isAdminEmail(user.email);
+  const admin = user.isAdmin === true;
   const client = admin ? createAdminClient() : await createClient();
   if (!client) return { ok: false, error: "Service indisponible." };
   let q = client.from("edome_invoices").select(`${COLS}, payer_id`).eq("id", id);
@@ -157,7 +156,7 @@ export async function getInvoice(id: string): Promise<
 
 async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user || !isAdminEmail(user.email)) return null;
+  if (!user || !user.isAdmin === true) return null;
   return createAdminClient();
 }
 

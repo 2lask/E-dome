@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isAdminEmail } from "@/lib/supabase/admin-guard";
 import { computeMonth, rankingHash } from "@/lib/supabase/part-reseau-server";
 import { currentMonthKey, monthLabel, shiftMonth } from "@/lib/part-reseau";
 import { formatNumber } from "@/lib/format";
@@ -19,7 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function PartReseauAdminPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=%2Fadmin%2Fpart-du-reseau");
-  if (!isAdminEmail(user.email)) {
+  if (!user.isAdmin === true) {
     return (
       <div className="mx-auto max-w-md py-20 text-center">
         <h1 className="text-[20px] font-semibold">Accès réservé</h1>
