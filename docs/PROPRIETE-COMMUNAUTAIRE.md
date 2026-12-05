@@ -5,7 +5,122 @@
 
 ---
 
-## ★ Version 2 (recommandée) — au plus près de l'idée d'origine : la Réserve commune à parts mobiles
+## ★★ Version 3 (choisie le 5.12.2026) — « La Part du réseau » : 20 % d'E-Dome versés chaque mois au classement
+
+> Demande : « 20 % d'E-Dome dédiés au classement ; chaque mois, ce que représentent ces 20 % est versé au classement, le premier reçoit le plus ; personne n'a vraiment d'actions, mais en quelque sorte oui. »
+
+### V3.1 Le principe en une phrase
+
+**Chaque mois, 20 % de l'argent réellement encaissé par E-Dome forment une cagnotte, « la Part du réseau », qui est versée en francs aux membres du classement, du 1er au 1 000ᵉ, selon une table fixe.** Personne ne détient d'action. Chacun touche, en argent réel, ce qu'il toucherait s'il possédait une part d'E-Dome qui dépend de son rang : c'est le principe des **actions fantômes** (« phantom shares »).
+
+### V3.2 Comment ça marche, étape par étape
+
+1. **En continu** : chaque membre gagne des points (1 point = 1 CHF de revenu réel apporté à E-Dome, avec un bonus pour une vente prouvée ; voir §7). Il voit son rang et une estimation : « si le mois s'arrêtait aujourd'hui, tu toucherais environ X CHF ».
+2. **Le 1er du mois** : le classement est figé. Le score retenu porte sur les **3 derniers mois**, pondérés 50 % / 30 % / 20 % : un bon mois compte, mais un coup isolé ne suffit pas. Le classement est haché et publié.
+3. **Calcul de la cagnotte** : 20 % du **revenu effectivement encaissé** par E-Dome le mois précédent. Si rien n'est encaissé, rien n'est versé : E-Dome ne s'endette jamais.
+4. **Répartition** selon la table (V3.3).
+5. **Vérification pendant 10 jours** (fraude, erreurs, contestations), puis **versement** par virement ou TWINT sur le profil de versement du membre (table `payout_profiles`, existante). Un montant inférieur à 20 CHF s'ajoute au solde du membre et part avec un versement suivant.
+
+**Pourquoi chaque mois et pas chaque semaine** : les revenus d'E-Dome viennent de ventes immobilières, qui sont rares et irrégulières. Une semaine sans vente donnerait une cagnotte vide. Le classement et l'estimation restent visibles chaque semaine, mais le versement est mensuel.
+
+### V3.3 La table : tes paliers, exprimés en part de la cagnotte
+
+Tes 20 % du capital deviennent 100 % de la cagnotte : 1er = 25 %, 2e = 10 %, 3e = 5 %, rangs 4 à 10 = 15 %, rangs 11 à 100 = 20 %, rangs 101 à 1 000 = 25 %. Les paliers sont lissés, sans saut (formule V2.2).
+
+| Rang | Part de la cagnotte | Cagnotte 1'000 CHF/mois (revenu E-Dome 5'000) | Cagnotte 10'000 CHF (revenu 50'000) | Cagnotte 50'000 CHF (revenu 250'000) |
+|---|---:|---:|---:|---:|
+| 1 | 25 % | 250 | 2'500 | 12'500 |
+| 2 | 10 % | 100 | 1'000 | 5'000 |
+| 3 | 5 % | 50 | 500 | 2'500 |
+| 4 | 3,6 % | 36 | 361 | 1'806 |
+| 10 | 1,28 % | 13 | 128 | 641 |
+| 12 | 1,01 % | 10 | 101 | 503 |
+| 54 | 0,135 % | 1,35 | 14 | 68 |
+| 100 | 0,059 % | 0,59 | 5,90 | 30 |
+| 500 | 0,026 % | 0,26 | 2,60 | 13 |
+| 1 000 | 0,018 % | 0,18 | 1,80 | 9 |
+
+*Toutes les colonnes sont des illustrations : aucun revenu d'E-Dome n'est encore connu.*
+
+**Ouverture progressive des places** : verser 0,18 CHF au 1 000ᵉ n'a pas de sens. Le nombre de places payées grandit donc avec la cagnotte : **100 places** tant qu'elle reste sous 5'000 CHF par mois, **250** jusqu'à 20'000 CHF, puis **1 000**. La part des places pas encore ouvertes est répartie entre les places ouvertes, proportionnellement à leur part.
+
+### V3.4 Le côté « en quelque sorte des actions » : la Prime de vente (option)
+
+Pour que les membres profitent aussi de la **valeur** d'E-Dome, et pas seulement de son revenu : **si E-Dome est vendue un jour, X % du prix de vente sont versés au classement**. La répartition suit la même table, avec 50 % selon le classement final et 50 % selon la moyenne des 36 derniers mois. Celui qui a été 1er pendant des années est ainsi protégé s'il chute juste avant la vente.
+
+- C'est un **engagement des fondateurs** (ou une prime de changement de contrôle versée par la société), écrit dans le règlement et dans les statuts ou le pacte. Un acheteur en tiendra compte dans son prix **[avocat]**.
+- Avec X = 20 %, la logique de ton idée est complète : **20 % du revenu chaque mois, et 20 % de la valeur à la sortie**.
+
+### V3.5 Le point économique le plus important : le revenu, ce n'est pas le bénéfice
+
+**20 % du revenu coûte beaucoup plus que 20 % des actions.** Un actionnaire à 20 % touche 20 % du **bénéfice**, c'est-à-dire ce qui reste après les salaires, les serveurs, la publicité, etc. Exemple, à titre d'illustration : revenu 1 M CHF et charges 700'000 CHF donnent un bénéfice de 300'000 CHF.
+
+| Base de la cagnotte | Montant versé | Ce qu'il reste à E-Dome |
+|---|---:|---:|
+| 20 % du revenu | 200'000 | 100'000 de bénéfice (−67 %) |
+| 20 % du bénéfice (= vraies actions) | 60'000 | 240'000 |
+
+Au lancement, il n'y aura pas de bénéfice pendant des années : une cagnotte sur le bénéfice serait vide et ne motiverait personne. **Proposition :**
+- **Phase de lancement** : **20 % du revenu encaissé**. C'est fidèle à ton idée et très attractif, et le montant est petit en valeur absolue.
+- **Règle de passage écrite dès le départ** : quand le revenu annuel dépasse un seuil (par exemple 1 M CHF), la base devient **le plus élevé de 20 % du bénéfice ou de 8 % du revenu**. La cagnotte ne s'effondre jamais, et E-Dome reste finançable par des investisseurs. **À décider.**
+
+Chiffres utiles pour comprendre le coût :
+- E-Dome touche 12 % des commissions ; 20 % de cette part représentent **2,4 % du volume des commissions**.
+- Sur une commission de 20'000 CHF : l'apporteur reçoit 17'600 CHF, E-Dome 2'400 CHF, dont **480 CHF vont dans la Part du réseau**.
+
+### V3.6 Pourquoi c'est plus simple et plus solide que les versions 1 et 2
+
+| | V1 (actions acquises) | V2 (Réserve à parts mobiles) | **V3 (Part du réseau)** |
+|---|---|---|---|
+| Société à créer en plus | Non | Une fondation ou un fiduciaire | **Non** |
+| Actions à émettre | Oui | Oui (20 % à la Réserve) | **Non** (sauf si une Prime de vente est payée en actions) |
+| Les membres touchent de l'argent | Seulement à la sortie ou en dividende | Seulement à la sortie ou en dividende | **Chaque mois, dès le premier franc encaissé** |
+| Monter fait gagner, descendre fait perdre | En partie | Oui | **Oui, chaque mois** |
+| Risque de « titres financiers » (LSFin) | Élevé | Moyen | **Faible** : un bonus en argent, personnel et non transférable **[avocat]** |
+| Impôt du membre | Sur des actions invendables | À l'encaissement | **Sur l'argent reçu**, comme un revenu d'activité indépendante (AVS comprise) **[fiscaliste]** |
+| Coût pour E-Dome | 20 % du capital | 20 % du capital | **20 % du revenu**, une charge déductible (et la Prime de vente si elle est choisie) |
+| Délai avant de démarrer | Long (SA, statuts, pacte) | Long | **Court** : société constituée, CGU, règlement validé par l'avocat |
+
+### V3.7 Garde-fous
+
+- **Pas un jeu d'argent** : la loi sur les jeux d'argent vise une **mise**, du **hasard** et un **gain**. Ici, il n'y a ni mise ni hasard : c'est une rémunération de la performance **[avocat : à confirmer]**.
+- **Anti-fraude** (§7) : KYC obligatoire pour être payé, vente prouvée par le registre foncier, contrôle des liens entre apporteur et vendeur, plafond de points par opération.
+  - **Le danger** : le 1er touche 25 % de **toute** la cagnotte, y compris l'argent apporté par les autres. Dans un grand réseau, payer de faux frais à E-Dome pour devenir 1er pourrait rapporter plus que ces frais.
+  - **La parade (plafond de contribution)** : sur 12 mois, un membre ne peut pas recevoir de la cagnotte plus que **100 % des frais E-Dome générés par sa propre activité** (taux à calibrer avec la simulation). Le surplus descend aux rangs suivants. **Une fraude ne peut alors jamais rapporter plus qu'elle n'a coûté.**
+  - Exiger une vente prouvée par le registre foncier rend de toute façon une fausse vente très coûteuse : il faudrait un vrai transfert notarié, avec frais de notaire et droits de mutation.
+- **Règlement modifiable seulement pour l'avenir**, avec préavis de 3 mois ; la table et la base de calcul sont publiées.
+- **Transparence** : chaque mois, publication du revenu encaissé, du montant de la cagnotte et de l'empreinte du classement.
+- **E-Dome ne détient toujours pas l'argent des clients** : la cagnotte vient du revenu propre d'E-Dome, déjà encaissé.
+
+### V3.8 Ce qu'il faut construire (le code est prêt à l'accueillir)
+
+| Élément | Contenu | Réutilise |
+|---|---|---|
+| `score_events` | Grand livre des points, alimenté par déclencheurs | `settlements` (confirmé), `deal_steps`, `referral_links`, `listing_reports` |
+| `ranking_snapshots` | Classement mensuel figé et haché | — |
+| `pool_periods` | Mois, revenu encaissé, cagnotte, nombre de places ouvertes, statut (`calculee → verifiee → versee`) | `fee_chf` des règlements |
+| `pool_payouts` | Montant par membre, solde reporté, statut de versement | `payout_profiles` (IBAN, TWINT) |
+| Cron mensuel | Gel du classement, calcul, e-mails | `api/cron` + `cron-auth.ts` + `vercel.json` |
+| Pages | `/classement` (rang, estimation en direct, historique des versements), `/admin/part-du-reseau` (vérification, double validation, export comptable) | `StatCard`, `MetricStrip`, montants en laiton (DESIGN.md) |
+| Simulation | Fraudeurs, cagnotte selon divers revenus, choix des seuils | `lab/sim` |
+
+**Ordre recommandé** :
+1. Construire le score et le classement **internes**, visibles seulement dans l'admin, dès maintenant et sans promesse.
+2. Valider le règlement avec l'avocat et le fiduciaire (AVS, attestations).
+3. Lancer un pilote avec de vrais versements, sur la base des premiers revenus.
+4. Ouvrir le classement publiquement.
+
+### V3.9 Tes décisions
+
+1. **Base** : 20 % du revenu encaissé au lancement, avec la règle de passage (plus élevé de 20 % du bénéfice ou de 8 % du revenu, au-delà de 1 M CHF de revenu annuel) ? Ou 20 % du revenu pour toujours ?
+2. **Prime de vente** : oui ou non, et quel pourcentage du prix (20 % pour être complet, 10 %, ou rien) ?
+3. **Table** : tes paliers tels quels (1er = 25 % de la cagnotte), ou un 1er encore plus haut ?
+4. **Places** : ouverture progressive (100 → 250 → 1 000) ?
+5. **Feu vert pour l'étape 1** : le classement interne, non public ?
+
+---
+
+## ★ Version 2 — Réserve commune à parts mobiles (alternative) — au plus près de l'idée d'origine : la Réserve commune à parts mobiles
 
 La version 1 (§0 à §14 ci-dessous) transformait peu à peu les parts en jeu en actions fixes. Elle s'éloignait donc de l'idée : une fois acquise, une part ne bougeait plus. La version 2 garde l'idée entière : **de vraies actions d'E-Dome, dont la propriété économique monte et descend avec le classement, chaque mois, pour 1 000 personnes, dans les deux sens.**
 
