@@ -181,3 +181,32 @@ clic » (RFC 8058, `List-Unsubscribe-Post: List-Unsubscribe=One-Click`), qui
 demande une adresse acceptant un `POST` sans connexion, donc un jeton signé
 par alerte. Gmail et Yahoo l'exigent des expéditeurs de plus de 5'000
 e-mails par jour : à faire avant d'atteindre ce volume.
+
+## 8. Facturation de la part E-Dome (12 %) par QR-facture (05.12.2026)
+
+**Ce qui est livré.**
+- **Création automatique.** Dès qu'un règlement passe à « confirmé », la base crée une facture (migration 019, `edome_invoices`) :
+  - numéro au format ED-AAAA-000001 ;
+  - référence de créancier ISO 11649 (« RF… ») ;
+  - échéance à 30 jours.
+
+  Le vendeur reçoit l'e-mail « Facture ED-… ».
+- **Document imprimable** : `/factures/[id]`, au format A4, avec la section paiement suisse (récépissé + section paiement, QR code avec croix suisse). Le code est conforme à la version 0200 et a été vérifié par un décodage OpenCV. Les tests sont dans `tests/data/qr-bill.test.ts`, dont l'exemple officiel RF18 5390 0754 7034.
+- **Liste du vendeur** : `/factures`, et lien depuis `/reglements`.
+- **Console de l'équipe** : `/admin/factures`, pour pointer « Payée » à réception du virement, ou « Annuler » avec un motif.
+- **Lien avec la Part du réseau** : dès que la facturation est active, le revenu du mois correspond aux **factures payées**, c'est-à-dire au revenu encaissé. Avant, c'est une estimation, indiquée comme telle sur la page.
+- **Conservation 10 ans** (art. 958f CO) : une facture survit à la suppression du compte ou du règlement, et le nom du payeur reste figé dessus.
+
+**Variables Vercel à ajouter** (publiques par nature, puisqu'elles figurent sur chaque facture) :
+
+| Variable | Exemple |
+|---|---|
+| `EDOME_PAYOUT_HOLDER` | E-Dome Sàrl (raison sociale exacte) |
+| `EDOME_PAYOUT_IBAN` | IBAN **ordinaire** du compte de la société (pas un QR-IBAN) |
+| `EDOME_BILLING_STREET`, `EDOME_BILLING_BUILDING` | Adresse du siège |
+| `EDOME_BILLING_POSTCODE`, `EDOME_BILLING_TOWN` | 2000, Neuchâtel |
+| `EDOME_BILLING_UID` | CHE-123.456.789 (facultatif) |
+
+Tant que ces variables manquent, la facture s'affiche sans QR code, avec la mention « coordonnées bientôt disponibles ».
+
+**TVA** : aucune TVA n'est indiquée sur les factures. L'assujettissement n'est obligatoire qu'au-delà de 100'000 CHF de chiffre d'affaires annuel (art. 10 LTVA). **À confirmer avec le fiduciaire.** Si E-Dome s'assujettit, il faudra ajouter le numéro de TVA et le taux sur le document.

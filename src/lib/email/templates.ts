@@ -25,6 +25,9 @@ export type Notice =
   /* Équipe E-Dome : une demande de déménagement à transmettre (conciergerie). */
   | { kind: "demenagement"; services: string[]; fromCity: string; moveDate: string | null }
   | { kind: "paiement-declare"; netChf: number }
+  /* Facture E-Dome (migration 019) : la part de 12 % d'une commission
+     confirmée, au vendeur. Le lien mène à la facture avec sa QR-facture. */
+  | { kind: "facture"; number: string; amountChf: number; dueLabel: string; invoiceId: string }
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
   | { kind: "message"; propertyTitle: string }
@@ -197,6 +200,23 @@ function draft(n: Notice): Draft {
         cta: { label: "Confirmer la réception", path: "/reglements" },
         reason: "un règlement vous concerne sur E-Dome.",
         fundsNotice: true,
+      };
+    case "facture":
+      return {
+        subject: `Facture ${n.number} · ${chf(n.amountChf)} CHF`,
+        preheader: "La part d'E-Dome sur une commission réglée, payable par QR-facture.",
+        heading: "Votre facture E-Dome",
+        paragraphs: [
+          `La commission d'apport a été réglée et confirmée. La part d'E-Dome (12 %, comprise dans la commission convenue) est de ${chf(n.amountChf)} CHF.`,
+          `Payez-la avant le ${n.dueLabel} en scannant la QR-facture avec votre application bancaire. La facture est disponible en tout temps sur E-Dome.`,
+        ],
+        facts: [
+          { label: "Facture", value: n.number },
+          { label: "Montant", value: `${chf(n.amountChf)} CHF` },
+          { label: "Échéance", value: n.dueLabel },
+        ],
+        cta: { label: "Voir la facture", path: `/factures/${encodeURIComponent(n.invoiceId)}` },
+        reason: "une commission d'apport que vous avez réglée a été confirmée sur E-Dome.",
       };
     case "message":
       return {

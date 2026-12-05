@@ -44,6 +44,8 @@ export interface Board {
   /** Historique (migration 018) : mois clôturés, du plus récent au plus ancien. */
   history: Array<{ month: string; label: string; poolChf: number; ranked: number; myAmountChf: number | null; status: string }>;
   historyReady: boolean;
+  /** Revenu réellement encaissé (factures payées) plutôt qu'estimé. */
+  collected: boolean;
 }
 
 const EMPTY_DIST: Distribution = { poolChf: 0, places: 0, allocations: [], carryOverChf: 0 };
@@ -83,18 +85,41 @@ async function loadCarry(admin: NonNullable<ReturnType<typeof createAdminClient>
 }
 
 /** Calcul complet d'un mois (direct ou clôture). */
+/**
+ * Revenu ENCAISSÉ du mois : les factures E-Dome payées (migration 019), dès
+ * que la facturation est active (coordonnées EDOME_PAYOUT_IBAN… présentes).
+ * Sinon `null` : on retombe sur l'estimation (parts E-Dome des règlements
+ * confirmés), et la page le dit.
+ */
+async function paidRevenue(admin: NonNullable<ReturnType<typeof createAdminClient>>, key: string): Promise<number | null> {
+  const e = process.env;
+  if (!e.EDOME_PAYOUT_IBAN || !e.EDOME_PAYOUT_HOLDER || !e.EDOME_BILLING_POSTCODE || !e.EDOME_BILLING_TOWN) return null;
+  const { data, error } = await admin
+    .from("edome_invoices")
+    .select("amount_chf")
+    .eq("status", "payee")
+    .gte("paid_at", monthStart(key).toISOString())
+    .lt("paid_at", monthStart(shiftMonth(key, 1)).toISOString())
+    .limit(20000);
+  if (error) return null;
+  return Math.round((data ?? []).reduce((t, r) => t + (Number(r.amount_chf) || 0), 0) * 100) / 100;
+}
+
 export async function computeMonth(key: string): Promise<{
   ready: boolean; revenueChf: number; carryInChf: number; dist: Distribution; scores: MemberScore[]; historyReady: boolean;
+  /** Vrai : revenu réellement encaissé (factures payées) ; faux : estimation. */
+  collected: boolean;
 }> {
   const admin = createAdminClient();
-  if (!admin) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false };
+  if (!admin) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
   const res = await loadSettlements(admin, monthStart(shiftMonth(key, -11)));
-  if (!res.ok) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false };
+  if (!res.ok) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
   const carry = await loadCarry(admin, key);
-  const revenue = revenueOfMonth(res.list, key);
+  const paid = await paidRevenue(admin, key);
+  const revenue = paid ?? revenueOfMonth(res.list, key);
   const scores = computeScores(res.list, key);
   const pool = Math.round((revenue * POOL_RATE + carry.carryIn) * 100) / 100;
-  return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready };
+  return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready, collected: paid !== null };
 }
 
 /** Noms courts (« Léa M. ») pour une liste d'identifiants. */
@@ -168,6 +193,7 @@ export async function loadLiveBoard(opts: { viewerId: string | null; showNames: 
     computedAt: now.toISOString(),
     history,
     historyReady: m.historyReady,
+    collected: m.collected,
   };
 }
 

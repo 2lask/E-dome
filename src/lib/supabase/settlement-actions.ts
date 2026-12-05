@@ -3,6 +3,7 @@
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { notifyUser } from "../email/notify";
+import { notifyInvoiceForSettlement } from "./invoice-actions";
 import {
   formatIban,
   isValidIban,
@@ -118,6 +119,8 @@ export async function answerPayment(id: string, decision: "confirmed" | "dispute
     .select("id")
     .maybeSingle();
   if (error || !data) return { ok: false, error: "Ce règlement n'attend plus de confirmation." };
+  // La base vient de créer la facture E-Dome (migration 019) : le vendeur est prévenu.
+  if (decision === "confirmed") await notifyInvoiceForSettlement(id);
   return { ok: true };
 }
 

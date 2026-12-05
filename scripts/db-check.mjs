@@ -33,6 +33,7 @@ const CHECKS = [
   ["016", "Échanges acheteur ↔ propriétaire et créneaux de visite", ["inquiry_messages", "visit_slots"]],
   ["017", "Géolocalisation des annonces (précision, date du géocodage)", ["properties:geo_precision", "properties:geocoded_at"]],
   ["018", "La Part du réseau (cagnotte mensuelle du classement)", ["pool_periods", "pool_payouts"]],
+  ["019", "Factures E-Dome (part de 12 %, QR-facture)", ["edome_invoices", "edome_invoices:payer_name"]],
 ];
 
 /* « table » ou « table:colonne » (colonne ajoutée par une migration). */

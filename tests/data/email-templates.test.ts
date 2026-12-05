@@ -22,6 +22,7 @@ test("E2 · chaque e-mail mène au bon endroit et propose de se désabonner", ()
     [{ kind: "decision-relation", propertyTitle: "Villa", accepted: true, netChf: 1320 }, "/reglements"],
     [{ kind: "decision-relation", propertyTitle: "Villa", accepted: false, netChf: 1320 }, "/apporteurs"],
     [{ kind: "paiement-declare", netChf: 440 }, "/reglements"],
+    [{ kind: "facture", number: "ED-2026-000001", amountChf: 1680, dueLabel: "4 janvier 2027", invoiceId: "abc" }, "/factures/abc"],
     [{ kind: "decision-proposition", searchTitle: "Logement", accepted: false, netChf: 440 }, "/recherches"],
   ];
   for (const [n, path] of cases) {
@@ -58,7 +59,7 @@ test("E5 · la conciergerie reçoit un résumé sans coordonnées", () => {
 
 const ALL_KINDS: NoticeKind[] = [
   "demande", "mise-en-relation", "proposition", "decision-relation", "decision-proposition", "demenagement",
-  "paiement-declare", "message", "message-demande", "creneaux-visite", "bien-indisponible", "alerte-recherche",
+  "paiement-declare", "facture", "message", "message-demande", "creneaux-visite", "bien-indisponible", "alerte-recherche",
 ];
 
 test("E6 · chaque type a un exemple, un objet non vide, un HTML complet et un texte", () => {

@@ -243,6 +243,9 @@ try {
 } finally {
   await browser.close();
   if (propId) {
+    // Les factures E-Dome (migration 019) d'un règlement de test : supprimées
+    // aussi (sans la migration, la requête échoue sans effet).
+    await rest(`edome_invoices?payer_id=eq.${users[0]?.id}`, { method: "DELETE" });
     await rest(`settlements?source_kind=eq.vente&payer_id=eq.${users[0]?.id}`, { method: "DELETE" });
     console.log("nettoyage bien", (await rest(`properties?id=eq.${propId}`, { method: "DELETE" })).status);
   }

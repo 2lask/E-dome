@@ -29,6 +29,7 @@ const PROTECTED_PREFIXES = [
   "/alertes",
   "/recherches/nouvelle",
   "/reglements",
+  "/factures",
   "/tableau-de-bord",
   "/messages",
   "/bienvenue",

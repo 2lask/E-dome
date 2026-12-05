@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Wallet, ArrowDownLeft, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { Wallet, ArrowDownLeft, AlertTriangle, FileText, ArrowRight } from "lucide-react";
+import { listMyInvoices } from "@/lib/supabase/invoice-actions";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { getMyPayout, listMySettlements } from "@/lib/supabase/settlement-actions";
 import { SettlementCard } from "@/components/reglements/settlement-card";
@@ -22,7 +24,8 @@ export const metadata: Metadata = { title: "Règlements", robots: { index: false
 export default async function ReglementsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=%2Freglements");
-  const [{ settlements, ready }, payout] = await Promise.all([listMySettlements(), getMyPayout()]);
+  const [{ settlements, ready }, payout, { invoices }] = await Promise.all([listMySettlements(), getMyPayout(), listMyInvoices()]);
+  const openInvoices = invoices.filter((i) => i.status === "emise");
   const toPay = settlements.filter((s) => s.role === "payer");
   const toReceive = settlements.filter((s) => s.role === "payee");
   const dueOut = toPay.filter((s) => s.status === "due").reduce((t, s) => t + s.netChf, 0);
@@ -50,6 +53,21 @@ export default async function ReglementsPage() {
         <StatCard bare className="py-4 sm:px-6 sm:py-5" label="À recevoir" value={`${formatNumber(pendingIn)} CHF`} tone={pendingIn > 0 ? "commission" : "default"} hint={openIn > 0 ? `${openIn} règlement${openIn > 1 ? "s" : ""} en cours` : "rien en cours"} />
         <StatCard bare className="py-4 sm:py-5 sm:pl-6" label="Déjà reçu" value={`${formatNumber(received)} CHF`} hint="confirmé par vous" />
       </div>
+
+      {invoices.length > 0 && (
+        <Link
+          href="/factures"
+          className="card-lift mb-6 flex items-center gap-3 rounded-xl border bg-card px-4 py-3.5 text-[14px]"
+        >
+          <FileText className="h-4 w-4 shrink-0 text-leman" aria-hidden />
+          <span className="flex-1">
+            {openInvoices.length > 0
+              ? <><strong className="font-semibold">{openInvoices.length} facture{openInvoices.length > 1 ? "s" : ""} E-Dome à payer</strong> · la part de 12 % sur vos commissions réglées, par QR-facture</>
+              : "Vos factures E-Dome : tout est payé"}
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+        </Link>
+      )}
 
       {!ready && (
         <p role="status" className="mb-6 flex items-start gap-3 rounded-lg border bg-card px-4 py-3 text-[13px]">
