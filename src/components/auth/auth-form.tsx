@@ -234,6 +234,14 @@ export function AuthForm({ mode }: AuthFormProps) {
             />
           </Field>
 
+          {mode === "login" && (
+            <p className="-mt-2 text-right">
+              <Link href="/auth/mot-de-passe-oublie" className="inline-flex min-h-11 items-center text-[13px] font-medium text-leman hover:underline md:min-h-0">
+                Mot de passe oublié ?
+              </Link>
+            </p>
+          )}
+
           {error && (
             <p role="alert" className="animate-fade-in flex items-start gap-2 rounded-lg border border-[color-mix(in_srgb,var(--danger)_20%,transparent)] chip-danger-soft px-3 py-2.5 text-[13px] leading-relaxed">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
