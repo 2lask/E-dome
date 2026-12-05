@@ -1,4 +1,49 @@
-# Lancement — mercredi 25 novembre 2026
+# Lancement d'E-Dome
+
+## ★ Actions du fondateur — la liste unique (tenue à jour le 05.12.2026)
+
+Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signature ou ta décision. Elles sont dans l'ordre conseillé ; compte environ une heure pour la partie technique, hors démarches juridiques.
+
+### A. Base de données (Supabase), environ 10 minutes
+1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations 010 à 020, toutes idempotentes. Vérifier ensuite avec `npm run db:check`.
+2. **Authentication → Providers → Email** : désactiver « Confirm email ». C'est le plus gros levier mesuré par la simulation. L'accès admin reste protégé par le marqueur `edome_admin`.
+3. **Authentication → Emails → Templates** : coller les 5 modèles français de `supabase/email-templates/` (voir le README de ce dossier).
+4. **Authentication → URL Configuration** : Site URL = le domaine définitif ; Redirect URLs = `https://<domaine>/auth/callback` et `https://<domaine>/**`.
+5. **Supprimer l'annonce de test « rrsfrxggg »**, encore visible sur l'accueil (Mes biens → Supprimer).
+
+### B. Domaine et e-mails, environ 20 minutes
+6. **Choisir le domaine définitif** (e-dome.ch ou edome.world) et le brancher sur le projet Vercel `plateforme`.
+7. **Resend** : vérifier le domaine (SPF, DKIM, DMARC, §7 ci-dessous).
+
+### C. Variables Vercel (Production)
+
+| Variable | Valeur |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://<domaine>` |
+| `RESEND_API_KEY`, `EDOME_EMAIL_FROM` | clé Resend ; `E-Dome <notifications@<domaine>>` |
+| `CRON_SECRET` | 32 caractères aléatoires (tâches quotidiennes : alertes, clôture de la cagnotte, rappels de factures) |
+| `LEAD_IP_SALT` | 32 caractères aléatoires (limites anti-abus partagées entre serveurs) |
+| `EDOME_UNSUBSCRIBE_SECRET` | 32 caractères aléatoires (liens de désabonnement et de rattachement) ; facultatif |
+| `EDOME_PAYOUT_HOLDER`, `EDOME_PAYOUT_IBAN` | raison sociale, IBAN ordinaire du compte de la société |
+| `EDOME_BILLING_STREET`, `EDOME_BILLING_BUILDING`, `EDOME_BILLING_POSTCODE`, `EDOME_BILLING_TOWN`, `EDOME_BILLING_UID` | adresse du siège, IDE (facultatif) |
+| `EDOME_ADMIN_EMAILS` | déjà en place ; après tout nouveau compte d'équipe, lancer `node scripts/grant-admin.mjs` |
+
+**Ne pas activer PostHog** (`NEXT_PUBLIC_POSTHOG_KEY`) sans bandeau de consentement. Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`), qui n'utilise pas de cookie, peut être activé.
+
+### D. Surveillance, environ 5 minutes
+8. Créer une sonde gratuite (UptimeRobot ou Better Stack) sur `https://<domaine>/api/sante`. Elle répond 200 si tout va bien, 503 si la base ne répond pas.
+
+### E. Juridique et société (avant toute communication publique)
+9. **Constituer la société.** Les CGU et les factures parlent d'« E-Dome Sàrl ».
+10. **Rendez-vous avocat**, avec la liste de `JURIDIQUE-A-VALIDER.md` : part de 12 %, Part du réseau, facturation, CGU, confidentialité.
+11. **Fiduciaire** : TVA (seuil de 100'000 CHF), AVS et attestations de la Part du réseau.
+
+### F. Mise en ligne
+12. Me dire **« go mise en ligne »** : je fusionne `feat/plateforme-v2` dans `master` (production), puis je vérifie le site en ligne.
+
+---
+
+## Historique : lancement prévu le mercredi 25 novembre 2026
 
 **Focus unique : l'apport d'affaires et les commissions.** Un bien mis en valeur
 (photos, vidéo, informations), des apporteurs qui le recommandent avec un lien
