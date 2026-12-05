@@ -5,6 +5,114 @@
 
 ---
 
+## ★ Version 2 (recommandée) — au plus près de l'idée d'origine : la Réserve commune à parts mobiles
+
+La version 1 (§0 à §14 ci-dessous) transformait peu à peu les parts en jeu en actions fixes. Elle s'éloignait donc de l'idée : une fois acquise, une part ne bougeait plus. La version 2 garde l'idée entière : **de vraies actions d'E-Dome, dont la propriété économique monte et descend avec le classement, chaque mois, pour 1 000 personnes, dans les deux sens.**
+
+### V2.1 L'idée clé : on ne déplace pas les actions, on déplace les droits sur un bloc qui ne bouge jamais
+
+Ce qui bloquait la version 1, c'était le transfert d'actions possédées individuellement. La solution consiste à ne jamais transférer d'action entre utilisateurs :
+
+1. **Un bloc fixe de 20 % de vraies actions d'E-Dome SA** est détenu par une seule entité, la **Réserve commune**. Ces actions sont inscrites au registre, avec dividendes, vote et part du prix de vente. Le bloc ne bouge jamais.
+2. **Chaque membre détient une part de la Réserve**, recalculée en permanence selon son rang. Le 12ᵉ détient 0,20 % d'E-Dome à travers la Réserve, le 54ᵉ 0,027 %. Si le 54ᵉ monte à la 12ᵉ place, sa part est multipliée par 7,4, et celle de celui qui descend diminue d'autant.
+3. Rien n'est transféré, rien n'est repris, il n'y a aucun procès possible : **la part de chacun est, dès le départ, définie comme variable** par le règlement que le membre accepte en entrant. Personne ne perd quelque chose qui lui appartenait de façon fixe.
+
+C'est le fonctionnement d'un fonds de placement ou d'une banque dépositaire, où la plupart des actionnaires détiennent leurs actions indirectement. La différence est qu'ici, la clé de répartition est le classement et non l'argent investi.
+
+| Ce que tu voulais | Version 1 | **Version 2** |
+|---|---|---|
+| De vraies actions d'E-Dome | Oui (directes) | **Oui** (20 % de vraies actions, détenues en commun) |
+| Monter fait gagner des parts | Oui | **Oui, immédiatement** |
+| Descendre fait perdre des parts | Seulement les parts en jeu | **Oui, réellement** |
+| 1 000 participants | Difficile (1 000 actionnaires) | **Facile** (un seul actionnaire au registre : la Réserve) |
+| Classement en temps réel | Oui | **Oui** |
+| Vendre sa part avant de chuter | Bloqué par lock-up | **Impossible par construction** (part personnelle et incessible) |
+| Impôt sur des actions sans liquidité | Oui, à chaque acquisition | **Probablement non** : impôt seulement sur l'argent réellement reçu **[fiscaliste]** |
+| 1er = 5 %, 2e = 2 %, 3e = 1 % | Approximé | **Exactement** |
+
+### V2.2 La répartition : tes paliers exacts, sans les sauts
+
+Je garde **exactement** tes totaux : 5 % / 2 % / 1 % / 3 % pour les rangs 4 à 10 / 4 % pour les rangs 11 à 100 / 5 % pour les rangs 101 à 1 000. À l'intérieur de chaque palier, la part baisse en douceur, et chaque place gagnée rapporte quelque chose.
+
+| Rang | Table d'origine | **Table V2 (mêmes totaux)** |
+|---|---:|---:|
+| 1 | 5 % | **5 %** |
+| 2 | 2 % | **2 %** |
+| 3 | 1 % | **1 %** |
+| 4 | 0,429 % | 0,722 % |
+| 5 | 0,429 % | 0,561 % |
+| 10 | 0,429 % | 0,256 % |
+| 11 | 0,044 % (saut × 9,6) | 0,226 % (× 1,14) |
+| 12 | 0,044 % | 0,201 % |
+| 20 | 0,044 % | 0,102 % |
+| 54 | 0,044 % (= le 12ᵉ !) | 0,027 % |
+| 100 | 0,044 % | 0,0119 % |
+| 101 | 0,0056 % (saut × 8) | 0,0118 % |
+| 200 | 0,0056 % | 0,0083 % |
+| 500 | 0,0056 % | 0,0052 % |
+| 1 000 | 0,0056 % | 0,0036 % |
+| **Totaux par palier** | 5 / 2 / 1 / 3 / 4 / 5 | **5 / 2 / 1 / 3 / 4 / 5** |
+
+Formule : à l'intérieur de chaque palier, `part(r) = part_fin_palier_précédent × (r / (r0 − 1))^(−a)`. L'exposant `a` est calculé pour que le total du palier soit exact. Les valeurs obtenues sont a = 1,13 pour les rangs 4 à 10, a = 1,33 pour les rangs 11 à 100 et a = 0,52 pour les rangs 101 à 1 000.
+
+Une variante « encore plus pour le premier » est possible : le même calcul fonctionne avec 1er = 7 ou 8 %, en réduisant un autre palier.
+
+### V2.3 Quand l'argent arrive vraiment
+
+Une part de la Réserve vaut de l'argent à trois moments :
+
+| Événement | Répartition |
+|---|---|
+| **Dividende versé par E-Dome** | La Réserve reçoit 20 % du dividende et le redistribue selon la **part moyenne de chacun sur l'année** |
+| **Vente d'E-Dome** (ou introduction en bourse) | La Réserve vend son bloc au même prix que les fondateurs (tag-along). Le produit est réparti avec la formule **50 % selon le classement final + 50 % selon la part moyenne des 36 derniers mois**. Ainsi, celui qui a été 1er pendant cinq ans ne perd pas tout parce qu'il a chuté le mois précédant la vente, et celui qui arrive au dernier moment ne rafle pas tout |
+| **Rachat annuel** (optionnel, si E-Dome a des réserves) | E-Dome rachète une partie du bloc ; le produit est distribué selon la même formule que pour une vente |
+
+Exemple (illustration) : E-Dome est vendue 10 M CHF, donc la Réserve reçoit 2 M CHF. Marie est 12ᵉ au moment de la vente (0,201 %) et sa part moyenne sur 36 mois est de 0,10 %. Elle reçoit 10 M × (0,5 × 0,201 % + 0,5 × 0,10 %), soit environ **15'000 CHF**. Le 1er resté en tête pendant trois ans reçoit environ **500'000 CHF**.
+
+### V2.4 Le vote
+
+- La Réserve vote avec ses 20 % à l'assemblée générale d'E-Dome.
+- Avant chaque assemblée, **les membres votent à l'intérieur de la Réserve, pondérés par leur part du moment**, et la Réserve vote selon le résultat.
+- La communauté pèse donc vraiment dans les décisions d'E-Dome, et ce sont les plus performants qui pèsent le plus.
+
+### V2.5 Quelle entité détient la Réserve
+
+| Forme | Pour | Contre | Avis |
+|---|---|---|---|
+| **Fondation** (art. 80 ss CC) | **Irrévocable** : les fondateurs ne peuvent plus jamais reprendre les 20 %, ce qui est la meilleure garantie à donner aux membres. Surveillée par l'autorité. Conseil de fondation avec des membres élus par la communauté | Mise en place plus lourde ; imposée (bénéfice et capital), avec atténuation par la déduction pour participation sur les dividendes d'E-Dome **[fiscaliste]** ; la légalité d'un cercle de bénéficiaires défini par un classement est à confirmer **[avocat]** | **Recommandée** |
+| Contrat fiduciaire (un fiduciaire ou un notaire détient le bloc pour le compte des membres) | Simple, peu coûteux | Le mandat est révocable (art. 404 CO), donc la garantie est plus faible pour les membres | Possible pour démarrer |
+| Société coopérative | Entrées et sorties libres ; le droit des coopératives prévoit une répartition selon l'activité de chaque membre | Une personne = une voix, ce qui contredit le vote pondéré ; règles de distribution encadrées **[avocat]** | À étudier |
+| Association | — | Le but économique (distribuer de l'argent aux membres) est en principe exclu | Non |
+
+### V2.6 Option « ancrage » (recommandée, petite)
+
+Le seul défaut de la version 2 pure : au moment d'une vente, ce que reçoit un membre via la Réserve sera probablement un **revenu imposable**. Un actionnaire direct, lui, encaisse en principe un **gain en capital privé exonéré** en Suisse **[fiscaliste]**. Il peut aussi être important pour certains de se dire « j'ai mes propres actions ».
+
+Je propose donc de garder **16 % mobiles** (V2 pure) et de réserver **4 % à l'ancrage** : chaque année, une petite fraction est convertie en **actions directes, définitives**, attribuées aux membres restés le plus longtemps en haut du classement (part moyenne sur l'année). C'est le mécanisme de la version 1, mais limité à un cinquième du total. **À décider** : 0 % d'ancrage (fidélité maximale), 4 % ou plus.
+
+### V2.7 Le reste ne change pas
+
+- **Score** : 1 point = 1 CHF de revenu réel pour E-Dome, vente prouvée par le registre foncier, KYC, plafonds anti-fraude (§7).
+- **Garde-fou du lancement** : comme l'argent n'arrive qu'à un dividende ou à une vente, et selon la moyenne sur 36 mois, **personne ne peut « verrouiller » 5 % avec une seule vente la première année**. Le facteur réseau de la version 1 n'est plus nécessaire pour la partie mobile.
+- **Départ d'un membre** : sa part tombe à 0 au fil des mois, puisqu'il n'est plus classé ; elle compte encore dans la moyenne sur 36 mois. Fidèle à l'idée.
+- **Transparence** : chaque instantané mensuel est haché et l'empreinte publiée. Elle peut être ancrée sur une blockchain publique (Solana : une transaction de quelques fractions de centime) pour prouver que personne n'a modifié le classement après coup. **Aucun portefeuille n'est nécessaire pour les membres.**
+- **Jetons (optionnel, plus tard)** : la part de chacun peut être représentée par un jeton Solana Token-2022 **non transférable** (extension NonTransferable), que la Réserve rééquilibre chaque mois (Permanent Delegate). Ici, c'est juridiquement cohérent, parce que le jeton représente un droit contractuel défini comme variable et non une action au sens de l'art. 973d CO. C'est une vitrine, pas une nécessité.
+
+### V2.8 Ce qui reste à faire valider (questions ajoutées pour l'avocat)
+
+1. Une Réserve (fondation ou fiduciaire) peut-elle redistribuer selon un classement ? Les parts mobiles, non transférables et sans apport d'argent des membres, échappent-elles à la qualification de **valeurs mobilières** (LSFin) et de **placement collectif** (LPCC) ? Mon hypothèse, à faire confirmer : oui, parce que les parts ne sont ni négociables ni financées par les membres.
+2. Le règlement peut-il prévoir la variation de la part de chacun sans que cela soit une « expropriation » contestable ?
+3. Fiscalité : y a-t-il un impôt à la variation mensuelle, ou seulement à l'encaissement (hypothèse : seulement à l'encaissement) ? Les sommes encaissées sont-elles un revenu ou un gain en capital ? **[fiscaliste]**
+
+### V2.9 Décisions pour toi (remplacent les questions 2 à 4 et 9 du §13)
+
+1. Version 2 pure (0 % d'ancrage) ou 16 % mobiles + 4 % d'ancrage ?
+2. Garder la table V2, qui respecte exactement tes paliers, ou un 1er encore plus haut (7 % ou 8 %) ?
+3. Réserve en fondation (garantie maximale) ou en fiduciaire (plus simple pour démarrer) ?
+4. Formule de vente : 50 % classement final + 50 % moyenne sur 36 mois, ou un autre dosage ?
+
+---
+
 ## 0. Résumé en une page
 
 **Le concept est réalisable dans son principe : des utilisateurs peuvent devenir de vrais actionnaires d'E-Dome en fonction de leurs performances.** Un point du concept, en revanche, ne tient pas tel quel : **reprendre automatiquement des actions déjà possédées** quand un utilisateur descend au classement.
