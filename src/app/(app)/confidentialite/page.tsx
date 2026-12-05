@@ -59,7 +59,19 @@ const SECTIONS = [
   {
     id: "collecte",
     title: "3. Données collectées",
-    content: `Nous collectons les catégories de données suivantes :\n\n**Données d'inscription :** nom, prénom, adresse email, numéro de téléphone, mot de passe (chiffré), pays de résidence, langue préférée.\n\n**Données de profil :** photo de profil, biographie, certifications, langues parlées, rôles actifs.\n\n**Données de transaction :** historique des réservations, montants, moyens de paiement (les données bancaires complètes sont traitées par notre prestataire de paiement certifié PCI-DSS).\n\n**Données d'utilisation :** pages visitées, fonctionnalités utilisées, durée des sessions, adresse IP, type de navigateur, appareil utilisé.\n\n**Données de communication :** messages échangés entre utilisateurs, historique du chat en direct, demandes de support.\n\n**Données de localisation :** ville et pays (jamais de géolocalisation précise sans consentement explicite).`,
+    content: `Nous collectons uniquement ce qui sert au service :
+
+**Compte :** prénom, nom, adresse e-mail, mot de passe (jamais stocké en clair : il est géré par notre prestataire d'authentification), ville et pays si vous les indiquez, photo de profil facultative.
+
+**Annonces :** les informations que vous publiez (description, prix, photos, vidéos, localité). L'adresse exacte n'est jamais affichée publiquement : seule la rue, sans numéro, et la localité.
+
+**Demandes et messages :** le message envoyé à un propriétaire, avec le nom, l'e-mail et/ou le téléphone que vous laissez ; les messages échangés sur E-Dome ; les créneaux de visite.
+
+**Commissions et règlements :** montants, statuts (dû, payé, confirmé), moyen de versement que vous choisissez (IBAN ou numéro TWINT, visibles seulement par le payeur d'un règlement en cours) ; factures de la part d'E-Dome.
+
+**Classement (La Part du réseau) :** points calculés à partir de vos règlements confirmés ; votre rang et un nom court (« Léa M. ») sont visibles par les membres connectés.
+
+**Mesure d'audience interne :** vues, partages et contacts sur une annonce, rattachés à un identifiant aléatoire stocké dans un cookie, jamais à votre adresse IP. Pour limiter les abus des formulaires, nous conservons au plus 24 heures une empreinte chiffrée et salée de l'adresse IP, qui ne permet pas de la retrouver.`,
   },
   {
     id: "manifestations-interet",
@@ -99,12 +111,22 @@ Vos droits : vous pouvez demander à consulter, corriger, exporter ou supprimer 
   {
     id: "partage",
     title: "7. Partage des données",
-    content: `Vos données peuvent être partagées avec :\n- **Autres utilisateurs :** informations de profil public, annonces, avis.\n- **Prestataires de services :** hébergement de l’application (Vercel) et de la base de données (Supabase, région Europe), paiement, analyse, support.\n- **Autorités compétentes :** sur requête légale ou judiciaire.\n\nNous ne vendons jamais vos données personnelles à des tiers. Tout transfert de données hors de Suisse ou de l'UE/EEE est encadré par des garanties appropriées (clauses contractuelles types, décisions d'adéquation).`,
+    content: `Vos données peuvent être partagées avec :
+- **Les autres membres, dans la mesure nécessaire :** le propriétaire reçoit votre demande et vos coordonnées ; l'apporteur ne reçoit jamais les coordonnées de l'acheteur ; le payeur d'un règlement voit les coordonnées de versement de l'apporteur.
+- **Nos sous-traitants :** hébergement de l'application (Vercel), base de données et authentification (Supabase, région Europe), envoi des e-mails (Resend), géocodage des localités (geo.admin.ch, service de la Confédération, sans donnée personnelle).
+- **Les autorités compétentes :** sur requête légale ou judiciaire.
+
+Nous ne vendons jamais vos données. Tout transfert hors de Suisse ou de l'UE/EEE est encadré par des garanties appropriées (clauses contractuelles types, décisions d'adéquation).`,
   },
   {
     id: "conservation",
     title: "8. Durée de conservation",
-    content: `Vos données sont conservées pour la durée strictement nécessaire aux finalités pour lesquelles elles ont été collectées :\n- Données de compte : pendant la durée de votre inscription + 2 ans après suppression.\n- Données de transaction : 10 ans (obligations légales suisses).\n- Données d'utilisation : 26 mois maximum.\n- Messages : 5 ans après le dernier message.\n- Cookies : voir la section dédiée ci-dessous.`,
+    content: `Vos données sont conservées le temps nécessaire :
+- **Compte et annonces :** tant que le compte existe ; supprimés à la suppression du compte, sauf ce que la loi impose de garder.
+- **Factures et pièces comptables :** 10 ans (art. 958f CO), même après la suppression du compte.
+- **Empreintes anti-abus :** 24 heures au plus.
+- **Mesure d'audience interne :** 26 mois au plus.
+- **Messages et demandes :** tant que l'une des parties garde son compte.`,
   },
   {
     id: "droits",
@@ -114,12 +136,22 @@ Vos droits : vous pouvez demander à consulter, corriger, exporter ou supprimer 
   {
     id: "securite",
     title: "10. Sécurité des données",
-    content: `Nous mettons en œuvre des mesures techniques et organisationnelles appropriées pour protéger vos données :\n- Chiffrement des données en transit (TLS 1.3) et au repos (AES-256).\n- Authentification à deux facteurs disponible.\n- Accès restreint aux données (principe du moindre privilège).\n- Audits de sécurité réguliers.\n- Hébergement chez des prestataires établis, dans une région européenne.\n- Plan de réponse aux incidents de sécurité.`,
+    content: `Nous appliquons des mesures techniques et organisationnelles appropriées :
+- Chiffrement des échanges (HTTPS).
+- Contrôle d'accès en base, ligne par ligne : chaque membre ne lit que ce qui le concerne.
+- Clés d'administration conservées côté serveur uniquement ; accès de l'équipe limité et nominatif.
+- Limites de fréquence sur les formulaires publics.
+- Hébergement chez des prestataires établis, dans une région européenne.
+- Procédure de réponse en cas d'incident, avec information des personnes concernées et du PFPDT lorsque la loi l'exige.`,
   },
   {
     id: "cookies",
     title: "11. Cookies",
-    content: `La Plateforme utilise les types de cookies suivants :\n- **Cookies essentiels :** nécessaires au fonctionnement (session, sécurité). Pas de consentement requis.\n- **Cookies analytiques :** mesure d'audience anonymisée. Consentement requis.\n- **Cookies de préférence :** mémorisation de vos choix (langue, devise, thème). Consentement requis.\n\nNous n'utilisons aucun cookie publicitaire ni de tracking tiers. Vous pouvez gérer vos préférences de cookies à tout moment via les paramètres de la Plateforme.`,
+    content: `La Plateforme n'utilise que des cookies nécessaires :
+- **Session :** pour rester connecté (prestataire d'authentification).
+- **Mesure interne :** un identifiant aléatoire qui attribue une visite au lien d'un apporteur et compte les vues d'une annonce. Il ne contient aucune donnée personnelle et n'est partagé avec personne.
+
+Aucun cookie publicitaire, aucun traceur tiers. Si une mesure d'audience externe est ajoutée un jour, elle ne sera activée qu'avec votre accord.`,
   },
   {
     id: "mineurs",
@@ -139,7 +171,7 @@ export default function ConfidentialitePage() {
   return (
     <LegalDocument
       title="Politique de confidentialité"
-      updated="Dernière mise à jour : 1er janvier 2026"
+      updated="Dernière mise à jour : 5 décembre 2026"
       disclaimer="Ce document est fourni à titre indicatif dans le cadre de la maquette de démonstration E-Dome. Il ne constitue pas un document légal contraignant."
       tocTitle="Table des matières"
       toc={SECTIONS.map((s) => ({ id: s.id, label: s.title }))}
