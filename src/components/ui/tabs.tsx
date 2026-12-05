@@ -69,7 +69,7 @@ export function TabsList({
         className={cn(
           variant === "line"
             ? "flex items-end gap-6 border-b text-muted-foreground"
-            : "inline-flex h-10 items-center justify-center gap-0.5 rounded-lg bg-subtle p-1 text-muted-foreground",
+            : "inline-flex h-10 items-center justify-center gap-0.5 rounded-lg bg-subtle p-1 text-muted-foreground shadow-[inset_0_0_0_1px_rgb(15_17_21/0.04)]",
           className,
         )}
         {...props}
@@ -103,16 +103,16 @@ export function TabsTrigger({
       disabled={disabled}
       onClick={() => !disabled && ctx.setValue(value)}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium transition-colors duration-150",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-sm font-medium tracking-[-0.006em] transition-[color,background-color,box-shadow,border-color] duration-150",
         "disabled:pointer-events-none disabled:opacity-50",
         variant === "line"
           ? cn(
               "-mb-px h-11 border-b-2 px-0.5",
-              active ? "border-leman text-foreground" : "border-transparent hover:text-foreground",
+              active ? "border-leman text-foreground" : "border-transparent hover:border-border-strong hover:text-foreground",
             )
           : cn(
               "h-8 rounded-md px-3",
-              active ? "bg-card text-foreground shadow-xs" : "hover:text-foreground",
+              active ? "segmented-active text-foreground" : "hover:bg-ink/[0.04] hover:text-foreground",
             ),
         className,
       )}
@@ -140,7 +140,7 @@ export function TabsContent({
       role="tabpanel"
       data-state="active"
       className={cn(
-        "mt-4",
+        "mt-4 animate-fade-in",
         className,
       )}
       {...props}

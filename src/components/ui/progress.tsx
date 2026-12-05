@@ -26,7 +26,7 @@ export function Progress({ value = 0, className, ...props }: ProgressProps) {
       {...props}
     >
       <div
-        className="h-full w-full flex-1 bg-leman transition-transform duration-200"
+        className="h-full w-full flex-1 rounded-full bg-leman transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ transform: `translateX(-${100 - pct}%)` }}
       />
     </div>

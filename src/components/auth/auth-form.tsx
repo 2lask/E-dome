@@ -42,6 +42,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   const keep = redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : "";
   /* Un nouveau membre sans destination précise passe par l'accueil. */
   const afterSignup = redirect === "/" ? "/bienvenue" : redirect;
+  /* Un retour vers une route d'API (ex. rattacher une demande envoyée sans
+     compte) se fait en navigation complète : le routeur client ne sait
+     suivre que des pages. */
+  const go = (path: string) => (path.startsWith("/api/") ? window.location.assign(path) : router.push(path));
   const supabase = createClient();
   const configured = isSupabaseConfigured();
 
@@ -73,7 +77,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       if (mode === "login") {
         const { error: err } = await supabase.auth.signInWithPassword({ email, password });
         if (err) throw err;
-        router.push(redirect);
+        go(redirect);
         router.refresh();
         return;
       }
@@ -87,7 +91,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       });
       if (err) throw err;
       if (data.session) {
-        router.push(afterSignup);
+        go(afterSignup);
         router.refresh();
       } else {
         setSentTo(email);
@@ -117,8 +121,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   if (sentTo) {
     return (
       <div>
-        <MailCheck className="h-6 w-6 text-leman" aria-hidden />
-        <h1 className="mt-5 text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] md:text-[28px]">Vérifiez votre e-mail</h1>
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl border bg-card shadow-xs" aria-hidden><MailCheck className="h-5 w-5 text-leman" /></span>
+        <h1 className="mt-6 text-[28px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground md:text-[32px]">Vérifiez votre e-mail</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           Un lien de confirmation a été envoyé à <strong className="break-all font-medium text-foreground">{sentTo}</strong>. Ouvrez-le pour
           activer votre compte{redirect.startsWith("/publier") ? " — vous arriverez directement sur la publication" : ""}.
@@ -140,16 +144,16 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <div>
-      <h1 className="text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground md:text-[28px]">
+      <h1 className="text-[28px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground md:text-[32px]">
         {mode === "login" ? "Se connecter" : "Créer un compte"}
       </h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
         {context ?? (mode === "login" ? "Retrouvez vos biens, vos demandes et vos commissions." : "Gratuit, sans carte bancaire.")}
       </p>
 
       <div className="mt-8">
         {!configured && (
-          <div className="mb-5 rounded-lg chip-warning-soft p-3 text-[13px]">
+          <div className="mb-5 rounded-lg border border-[color-mix(in_srgb,var(--warning)_22%,transparent)] chip-warning-soft p-3 text-[13px] leading-relaxed">
             L&apos;authentification n&apos;est pas activée sur cet environnement (Supabase non configuré).
           </div>
         )}
@@ -231,7 +235,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           </Field>
 
           {error && (
-            <p role="alert" className="flex items-start gap-2 rounded-lg chip-danger-soft px-3 py-2.5 text-[13px]">
+            <p role="alert" className="animate-fade-in flex items-start gap-2 rounded-lg border border-[color-mix(in_srgb,var(--danger)_20%,transparent)] chip-danger-soft px-3 py-2.5 text-[13px] leading-relaxed">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               {error}
             </p>
@@ -262,7 +266,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         )}
       </p>
 
-      <ul className="mt-8 space-y-2 border-t pt-6 text-[13px] text-muted-foreground">
+      <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t pt-6 text-[13px] text-muted-foreground">
         <li className="flex items-center gap-2"><BadgeCheck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> Publication gratuite</li>
         <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> E-Dome ne détient jamais votre argent</li>
       </ul>

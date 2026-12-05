@@ -15,12 +15,16 @@ import { cn } from "@/lib/utils";
    « Connexion » pour un visiteur.
    Bas : cinq onglets, « Publier » au centre. Membre : Accueil · Explorer ·
    Publier · Demandes · Gagner. Visiteur : Accueil · Explorer · Publier ·
-   Gagner · Compte. « Mes biens » est sur l'accueil et dans le menu ⌘K. */
+   Gagner · Compte. « Mes biens » est sur l'accueil et dans le menu ⌘K.
+
+   v3 : les deux barres FLOTTENT au-dessus du contenu — verre `.glass-bar`
+   (papier à 78 % + flou), filet fin plutôt qu'une bordure dure. Le contenu
+   reste lisible même sans flou (repli presque opaque, globals.css). */
 
 export function MobileTopBar({ user, alertCount = 0 }: { user: SessionUser | null; alertCount?: number }) {
   return (
     <header
-      className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card px-4 md:hidden"
+      className="glass-bar hairline-b sticky top-0 z-30 flex h-14 items-center gap-2 px-4 md:hidden"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <Brand />
@@ -29,7 +33,7 @@ export function MobileTopBar({ user, alertCount = 0 }: { user: SessionUser | nul
           type="button"
           aria-label="Rechercher"
           onClick={() => window.dispatchEvent(new CustomEvent(COMMAND_OPEN_EVENT))}
-          className="flex h-11 w-11 items-center justify-center rounded-lg text-secondary-text hover:bg-subtle"
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-secondary-text hover:bg-ink/[0.05] active:bg-ink/[0.08]"
         >
           <Search className="h-[18px] w-[18px]" aria-hidden />
         </button>
@@ -38,7 +42,7 @@ export function MobileTopBar({ user, alertCount = 0 }: { user: SessionUser | nul
         ) : (
           <Link
             href="/auth/connexion"
-            className="flex h-11 items-center rounded-lg px-3 text-[14px] font-medium text-leman"
+            className="flex h-11 items-center rounded-lg px-3 text-[14px] font-medium text-leman active:bg-ink/[0.05]"
           >
             Connexion
           </Link>
@@ -67,7 +71,7 @@ export function MobileTabBar({
   return (
     <nav
       aria-label="Navigation mobile"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t bg-card md:hidden"
+      className="glass-bar hairline-t fixed inset-x-0 bottom-0 z-40 flex items-stretch md:hidden"
       style={{ height: "calc(62px + env(safe-area-inset-bottom))", paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {left.map((e) => (
@@ -80,7 +84,7 @@ export function MobileTabBar({
         aria-current={pathname.startsWith("/publier") ? "page" : undefined}
         className="flex flex-1 flex-col items-center justify-center gap-1"
       >
-        <span className="flex h-8 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <span className="btn-depth flex h-8 w-11 items-center justify-center rounded-[10px] bg-primary text-primary-foreground">
           <Plus className="h-5 w-5" aria-hidden />
         </span>
         <span className="text-[12px] font-medium text-muted-foreground">Publier</span>
@@ -115,7 +119,7 @@ function Tab({ entry, active, count }: { entry: NavEntry; active: boolean; count
       aria-current={active ? "page" : undefined}
       aria-label={count ? `${entry.label}, ${count} en attente` : entry.label}
       className={cn(
-        "relative flex flex-1 flex-col items-center justify-center gap-1",
+        "relative flex flex-1 flex-col items-center justify-center gap-1 transition-colors active:opacity-70",
         active ? "text-foreground" : "text-muted-foreground",
       )}
     >

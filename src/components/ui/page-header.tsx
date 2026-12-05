@@ -32,15 +32,15 @@ interface PageHeaderProps {
   back?: ReactNode;
   /** `default` / `serif` (alias historique) : titre de page (Geist).
       `compact` : titre de sous-page ou de panneau.
-      `display` : titre éditorial (Newsreader) des pages publiques. */
+      `display` : titre de marque (`.display-l`, Geist 600 en v3) des pages publiques. */
   variant?: PageHeaderVariant;
   className?: string;
 }
 
 const TITLE_CLS: Record<PageHeaderVariant, string> = {
-  default: "text-[24px] leading-[1.2] md:text-[28px]",
-  serif: "text-[24px] leading-[1.2] md:text-[28px]",
-  compact: "text-[20px] leading-[1.25]",
+  default: "text-[26px] leading-[1.15] tracking-[-0.028em] md:text-[30px]",
+  serif: "text-[26px] leading-[1.15] tracking-[-0.028em] md:text-[30px]",
+  compact: "text-[20px] leading-[1.25] tracking-[-0.02em]",
   display: "",
 };
 
@@ -64,13 +64,13 @@ export function PageHeader({
           {variant === "display" ? (
             <h1 className="display-l">{title}</h1>
           ) : (
-            <h1 className={cn("font-semibold tracking-[-0.022em] text-foreground", TITLE_CLS[variant])}>{title}</h1>
+            <h1 className={cn("font-semibold text-foreground", TITLE_CLS[variant])}>{title}</h1>
           )}
           {description && (
             <p
               className={cn(
                 "leading-relaxed",
-                variant === "display" ? "mt-4 text-base text-secondary-text md:text-[17px]" : "mt-2 text-[15px] text-muted-foreground",
+                variant === "display" ? "mt-4 max-w-[60ch] text-base text-secondary-text md:text-[17px]" : "mt-2 max-w-[65ch] text-[15px] text-muted-foreground",
               )}
             >
               {description}

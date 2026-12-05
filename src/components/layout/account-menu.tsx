@@ -65,10 +65,10 @@ export function AccountMenu({
         {variant === "sidebar" ? (
           <button
             type="button"
-            className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
+            className="flex w-full items-center gap-2.5 rounded-lg p-2 text-left hover:bg-ink/[0.045] data-[state=open]:bg-card data-[state=open]:shadow-xs"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={avatarOf(user)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+            <img src={avatarOf(user)} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-ink/[0.08]" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium leading-tight">{displayName(user)}</span>
               <span className="block truncate text-[12px] text-muted-foreground">{user.email}</span>
@@ -82,7 +82,7 @@ export function AccountMenu({
             className="relative flex h-11 w-11 items-center justify-center rounded-full outline-offset-2"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={avatarOf(user)} alt="" className="h-8 w-8 rounded-full object-cover" />
+            <img src={avatarOf(user)} alt="" className="h-8 w-8 rounded-full object-cover ring-1 ring-ink/[0.08]" />
             {alertCount > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-leman" />}
           </button>
         )}

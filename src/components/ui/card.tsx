@@ -2,16 +2,23 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/* Carte (DESIGN.md §5.1) : surface blanche, bordure fine, rayon 14 px, sans
-   ombre. Padding 20 px sur mobile, 24 px dès sm. Jamais de halo, de
-   dégradé ni de liseré coloré. */
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+/* Carte (DESIGN.md §5.1, v3 §4) : surface blanche, bordure `--line`, rayon
+   14 px, ombre `xs` (deuxième niveau de surface). Padding 20 px sur mobile,
+   24 px dès sm. Jamais de verre, de halo, de dégradé ni de liseré coloré.
+   `interactive` (v3) : carte cliquable — élévation douce au survol
+   (`.card-lift` : −1 px, ombre `card-hover`, bordure plus nette). */
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  interactive?: boolean;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, interactive = false, ...props }, ref) => (
     <div
       ref={ref}
       data-slot="card"
       className={cn(
-        "rounded-xl border bg-card text-card-foreground",
+        "rounded-xl border bg-card text-card-foreground shadow-xs",
+        interactive && "card-lift cursor-pointer",
         className,
       )}
       {...props}

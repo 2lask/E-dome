@@ -2,16 +2,18 @@ import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-/* Échec d'un lien de connexion ou d'un service externe. Sobre : icône grise
-   sans pastille, titre de page, une phrase, une action (DESIGN.md §5.9). */
+/* Échec d'un lien de connexion ou d'un service externe. Icône dans une tuile
+   neutre (v3), titre de page, une phrase, une action (DESIGN.md §5.9). */
 export default function AuthErrorPage() {
   return (
     <div>
-      <AlertCircle className="h-6 w-6 text-danger" aria-hidden />
-      <h1 className="mt-5 text-[24px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground md:text-[28px]">
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl border bg-card shadow-xs" aria-hidden>
+        <AlertCircle className="h-5 w-5 text-danger" />
+      </span>
+      <h1 className="mt-6 text-[28px] font-semibold leading-[1.1] tracking-[-0.032em] text-foreground md:text-[32px]">
         Connexion impossible
       </h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
         Le lien a expiré ou la connexion par un service externe a échoué. Réessayez depuis la page de connexion.
       </p>
       <Button asChild size="lg" className="mt-8 w-full">

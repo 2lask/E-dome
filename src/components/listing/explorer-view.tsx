@@ -14,6 +14,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { ListingCard } from "@/components/listing/listing-card";
 import { FavoriteButton, FavoritesProvider } from "@/components/listing/favorite-button";
 import { CreateAlert, type AlertAvailability } from "@/components/listing/alert-create";
+import { StickyGlass } from "@/components/listing/sticky-glass";
 import type { FavoriteState } from "@/lib/supabase/favorite-actions";
 import { LAUNCH_CITIES } from "@/lib/my-property";
 import {
@@ -159,7 +160,7 @@ export function ExplorerView({
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        className="mb-6 md:mb-7"
+        className="mb-6 md:mb-4"
         title="Explorer les biens"
         description={description}
         actions={
@@ -181,6 +182,12 @@ export function ExplorerView({
         </>
       ) : (
         <FavoritesProvider state={favorites}>
+          {/* ── Barre de recherche et filtres : collante sur bureau, en verre
+              seulement quand elle flotte au-dessus des résultats (v3 §3). ── */}
+          <StickyGlass
+            className="z-20 md:sticky md:top-0 md:-mx-8 md:px-8 md:py-3"
+            stuckClassName="shadow-[0_10px_24px_-20px_rgb(15_17_21/0.45)]"
+          >
           {/* ── Barre de recherche : texte libre + type de transaction ──── */}
           <form
             role="search"
@@ -350,6 +357,7 @@ export function ExplorerView({
               </Button>
             )}
           </div>
+          </StickyGlass>
 
           {/* ── Villes : onglets soulignés, une ligne ───────────────────── */}
           {cities.length > 1 && (

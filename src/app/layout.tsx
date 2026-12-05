@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Newsreader } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { PWARegister } from "@/components/pwa-register";
 import { AnalyticsScripts } from "@/components/analytics/analytics-scripts";
@@ -23,18 +23,8 @@ const geistMono = Geist_Mono({
   display: "swap",
   preload: false,
 });
-/* Voix de titrage éditoriale (DESIGN.md v2 §2) : Newsreader, à taille
-   optique (axe `opsz`) — fine et serrée en grand, sans maniérisme. Réservée
-   aux titres de marque (accueil, pages publiques, fiche d'un bien) via les
-   classes `.display-*` ; l'interface reste en Geist. Un seul fichier
-   variable, auto-hébergé, en `swap`. */
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-newsreader",
-  display: "swap",
-  axes: ["opsz"],
-  style: ["normal"],
-});
+/* v3 : plus de police de titrage séparée — les titres de marque sont en
+   Geist 600, très serrés (DESIGN.md v3 §2). Une police de moins à charger. */
 
 /* Adresse absolue des canoniques et aperçus partagés (og:image) : le domaine
    public en production, l'URL du déploiement sur un aperçu Vercel, localhost
@@ -121,7 +111,7 @@ export default function RootLayout({
     /* Les variables de police vont sur <html> : `:root` les référence
        (--font-sans, --font-display). Posées sur <body>, elles n'existaient
        pas à la racine et la pile retombait sur la police système. */
-    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable}`}>
+    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-[var(--background)] antialiased">
         {children}
         <PWARegister />

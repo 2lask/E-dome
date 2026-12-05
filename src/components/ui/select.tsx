@@ -95,14 +95,14 @@ function SelectNative({
   return (
     <div
       className={cn(
-        "relative inline-flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm transition-colors hover:border-foreground/45 focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15",
+        "relative inline-flex h-10 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm shadow-xs transition-[border-color,box-shadow] duration-150 hover:border-foreground/45 focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15 max-md:min-h-11",
         triggerClass,
       )}
     >
       <span className="truncate flex-1 text-left">
         {labelForValue ?? <span className="text-muted-foreground">Choisir...</span>}
       </span>
-      <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
+      <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}

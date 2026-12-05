@@ -12,6 +12,7 @@ import { useApp } from "@/lib/context";
 import { computeProfileCompletion } from "@/lib/profile-schema";
 import type { PlatformRole } from "@/lib/model/identity";
 import { PLATFORM_ROLE_LABELS } from "@/lib/model/role-labels";
+import { BrandMark } from "@/components/layout/brand";
 
 /* Onboarding progressif branché sur le profil (contexte, persisté). Chaque
    étape écrit dans le profil : photo, titre, à propos, localisation, rôles.
@@ -96,16 +97,14 @@ export default function OnboardingPage() {
     "w-full px-4 py-3 rounded-xl bg-[var(--input-bg)] border border-[var(--input-border)] text-[var(--foreground)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--primary)] transition-colors";
 
   return (
-    <div className="fixed inset-0 z-50 bg-[var(--background)]/95 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-2xl">
+    <div className="surface-atmosphere fixed inset-0 z-50 flex items-center justify-center bg-background p-4">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[20px] border bg-card shadow-raised">
         {/* Header + progression */}
-        <div className="sticky top-0 z-10 bg-[var(--card)] border-b border-[var(--card-border)] p-6 pb-4 rounded-t-2xl">
+        <div className="glass-bar hairline-b sticky top-0 z-10 p-6 pb-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-[var(--primary)] flex items-center justify-center">
-                <span className="text-[var(--primary-foreground)] text-lg font-bold">E</span>
-              </div>
-              <span className="font-bold text-lg">E-Dome</span>
+              <BrandMark size={28} />
+              <span className="text-[15px] font-semibold tracking-[-0.02em]">E-Dome</span>
             </div>
             <span className="text-sm text-[var(--text-muted)]">Étape {step} sur {totalSteps}</span>
           </div>
@@ -123,7 +122,7 @@ export default function OnboardingPage() {
                 <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center mx-auto mb-4">
                   <Sparkles className="w-8 h-8 text-[var(--primary)]" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold mb-2">Bienvenue sur E-Dome, {profile.firstName} !</h2>
+                <h2 className="mb-2 text-[26px] font-semibold tracking-[-0.03em] md:text-[30px]">Bienvenue sur E-Dome, {profile.firstName} !</h2>
                 <p className="text-[var(--text-secondary)]">Découvrez tout ce que la plateforme peut vous offrir.</p>
               </div>
               <div className="space-y-4">
@@ -144,7 +143,7 @@ export default function OnboardingPage() {
 
           {step === 2 && (
             <div className="animate-fade-in">
-              <h2 className="text-2xl font-bold mb-2">Complétez votre profil</h2>
+              <h2 className="mb-2 text-[24px] font-semibold tracking-[-0.025em]">Complétez votre profil</h2>
               <p className="text-[var(--text-secondary)] mb-6">Plus votre profil est complet, plus vous inspirez confiance.</p>
 
               <div className="mb-8 p-4 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
@@ -209,7 +208,7 @@ export default function OnboardingPage() {
 
           {step === 3 && (
             <div className="animate-fade-in">
-              <h2 className="text-2xl font-bold mb-2">Activez vos rôles</h2>
+              <h2 className="mb-2 text-[24px] font-semibold tracking-[-0.025em]">Activez vos rôles</h2>
               <p className="text-[var(--text-secondary)] mb-6">Sélectionnez les rôles qui correspondent à votre activité. Vous pourrez les modifier à tout moment.</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {ROLES.map(({ id, icon: Icon, desc }) => {
@@ -246,7 +245,7 @@ export default function OnboardingPage() {
                 <div className="w-16 h-16 rounded-2xl bg-[var(--primary)]/10 flex items-center justify-center mx-auto mb-4">
                   <Zap className="w-8 h-8 text-[var(--primary)]" />
                 </div>
-                <h2 className="text-2xl md:text-3xl font-bold mb-2">Tout est prêt !</h2>
+                <h2 className="mb-2 text-[26px] font-semibold tracking-[-0.03em] md:text-[30px]">Tout est prêt !</h2>
                 <p className="text-[var(--text-secondary)]">Votre profil est complété à {completion}%. Voici des suggestions pour commencer.</p>
               </div>
               <div className="space-y-3">

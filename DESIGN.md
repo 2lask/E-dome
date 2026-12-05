@@ -1,4 +1,156 @@
-# E-Dome — Système de design (version 2, décembre 2026)
+# E-Dome — Système de design (version 3, « Graphite & verre », décembre 2026)
+
+> **Direction artistique v3 (5.12.2026), qui prime sur tout ce qui suit.**
+> Apple (précision, blancs, hiérarchie) × Stripe (profondeur, compositions en
+> couches) × Framer (récit visuel, mouvement) × Linear (interface d'outil
+> dense et nette), avec un **verre maîtrisé**. Le résultat doit ressembler à
+> un produit dirigé par un studio, jamais à un gabarit SaaS.
+>
+> **1. Palette.** Neutres froids « graphite » (`--ink #15171b`, `--paper
+> #f5f6f8`, `--subtle`, `--line`), matières sombres pour les pages de marque
+> (`--obsidian #0a0b0d`, `--anthracite`, `--silver`, `--mist`). **Un seul
+> accent : Léman** (`--leman`, et `--leman-bright` sur fond sombre). **Laiton**
+> uniquement pour un montant d'argent gagné (commission, cagnotte). Statuts :
+> succès, avertissement, erreur. Rien d'autre.
+>
+> **2. Typographie.** Une famille : **Geist**. Titres de marque `.display-xl/
+> -l/-m` en 600, approche très serrée (−0,045 em en 72 px). Interface :
+> 13/14/15 px, titres de section 17–20 px 600. Chiffres `.num`. Texte courant
+> 65–72 caractères au plus. `.text-silver-gradient` pour un titre sur
+> obsidienne (argent, jamais coloré).
+>
+> **3. Verre.** Classes `.glass` (clair), `.glass-bar` (barres collantes),
+> `.glass-dark` (sur obsidienne). **Seulement pour ce qui flotte** : en-têtes
+> et barres collantes, barre mobile, menus, dialogues, menu ⌘K, toasts,
+> aperçus produit des pages de marque. **Jamais** une carte de contenu, une
+> ligne de tableau, un bouton. Contraste AA garanti même sans flou.
+>
+> **4. Surfaces.** Trois niveaux : papier (fond), surface blanche (carte,
+> bordure `--line`, ombre `xs`), verre (flottant). Pages de marque : alterner
+> sections claires (`.surface-atmosphere` : lumière très douce) et sections
+> **obsidienne** (`.surface-obsidian` : halos froids diffus ≤ 0,18 d'opacité
+> + trame fine masquée). Pas de néon, pas de bordure lumineuse, pas de
+> dégradé arc-en-ciel, pas d'orbe animée.
+>
+> **5. Profondeur.** Ombres en couches neutres : `xs` (carte), `card-hover`
+> (`.card-lift` au survol d'une carte cliquable : −1 px, bordure plus nette),
+> `overlay` (menus, dialogues), `raised` (aperçu produit de marque).
+>
+> **6. Rayons.** 6 px (petits éléments) · 10 px (contrôles) · 14 px (cartes) ·
+> grands aperçus produit de marque jusqu'à 20 px. Boutons d'appel des pages
+> de marque : pilule autorisée (`rounded-full`) ; boutons d'outil : 10 px.
+>
+> **7. Mouvement.** `--ease-out: cubic-bezier(0.22,1,0.36,1)`, 150–300 ms.
+> Apparition progressive au défilement (opacité + 8–12 px), une fois, sur les
+> pages de marque ; survols nets ; menus et dialogues : fondu + 2 % d'échelle.
+> framer-motion est disponible. `prefers-reduced-motion` : tout s'arrête. Pas
+> de compteur qui défile, pas d'animation en boucle décorative.
+>
+> **8. Application (Linear).** Barre latérale nette, densité maîtrisée,
+> tableaux lisibles, états vides/chargement/erreur soignés, ⌘K partout.
+> L'utilisabilité prime toujours sur l'effet.
+>
+> **9. Interdits hérités (toujours valables).** Aucune photo inventée
+> (`PhotoPlaceholder`/`<Cover>`), aucun chiffre non sourcé, aucun faux
+> bouton, aucun « courtier » dans du nouveau code, montants au format suisse
+> (« CHF 1'490'000 », « 12'500 CHF »).
+>
+> Les sections v2 ci-dessous restent valables pour tout ce que la v3 ne
+> contredit pas (composants, états, accessibilité, détails suisses).
+> **La voix Newsreader est retirée** : `.display-*` rend désormais Geist.
+
+### Composants v3 (kit d'interface et coquille, 5.12.2026)
+
+Tout ce qui suit existe dans le code (`src/app/globals.css`, section « KIT
+D'INTERFACE v3 », et `src/components/ui/*`). Les API des composants sont
+inchangées ; les ajouts sont signalés.
+
+**Classes du kit** (couche `components`, un utilitaire l'emporte toujours) :
+
+| Classe | Rôle |
+|---|---|
+| `.glass-menu` | Verre **dense** (blanc 86 %, flou 24 px, liseré encre 8 %) pour ce qui flotte ET porte du texte : menus, dialogues, ⌘K, toasts. Repli à 98 % sans `backdrop-filter`. |
+| `.scrim` | Voile des dialogues : encre 32 % + flou de 3 px. |
+| `.btn-press` | Enfoncement de 1,5 % à l'appui (jamais au survol) ; coupé par `prefers-reduced-motion`. |
+| `.btn-depth` / `.btn-outline-depth` | Relief neutre du primaire (filet clair + ombre courte) ; ombre `xs` du secondaire. |
+| `.kbd` / `.kbd-dark` | Touche clavier (⌘K, Échap, ↵, ↑↓). |
+| `.sidebar-surface` | Fond de la barre latérale, un ton sous le papier (Linear). |
+| `.nav-active` | Entrée de navigation active : surface blanche, liseré 6 %, ombre `xs`. |
+| `.segmented-active` | Onglet actif d'un contrôle segmenté. |
+| `.hairline-b` / `.hairline-t` | Filet de 1 px (encre 7 %) sous/sur une barre en verre. |
+| `.animate-toast-in` | Arrivée d'un toast : 8 px + 2 % d'échelle, 240 ms. |
+
+Couleurs sombres exposées à Tailwind : `text-silver`, `text-mist`,
+`bg-obsidian`, `bg-anthracite`, `text-leman-bright`.
+
+**Mouvement.** Les menus (`data-slot="menu-content"`), popovers
+(`popover-content`) et dialogues (`dialog-content`) s'ouvrent en **fondu + 2 %
+d'échelle** (200 ms, `--ease-out`) depuis leur déclencheur et se ferment en
+130 ms ; le voile ne fait qu'un fondu. Tailwind v4 centre avec la propriété
+`translate`, donc l'échelle ne casse plus le centrage. Tout composant maison
+qui veut ce mouvement pose simplement le `data-slot` correspondant.
+
+**Composants.**
+
+- `Button` : relief du primaire et du danger, ombre `xs` du secondaire,
+  enfoncement à l'appui. **Ajouts** : `variant="inverse"` (blanc plein sur
+  obsidienne), `variant="outline-inverse"` (secondaire sur obsidienne),
+  `size="xl"` (48 px, appel de page de marque ; `rounded-full` pour la pilule).
+- `Card` : ombre `xs` par défaut (deuxième niveau de surface). **Ajout** :
+  `interactive` → `.card-lift` (−1 px, ombre `card-hover` au survol).
+- `Input`, `Textarea`, `NativeSelect`, `Select` : ombre `xs`, l'icône de tête
+  passe au léman quand le champ a le focus ; erreur : halo rouge au focus ;
+  la saisie automatique garde le fond blanc.
+- `Dialog` : `.glass-menu` sur `.scrim`, hauteur bornée à l'écran (défilement
+  interne), titre 17 px, bouton Fermer de 32 px (44 px sur mobile).
+- `DropdownMenu` : `.glass-menu`, entrées de 32 px (40 px sur mobile)
+  arrondies à 10 px, survol encre 6 %, séparateurs encre 7 %, raccourcis en
+  `.kbd`, coche léman.
+- `Tabs` : segmenté avec `.segmented-active` et rail liseré ; souligné avec
+  survol `--line-strong` ; le panneau apparaît en fondu.
+- Toasts : `.glass-menu`, `role="status"` poli, au-dessus de la barre
+  d'onglets sur mobile, bouton « Fermer la notification ».
+- `Table` : en-tête 36 px, lignes plus calmes, marges de bord 16 px.
+- `EmptyState` : l'icône est posée dans une **tuile neutre** de 40 px
+  (surface, liseré, ombre `xs`) — jamais une pastille colorée.
+- `PageHeader` : titre 26/30 px, approche −0,028 em, chapeau ≤ 65 caractères.
+- `StatCard` : ombre `xs`, valeur en `.num`, approche −0,03 em.
+- `Switch`, `Progress` : courbes `--ease-out`, pouce à ombre douce.
+- `Skeleton` : `rounded-md` par défaut, `aria-hidden`.
+
+**Coquille.**
+
+- Barre latérale : `.sidebar-surface`, recherche posée comme un champ blanc
+  avec ⌘K en `.kbd`, entrée active `.nav-active` (icône léman), « Publier un
+  bien » en primaire avec relief.
+- Barres mobiles (haut et onglets) : **verre** `.glass-bar` + filet fin
+  (remplace « blanches, opaques, sans flou » du §5.12 v2).
+- Menu ⌘K : `.glass-menu` sur `.scrim`, entrées de 44 px, icône dans une
+  tuile neutre qui passe au léman quand l'entrée est active, touches `.kbd`,
+  pied de raccourcis masqué sur mobile.
+- Chargement d'une page (`(app)/loading.tsx`) : silhouette d'une page type
+  (en-tête, rangée de chiffres, cartes) au lieu d'une animation Lottie.
+- Erreur (`(app)/error.tsx`) : carte `role="alert"`, tuile neutre, référence
+  de l'erreur si elle existe, « Réessayer » en secondaire.
+- 404 (`app/not-found.tsx`) : `.surface-atmosphere`, titre `.display-l`,
+  « Explorer » (primaire) et « Retour à l'accueil ».
+
+**Écran d'accès** (`app/auth/layout.tsx`) : à gauche le formulaire, net, sur
+blanc à lumière `.surface-atmosphere`, titres 28/32 px ; à droite un panneau
+**obsidienne** collant (titre argent `.text-silver-gradient`, règles cochées
+en `--leman-bright`, aperçu produit en `.glass-dark` rayon 20 px marqué
+« Illustration »). Sur mobile, le formulaire d'abord, le panneau ensuite
+(sans l'aperçu sous 640 px).
+
+**Reste à faire.** `(app)/onboarding/page.tsx` (ancien parcours modal) n'a
+reçu que sa coquille (surface, marque, titres) : son contenu utilise encore
+des `var(--…)` en classes arbitraires et des pastilles d'icône ; à refaire
+avec `Card`, `Button` et `Progress`. Le §5.12 v2 (barres mobiles opaques,
+voile sans flou) est remplacé par ce qui précède.
+
+---
+
+## Version 2 (historique, complétée par la v3 ci-dessus)
 
 > **Ce qui change avec la v2** (critique complète : `docs/CRITIQUE-DESIGN.md`)
 >

@@ -61,42 +61,37 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* Toast container */}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-2 max-w-sm">
+      {/* Pile de toasts (DESIGN.md v3 §3) : verre dense, en bas à droite sur
+          bureau, au-dessus de la barre d'onglets sur mobile. Annoncée aux
+          lecteurs d'écran (role="status", polie). */}
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-[100] flex flex-col items-stretch gap-2 md:inset-x-auto md:bottom-6 md:right-6 md:w-[380px]"
+      >
         {toasts.map((toast) => {
           const Icon = ICONS[toast.type];
           return (
             <div
               key={toast.id}
-              className="animate-slide-in-bottom flex items-center gap-3 px-4 py-3 rounded-xl shadow-overlay min-w-[280px]"
-              style={{
-                background: "var(--card)",
-                border: "1px solid var(--card-border)",
-              }}
+              className="glass-menu animate-toast-in pointer-events-auto flex items-start gap-3 rounded-xl py-3 pl-4 pr-2"
             >
               <Icon
                 size={18}
-                className="shrink-0"
+                className="mt-px shrink-0"
                 style={{ color: COLORS[toast.type] }}
+                aria-hidden
               />
-              <span
-                className="text-sm flex-1"
-                style={{ color: "var(--text-primary)" }}
-              >
+              <span className="flex-1 pt-px text-[13.5px] leading-snug text-foreground">
                 {toast.message}
               </span>
               <button
+                type="button"
                 onClick={() => removeToast(toast.id)}
-                className="shrink-0 cursor-pointer transition-colors"
-                style={{ color: "var(--text-muted)" }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.color = "var(--text-primary)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.color = "var(--text-muted)")
-                }
+                aria-label="Fermer la notification"
+                className="-my-1 flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground hover:bg-ink/[0.06] hover:text-foreground max-md:h-10 max-md:w-10"
               >
-                <X size={16} />
+                <X size={16} aria-hidden />
               </button>
             </div>
           );

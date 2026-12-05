@@ -101,7 +101,7 @@ export function Welcome({ firstName, payout }: { firstName: string; payout: Payo
                   onClick={() => toggle(g.key)}
                   className={cn(
                     "flex items-start gap-4 rounded-xl border p-5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    on ? "border-leman-border bg-leman-soft" : "bg-card hover:border-border-strong",
+                    on ? "border-leman-border bg-leman-soft shadow-[0_0_0_1px_var(--leman-border)]" : "card-lift bg-card shadow-xs",
                   )}
                 >
                   <g.icon className={cn("mt-0.5 h-5 w-5 shrink-0", on ? "text-leman" : "text-muted-foreground")} aria-hidden />

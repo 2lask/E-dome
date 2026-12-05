@@ -16,7 +16,11 @@ import { cn } from "@/lib/utils";
    le copilote, chercher un bien. C'est le raccourci des pros (Linear, Vercel,
    Raycast) — et le remplaçant des 15 entrées de l'ancienne barre latérale.
 
-   Ouverture : ⌘K / Ctrl+K partout, ou l'événement `edome:command-open`. */
+   Ouverture : ⌘K / Ctrl+K partout, ou l'événement `edome:command-open`.
+
+   v3 : palette en verre dense (`.glass-menu`) sur voile `.scrim`, apparition
+   « fondu + 2 % d'échelle » (`data-slot`), touches en `.kbd`. L'entrée active
+   est une surface d'encre à 6 % ; son icône passe au léman. */
 
 interface Command {
   id: string;
@@ -149,15 +153,16 @@ export function CommandMenu({ member }: { member: boolean }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-ink/40 animate-fade-in" />
+        <DialogPrimitive.Overlay data-slot="dialog-overlay" className="scrim fixed inset-0 z-[60]" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[12vh] z-[61] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-2xl border bg-card shadow-2xl animate-scale-in"
+          data-slot="dialog-content"
+          className="glass-menu fixed left-1/2 top-[12vh] z-[61] w-[min(640px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-xl max-md:top-[max(12px,env(safe-area-inset-top))]"
           onKeyDown={onKeyDown}
         >
           <DialogPrimitive.Title className="sr-only">Menu de commande</DialogPrimitive.Title>
-          <div className="flex items-center gap-3 border-b px-4">
-            <Search className="h-4.5 w-4.5 shrink-0 text-muted-foreground" aria-hidden />
+          <div className="flex items-center gap-3 border-b border-ink/[0.07] px-4">
+            <Search className="h-[18px] w-[18px] shrink-0 text-muted-foreground" aria-hidden />
             <input
               autoFocus
               data-focus-ring="none"
@@ -169,18 +174,18 @@ export function CommandMenu({ member }: { member: boolean }) {
               aria-expanded
               aria-controls="command-list"
               aria-activedescendant={results[active] ? `cmd-${results[active].id}` : undefined}
-              className="h-14 w-full bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
+              className="h-14 w-full bg-transparent text-[16px] tracking-[-0.01em] outline-none placeholder:text-muted-foreground md:text-[15px]"
             />
-            <kbd className="hidden rounded-md border px-1.5 py-0.5 text-[12px] text-muted-foreground sm:block">Échap</kbd>
+            <kbd className="kbd hidden sm:inline-flex">Échap</kbd>
           </div>
 
-          <div ref={listRef} id="command-list" role="listbox" className="max-h-[min(420px,60vh)] overflow-y-auto p-2">
+          <div ref={listRef} id="command-list" role="listbox" className="max-h-[min(440px,60vh)] overflow-y-auto overscroll-contain p-2">
             {results.length === 0 ? (
               <p className="px-3 py-8 text-center text-sm text-muted-foreground">Aucun résultat.</p>
             ) : (
               groups.map(({ g, items }) => (
                 <div key={g} className="mb-1 last:mb-0">
-                  <p className="eyebrow px-2.5 pb-1 pt-2">{g}</p>
+                  <p className="px-2.5 pb-1.5 pt-2.5 text-[12px] font-medium text-muted-foreground">{g}</p>
                   {items.map(({ c, i }) => {
                     const Icon = c.icon;
                     const isActive = i === active;
@@ -194,13 +199,13 @@ export function CommandMenu({ member }: { member: boolean }) {
                         onMouseMove={() => setActive(i)}
                         onClick={() => c.run()}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2",
-                          isActive ? "bg-accent" : "",
+                          "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2.5 py-1.5 transition-colors duration-75",
+                          isActive ? "bg-ink/[0.06]" : "",
                         )}
                       >
                         <span className={cn(
-                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-background",
-                          isActive && "border-leman/30 text-leman",
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs",
+                          isActive && "text-leman",
                         )}>
                           <Icon className="h-4 w-4" aria-hidden />
                         </span>
@@ -208,7 +213,7 @@ export function CommandMenu({ member }: { member: boolean }) {
                           <span className="block truncate text-[13.5px] font-medium">{c.label}</span>
                           {c.hint && <span className="block truncate text-[12px] text-muted-foreground">{c.hint}</span>}
                         </span>
-                        {isActive && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />}
+                        {isActive && <kbd className="kbd shrink-0" aria-hidden><CornerDownLeft className="h-3 w-3" /></kbd>}
                       </div>
                     );
                   })}
@@ -217,10 +222,10 @@ export function CommandMenu({ member }: { member: boolean }) {
             )}
           </div>
 
-          <div className="flex items-center gap-4 border-t bg-subtle/60 px-4 py-2 text-[12px] text-muted-foreground">
-            <span><kbd className="font-mono">↑↓</kbd> naviguer</span>
-            <span><kbd className="font-mono">↵</kbd> ouvrir</span>
-            <span className="ml-auto"><kbd className="font-mono">⌘K</kbd> / <kbd className="font-mono">Ctrl K</kbd></span>
+          <div className="hidden items-center gap-4 border-t border-ink/[0.07] bg-ink/[0.025] px-4 py-2 text-[12px] text-muted-foreground sm:flex">
+            <span className="inline-flex items-center gap-1.5"><kbd className="kbd">↑</kbd><kbd className="kbd">↓</kbd> naviguer</span>
+            <span className="inline-flex items-center gap-1.5"><kbd className="kbd">↵</kbd> ouvrir</span>
+            <span className="ml-auto inline-flex items-center gap-1.5"><kbd className="kbd">⌘K</kbd> / <kbd className="kbd">Ctrl K</kbd></span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

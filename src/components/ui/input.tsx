@@ -27,12 +27,12 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const hasLeading = !!Leading;
     const hasTrailing = !!Trailing || !!trailing;
     const inputCls = cn(
-      "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-[15px] transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm",
+      "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-1 text-[15px] shadow-xs transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm",
       "file:border-0 file:bg-transparent file:text-sm file:font-medium",
       "placeholder:text-muted-foreground",
       "hover:border-foreground/45",
       "focus-visible:outline-none focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15",
-      "aria-[invalid=true]:border-destructive",
+      "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/15",
       "disabled:cursor-not-allowed disabled:opacity-50",
       hasLeading && "pl-9",
       hasTrailing && "pr-9",
@@ -43,9 +43,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       return <input type={type} ref={ref} className={inputCls} {...props} />;
     }
     return (
-      <div className={cn("relative w-full", containerClassName)}>
+      <div className={cn("group/input relative w-full", containerClassName)}>
         {Leading && (
-          <Leading className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Leading className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors duration-150 group-focus-within/input:text-leman" />
         )}
         <input type={type} ref={ref} className={inputCls} {...props} />
         {Trailing && (

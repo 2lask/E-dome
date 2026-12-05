@@ -21,13 +21,21 @@
 :root {
   color-scheme: light;
 
-  /* ── Neutres (légère teinte chaude) ─────────────────────────────────────── */
-  --ink: #1c1b18;            /* texte principal — 17,2:1 sur blanc */
-  --paper: #f7f6f3;          /* fond de page */
+  /* ── Neutres v3 « graphite » : gris froids, précis (DESIGN.md v3) ──────── */
+  --ink: #15171b;            /* texte principal — 18:1 sur blanc */
+  --paper: #f5f6f8;          /* fond de page */
   --surface: #ffffff;        /* cartes, champs, barres */
-  --subtle: #f0eee9;         /* fond discret : survol, segmenté, en-tête de tableau */
-  --line: #e4e1da;           /* bordures */
-  --line-strong: #d3cfc6;    /* bordure au survol, séparateur appuyé */
+  --subtle: #eef0f3;         /* fond discret : survol, segmenté, en-tête de tableau */
+  --line: #e2e5ea;           /* bordures */
+  --line-strong: #cdd2d9;    /* bordure au survol, séparateur appuyé */
+
+  /* ── Matières sombres (pages de marque, aperçus produit) ─────────────── */
+  --obsidian: #0a0b0d;       /* fond des sections de marque sombres */
+  --graphite: #15171b;
+  --anthracite: #23262d;     /* surface posée sur l'obsidienne */
+  --silver: #c3c9d1;         /* texte secondaire sur fond sombre — 11:1 */
+  --mist: #8d949e;           /* texte discret sur fond sombre — 6,3:1 */
+  --leman-bright: #5cc2b3;   /* léman lisible sur fond sombre — 9,2:1 */
 
   /* ── Accent unique : Léman ──────────────────────────────────────────────── */
   --leman: #0d5f58;          /* 7,5:1 sur blanc · blanc sur léman 7,5:1 */
@@ -53,13 +61,13 @@
   --secondary: var(--subtle);
   --secondary-foreground: var(--ink);
   --muted: var(--subtle);
-  --muted-foreground: #6b665e; /* 5,7:1 sur blanc · 5,3:1 sur le fond · 4,9:1 sur --subtle */
+  --muted-foreground: #5d646e; /* 6,1:1 sur blanc · 5,7:1 sur le fond · 5,2:1 sur --subtle */
   --accent: var(--subtle);
   --accent-foreground: var(--ink);
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --border: var(--line);
-  --input: #9a9489;          /* bord de champ : 3:1 sur blanc (WCAG 1.4.11) */
+  --input: #8a919b;          /* bord de champ : 3,3:1 sur blanc (WCAG 1.4.11) */
   --ring: var(--leman);
   --radius: 0.625rem;        /* 10 px — contrôles */
 
@@ -75,9 +83,9 @@
   /* Séries de graphiques : léman puis neutres (DESIGN.md §5.11). */
   --chart-1: var(--leman);
   --chart-2: #7fa9a3;
-  --chart-3: #57534c;
-  --chart-4: #a8a29a;
-  --chart-5: #d3cfc6;
+  --chart-3: #4b525c;
+  --chart-4: #9aa1ab;
+  --chart-5: #cdd2d9;
 
   /* ── Statuts (AA sur fond clair) ────────────────────────────────────────── */
   --success: #177245;
@@ -91,15 +99,15 @@
   --danger-text: #8f1d12;
   /* « Info » n'est pas une couleur : c'est le neutre. */
   --info-soft: var(--subtle);
-  --info-text: #4a4640;
+  --info-text: #3b414a;
   --rating: var(--ink);
   --tag: var(--leman);
-  --stage-later: #8a857c;
-  --stage-vision: #d3cfc6;
+  --stage-later: #848b95;
+  --stage-vision: #cdd2d9;
 
   /* ── Texte ──────────────────────────────────────────────────────────────── */
   --text-primary: var(--ink);
-  --text-secondary: #4a4640;  /* 9,4:1 sur blanc */
+  --text-secondary: #3b414a;  /* 10,6:1 sur blanc */
   --text-muted: var(--muted-foreground);
   --text: var(--ink);
 
@@ -112,17 +120,22 @@
   --divider: var(--border);
   --input-bg: var(--surface);
   --input-border: var(--input);
-  --hover-bg: rgba(28, 27, 24, 0.04);
+  --hover-bg: rgba(21, 23, 27, 0.04);
   --gold: var(--laiton);
   --gold-hover: var(--laiton);
   --accent-hover: var(--leman-hover);
 
-  /* ── Profondeur : deux ombres, neutres, très discrètes. Jamais de glow. ── */
-  --shadow-xs: 0 1px 2px 0 rgb(28 27 24 / 0.05);
-  --shadow-overlay: 0 12px 32px -8px rgb(28 27 24 / 0.16), 0 2px 6px -2px rgb(28 27 24 / 0.06);
-  /* Aperçu produit posé sur une page de marque (accueil) : une seule
-     élévation douce, neutre. Jamais sur une carte d'application. */
-  --shadow-raised: 0 1px 2px rgb(28 27 24 / 0.04), 0 16px 40px -20px rgb(28 27 24 / 0.18);
+  /* ── Profondeur v3 : ombres en couches, neutres et froides. Jamais de glow
+     coloré. `--shadow-card` au survol d'une carte cliquable. ───────────── */
+  --shadow-xs: 0 1px 2px 0 rgb(15 17 21 / 0.05);
+  --shadow-card-hover: 0 1px 2px rgb(15 17 21 / 0.04), 0 8px 24px -12px rgb(15 17 21 / 0.18);
+  --shadow-overlay: 0 1px 1px rgb(15 17 21 / 0.04), 0 12px 32px -8px rgb(15 17 21 / 0.18), 0 2px 6px -2px rgb(15 17 21 / 0.06);
+  /* Aperçu produit posé sur une page de marque : élévation profonde,
+     douce, en plusieurs couches (Apple). Jamais sur une carte d'outil. */
+  --shadow-raised: 0 1px 1px rgb(15 17 21 / 0.04), 0 4px 8px -4px rgb(15 17 21 / 0.08), 0 32px 64px -24px rgb(15 17 21 / 0.28);
+  /* Reflet du verre : filet clair en haut d'une surface translucide. */
+  --glass-highlight: inset 0 1px 0 rgb(255 255 255 / 0.55);
+  --glass-highlight-dark: inset 0 1px 0 rgb(255 255 255 / 0.07);
   --shadow-2xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-xs);
   --shadow: var(--shadow-xs);
@@ -134,7 +147,8 @@
   --shadow-soft: var(--shadow-xs);
 
   /* ── Mouvement ──────────────────────────────────────────────────────────── */
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 150ms;
   --dur: 200ms;
 
@@ -150,7 +164,9 @@
      next/font sur <html> (layout.tsx) : déclarées sur <body>, elles étaient
      invisibles depuis :root, et toute la pile retombait sur la police
      système (docs/CRITIQUE-DESIGN.md, « Après »). */
-  --font-display: var(--font-newsreader), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* v3 : le titrage passe en Geist (direction Apple × Stripe × Linear) —
+     graisse 600, approche très serrée. Newsreader n'est plus chargée. */
+  --font-display: var(--font-sans);
 }
 
 @theme inline {
@@ -202,6 +218,12 @@
   --color-laiton-soft: var(--laiton-soft);
   --color-laiton-border: var(--laiton-border);
   --color-secondary-text: var(--text-secondary);
+  /* Matières sombres v3 : text-silver, text-mist, bg-obsidian… */
+  --color-obsidian: var(--obsidian);
+  --color-anthracite: var(--anthracite);
+  --color-silver: var(--silver);
+  --color-mist: var(--mist);
+  --color-leman-bright: var(--leman-bright);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -290,7 +312,6 @@ body {
   text-rendering: optimizeLegibility;
   /* Chiffres tabulaires : prix, montants et tableaux s'alignent. */
   font-feature-settings: "tnum";
-  overflow-y: auto;
   min-height: 100vh;
 }
 
@@ -308,10 +329,16 @@ kbd {
 /* Défense : si un verrou de défilement de modale est mal nettoyé, on rétablit
    le défilement sur bureau. */
 @media (hover: hover) and (pointer: fine) {
-  html,
-  body {
+  /* Le défilement appartient à <html> (la fenêtre) ; <body> ne doit JAMAIS
+     devenir un conteneur de défilement, sinon aucun `position: sticky` ne
+     colle (barres de filtres, étapes de publication, colonne d'action).
+     `clip` coupe le débordement horizontal sans créer de conteneur. */
+  html {
     overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow-x: clip !important;
+  }
+  body {
+    overflow: visible !important;
     height: auto !important;
     min-height: 100vh;
   }
@@ -378,7 +405,9 @@ kbd {
     opacity var(--dur-fast) ease-out,
     background-color var(--dur-fast) ease-out,
     border-color var(--dur-fast) ease-out,
-    color var(--dur-fast) ease-out;
+    color var(--dur-fast) ease-out,
+    box-shadow var(--dur-fast) ease-out,
+    transform 120ms var(--ease-out);
 }
 
 .app-shell img,
@@ -389,7 +418,7 @@ kbd {
 
 @media (max-width: 767px) {
   .app-shell {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   .app-shell .app-content {
     margin-left: 0 !important;
@@ -464,39 +493,125 @@ kbd {
     color: var(--muted-foreground);
   }
 
-  /* ── Titrage éditorial (DESIGN.md v2 §2.1) ─────────────────────────────
-     Newsreader, graisse 500, approche serrée. Les tailles suivent l'écran. */
+  /* ── Titrage de marque (DESIGN.md v3 §2) ───────────────────────────────
+     Geist 600, approche très serrée, interlignage court : la précision
+     d'Apple et de Stripe. Les tailles suivent l'écran. */
   .display-xl {
     font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 40px;
-    line-height: 1.04;
-    letter-spacing: -0.022em;
-    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 42px;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
     color: var(--foreground);
   }
   .display-l {
     font-family: var(--font-display);
-    font-weight: 500;
-    font-size: 30px;
-    line-height: 1.1;
-    letter-spacing: -0.018em;
-    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 32px;
+    line-height: 1.08;
+    letter-spacing: -0.032em;
     color: var(--foreground);
   }
   .display-m {
     font-family: var(--font-display);
-    font-weight: 500;
+    font-weight: 600;
     font-size: 26px;
-    line-height: 1.15;
-    letter-spacing: -0.015em;
-    font-optical-sizing: auto;
+    line-height: 1.14;
+    letter-spacing: -0.026em;
     color: var(--foreground);
   }
   @media (min-width: 768px) {
-    .display-xl { font-size: 60px; line-height: 1.02; letter-spacing: -0.026em; }
-    .display-l  { font-size: 40px; line-height: 1.08; letter-spacing: -0.02em; }
-    .display-m  { font-size: 32px; line-height: 1.12; }
+    .display-xl { font-size: 72px; line-height: 0.98; letter-spacing: -0.045em; }
+    .display-l  { font-size: 46px; line-height: 1.04; letter-spacing: -0.036em; }
+    .display-m  { font-size: 34px; line-height: 1.1; letter-spacing: -0.028em; }
+  }
+  /* Dégradé de texte argent (titre sur obsidienne) : subtil, jamais coloré. */
+  .text-silver-gradient {
+    background: linear-gradient(180deg, #ffffff 0%, #ffffff 40%, #aab1bb 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ── Verre (DESIGN.md v3 §3) ───────────────────────────────────────────
+     Réservé aux surfaces qui FLOTTENT : barres collantes, menus, dialogues,
+     menu de commande, barre mobile, aperçus produit des pages de marque.
+     Jamais une carte de contenu ordinaire. Sans `backdrop-filter`, la
+     surface devient presque opaque (lisibilité d'abord). */
+  .glass {
+    background: rgb(255 255 255 / 0.74);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    backdrop-filter: saturate(180%) blur(18px);
+    border: 1px solid rgb(255 255 255 / 0.6);
+    box-shadow: var(--glass-highlight), 0 0 0 1px rgb(15 17 21 / 0.06), var(--shadow-overlay);
+  }
+  .glass-bar {
+    background: rgb(245 246 248 / 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+  }
+  .glass-dark {
+    background: rgb(28 31 37 / 0.62);
+    -webkit-backdrop-filter: saturate(160%) blur(20px);
+    backdrop-filter: saturate(160%) blur(20px);
+    border: 1px solid rgb(255 255 255 / 0.09);
+    box-shadow: var(--glass-highlight-dark), 0 24px 48px -16px rgb(0 0 0 / 0.5);
+    color: #fff;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background: rgb(255 255 255 / 0.97); }
+    .glass-bar { background: rgb(245 246 248 / 0.98); }
+    .glass-dark { background: rgb(28 31 37 / 0.97); }
+  }
+  @media (max-width: 767px) {
+    .glass, .glass-bar { -webkit-backdrop-filter: saturate(160%) blur(12px); backdrop-filter: saturate(160%) blur(12px); }
+  }
+
+  /* ── Obsidienne : section de marque sombre (DESIGN.md v3 §4) ───────────
+     Fond quasi noir, éclairage d'atmosphère très doux (deux halos froids
+     larges et diffus, opacité ≤ 0,18 — de la lumière, pas du néon) et une
+     trame fine. Texte blanc, secondaires en --silver. */
+  .surface-obsidian {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--obsidian);
+    background-image:
+      radial-gradient(60% 50% at 18% 0%, rgb(92 194 179 / 0.16), transparent 70%),
+      radial-gradient(50% 45% at 85% 10%, rgb(140 160 190 / 0.14), transparent 70%),
+      linear-gradient(180deg, #0d0f12 0%, var(--obsidian) 60%);
+    color: #ffffff;
+  }
+  .surface-obsidian::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 80%);
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 80%);
+  }
+  /* Version claire : la même lumière, sur papier (sections de marque claires). */
+  .surface-atmosphere {
+    position: relative;
+    isolation: isolate;
+    background-image:
+      radial-gradient(55% 45% at 15% 0%, rgb(13 95 88 / 0.07), transparent 70%),
+      radial-gradient(45% 40% at 90% 5%, rgb(120 140 170 / 0.09), transparent 70%);
+  }
+
+  /* Carte interactive : élévation douce au survol (souris seulement). */
+  .card-lift {
+    transition: box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .card-lift:hover { box-shadow: var(--shadow-card-hover); border-color: var(--line-strong); transform: translateY(-1px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-lift, .card-lift:hover { transform: none; transition: none; }
   }
 
   /* Chiffres : tabulaires et alignés, pour les prix et les montants. */
@@ -535,8 +650,122 @@ kbd {
     font-weight: 500;
     line-height: 1;
     color: var(--ink);
-    box-shadow: 0 1px 2px rgb(28 27 24 / 0.12);
+    box-shadow: 0 1px 2px rgb(15 17 21 / 0.12);
   }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   KIT D'INTERFACE v3 (DESIGN.md v3, « Composants v3 »)
+   Classes partagées par `components/ui/*` et la coquille. En couche
+   `components` : un utilitaire posé à côté l'emporte toujours.
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* Verre des surfaces flottantes qui portent du TEXTE à lire (menus,
+     dialogues, ⌘K, toasts) : plus dense que `.glass` (0,86), pour que le
+     contenu reste AA quel que soit ce qui passe dessous. */
+  .glass-menu {
+    background: rgb(255 255 255 / 0.86);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid rgb(15 17 21 / 0.08);
+    box-shadow: var(--glass-highlight), var(--shadow-overlay);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-menu { background: rgb(255 255 255 / 0.98); }
+  }
+
+  /* Voile des dialogues : encre légère et flou court (Apple). */
+  .scrim {
+    background: rgb(15 17 21 / 0.32);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+
+  /* Bouton : léger enfoncement à l'appui (1,5 %), jamais au survol. */
+  .btn-press {
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+  .btn-press:active:not(:disabled) { transform: scale(0.985); }
+
+  /* Relief du primaire : un filet clair en haut, une ombre courte en bas.
+     Neutre, jamais coloré. */
+  .btn-depth {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 1px 2px rgb(15 17 21 / 0.16),
+      0 0 0 1px rgb(15 17 21 / 0.04);
+  }
+  /* Secondaire : bord net + ombre xs. */
+  .btn-outline-depth { box-shadow: var(--shadow-xs); }
+
+  /* Touche clavier (⌘K, Échap, ↵). */
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    border-bottom-color: var(--line-strong);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--muted-foreground);
+  }
+  .kbd-dark {
+    border-color: rgb(255 255 255 / 0.14);
+    background: rgb(255 255 255 / 0.06);
+    color: var(--silver);
+  }
+
+  /* Barre latérale : un ton sous le papier (Linear), l'entrée active se
+     détache en surface blanche. */
+  .sidebar-surface {
+    background: color-mix(in srgb, var(--paper) 55%, var(--subtle));
+  }
+
+  /* Entrée de navigation active : surface blanche, ombre xs, liseré fin. */
+  .nav-active {
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgb(15 17 21 / 0.06), var(--shadow-xs);
+  }
+
+  /* Rail de contrôle segmenté et son onglet actif. */
+  .segmented-active {
+    background: var(--surface);
+    box-shadow: 0 0 0 1px rgb(15 17 21 / 0.05), 0 1px 2px rgb(15 17 21 / 0.08);
+  }
+
+  /* Filet fin sous une barre en verre : visible sans être une bordure dure. */
+  .hairline-b { box-shadow: inset 0 -1px 0 rgb(15 17 21 / 0.07); }
+  .hairline-t { box-shadow: inset 0 1px 0 rgb(15 17 21 / 0.07); }
+}
+
+/* Firefox : barre de défilement fine et neutre (Chrome/Safari : plus haut). */
+@media (hover: hover) and (pointer: fine) {
+  html { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--foreground) 20%, transparent) transparent; }
+}
+
+/* Saisie automatique du navigateur : garde le fond blanc du champ. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-press:active:not(:disabled) { transform: none; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -582,16 +811,48 @@ kbd {
    (exception : indicateur de chargement).
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* Fondu seul : une animation de `transform` écraserait le centrage
-   (translate -50 %) de la boîte de dialogue et la ferait sauter. */
-[data-state="open"][data-slot="dialog-overlay"],
-[data-state="open"][data-slot="dialog-content"] {
-  animation: fade-in 160ms var(--ease-out);
+/* v3 : menus et dialogues apparaissent en « fondu + 2 % d'échelle ».
+   Tailwind v4 centre la boîte avec la propriété CSS `translate` (et non
+   `transform`) : animer `transform: scale()` ne touche donc plus au
+   centrage. Le voile ne fait qu'un fondu. */
+[data-state="open"][data-slot="dialog-overlay"] {
+  animation: fade-in 180ms var(--ease-out);
 }
-[data-state="closed"][data-slot="dialog-overlay"],
-[data-state="closed"][data-slot="dialog-content"] {
-  animation: fade-in 120ms ease-out reverse;
+[data-state="closed"][data-slot="dialog-overlay"] {
+  animation: fade-out 140ms ease-in forwards;
 }
+[data-state="open"][data-slot="dialog-content"],
+[data-state="open"][data-slot="popover-content"],
+[data-state="open"][data-slot="menu-content"] {
+  animation: pop-in 200ms var(--ease-out);
+}
+[data-state="closed"][data-slot="dialog-content"],
+[data-state="closed"][data-slot="popover-content"],
+[data-state="closed"][data-slot="menu-content"] {
+  animation: pop-out 130ms ease-in forwards;
+}
+/* Un menu s'ouvre depuis son déclencheur (Radix fournit l'origine). */
+[data-slot="menu-content"],
+[data-slot="popover-content"] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-popover-content-transform-origin, top));
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes pop-out {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.98); }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-toast-in { animation: toast-in 240ms var(--ease-out); }
 
 /* Changement de page : un simple fondu, sans déplacement. */
 .app-page-enter {

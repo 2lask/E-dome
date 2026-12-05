@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
    `className` s'applique au conteneur (largeur), `selectClassName` au champ. */
 
 export const nativeSelectCls =
-  "h-10 w-full appearance-none rounded-lg border border-input bg-card pl-3 pr-9 text-[15px] text-foreground outline-none transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm hover:border-foreground/45 focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50";
+  "h-10 w-full appearance-none rounded-lg border border-input bg-card pl-3 pr-9 text-[15px] text-foreground shadow-xs outline-none transition-[border-color,box-shadow] duration-150 max-md:min-h-11 md:text-sm hover:border-foreground/45 focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50";
 
 export const NativeSelect = React.forwardRef<
   HTMLSelectElement,

@@ -36,14 +36,14 @@ export function StatCard({
   className?: string;
 }) {
   return (
-    <div className={cn(!bare && "rounded-xl border bg-card p-4 sm:p-5", "min-w-0", className)}>
+    <div className={cn(!bare && "rounded-xl border bg-card p-4 shadow-xs sm:p-5", "min-w-0", className)}>
       <p className="flex items-center gap-1.5 text-[13px] leading-tight text-muted-foreground">
         {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
         <span className="truncate">{label}</span>
       </p>
       <p
         className={cn(
-          "mt-2 truncate text-[24px] font-semibold leading-none tracking-[-0.02em] tabular-nums sm:text-[28px]",
+          "num mt-2.5 truncate text-[24px] font-semibold leading-none tracking-[-0.03em] sm:text-[28px]",
           tone === "commission" ? "text-laiton" : tone === "accent" ? "text-leman" : "text-foreground",
         )}
       >

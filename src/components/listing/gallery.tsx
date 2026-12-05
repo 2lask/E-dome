@@ -195,7 +195,7 @@ function Lightbox({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 0.18 }}
-          className="fixed inset-0 z-[80] flex flex-col bg-ink text-white"
+          className="fixed inset-0 z-[80] flex flex-col bg-[var(--obsidian)] text-white"
           onTouchStart={(e) => setTouchX(e.touches[0]?.clientX ?? null)}
           onTouchEnd={(e) => {
             const x = e.changedTouches[0]?.clientX;
@@ -207,7 +207,7 @@ function Lightbox({
           <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-6">
             <p className="min-w-0 truncate text-[14px] font-medium text-white/85">{title}</p>
             <div className="flex items-center gap-3">
-              <span className="text-[13px] tabular-nums text-white/75" aria-live="polite">{index + 1} / {n}</span>
+              <span className="glass-dark num inline-flex h-8 items-center rounded-full px-3 text-[13px] text-white/90 shadow-none" aria-live="polite">{index + 1} / {n}</span>
               <button
                 ref={closeRef}
                 type="button"
@@ -252,7 +252,9 @@ function Lightbox({
 
           {/* Vignettes */}
           {n > 1 ? (
-            <div className="no-scrollbar mx-auto flex max-w-full gap-2 overflow-x-auto px-4 py-4">
+            <div className="mx-auto max-w-full px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            {/* Le ruban de vignettes flotte : verre sombre (v3 §3, galerie plein écran). */}
+            <div className="glass-dark no-scrollbar flex max-w-full gap-2 overflow-x-auto rounded-2xl p-2">
               {images.map((src, i) => (
                 <button
                   key={src + i}
@@ -261,7 +263,7 @@ function Lightbox({
                   aria-current={i === index ? "true" : undefined}
                   onClick={() => { setDir(i > index ? 1 : -1); setIndex(i); }}
                   className={cn(
-                    "relative h-14 w-20 shrink-0 overflow-hidden rounded-lg transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                    "relative h-12 w-[72px] shrink-0 overflow-hidden rounded-lg transition-opacity duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:h-14 md:w-20",
                     i === index ? "opacity-100 ring-2 ring-white" : "opacity-50 hover:opacity-80",
                   )}
                 >
@@ -269,6 +271,7 @@ function Lightbox({
                   <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
                 </button>
               ))}
+            </div>
             </div>
           ) : (
             <p className="py-4 text-center text-[13px] text-white/70">Échap pour fermer</p>

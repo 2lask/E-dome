@@ -6,7 +6,7 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return <div className={cn("skeleton", className)} />;
+  return <div aria-hidden className={cn("skeleton rounded-md", className)} />;
 }
 
 export function PropertyCardSkeleton() {

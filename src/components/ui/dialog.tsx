@@ -6,6 +6,11 @@ import { X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/* Boîte de dialogue (DESIGN.md v3 §3, « Composants v3 ») : verre dense
+   `.glass-menu` sur un voile `.scrim` (encre 32 % + flou court), rayon 14 px,
+   apparition « fondu + 2 % d'échelle » (globals.css, `data-slot`). Bouton
+   Fermer de 32 px (44 px sur mobile). */
+
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
@@ -19,7 +24,7 @@ const DialogOverlay = React.forwardRef<
     ref={ref}
     data-slot="dialog-overlay"
     className={cn(
-      "fixed inset-0 z-50 bg-ink/40",
+      "scrim fixed inset-0 z-50",
       className,
     )}
     {...props}
@@ -37,8 +42,8 @@ const DialogContent = React.forwardRef<
       ref={ref}
       data-slot="dialog-content"
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4",
-        "border border-border bg-card p-6 shadow-overlay rounded-xl",
+        "fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-32px)] w-[calc(100vw-24px)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto",
+        "glass-menu rounded-xl p-6",
         className,
       )}
       {...props}
@@ -46,12 +51,12 @@ const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         className={cn(
-          "absolute right-4 top-4 rounded-sm opacity-70 transition-opacity",
-          "hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring",
+          "absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground",
+          "hover:bg-ink/[0.06] hover:text-foreground max-md:h-11 max-md:w-11",
           "disabled:pointer-events-none",
         )}
       >
-        <X className="h-4 w-4" />
+        <X className="h-4 w-4" aria-hidden />
         <span className="sr-only">Fermer</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -87,7 +92,7 @@ const DialogTitle = React.forwardRef<
   <DialogPrimitive.Title
     ref={ref}
     data-slot="dialog-title"
-    className={cn("text-lg font-semibold leading-none", className)}
+    className={cn("pr-8 text-[17px] font-semibold leading-snug tracking-[-0.015em]", className)}
     {...props}
   />
 ));
@@ -100,7 +105,7 @@ const DialogDescription = React.forwardRef<
   <DialogPrimitive.Description
     ref={ref}
     data-slot="dialog-description"
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-[14px] leading-relaxed text-muted-foreground", className)}
     {...props}
   />
 ));

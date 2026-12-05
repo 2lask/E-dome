@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/ui/page-header";
 import { ListingCard } from "@/components/listing/listing-card";
+import { StickyGlass } from "@/components/listing/sticky-glass";
 import { uploadPropertyImage, uploadPropertyVideo } from "@/lib/image-upload";
 import { createMyProperty, updateMyProperty } from "@/lib/supabase/property-actions";
 import { setMyPrime, liftMyPrime } from "@/lib/supabase/prime-actions";
@@ -534,7 +535,11 @@ export function PublishForm({
       )}
 
       {/* Étapes : avancement réel, chaque étape mène à sa section. */}
-      <nav aria-label="Étapes" className="mb-8 lg:max-w-[calc(100%-360px)]">
+      <StickyGlass
+        className="z-20 mb-6 lg:sticky lg:top-0 lg:-mx-4 lg:mb-5 lg:max-w-[calc(100%-328px)] lg:rounded-b-xl lg:px-4 lg:py-3"
+        stuckClassName="shadow-[0_10px_24px_-20px_rgb(15_17_21/0.45)]"
+      >
+      <nav aria-label="Étapes">
         <div className="mb-2 flex items-baseline justify-between text-[13px]">
           <span className="font-medium">Avancement</span>
           <span className="num text-muted-foreground">{doneCount}/5 étapes</span>
@@ -560,6 +565,7 @@ export function PublishForm({
           ))}
         </ol>
       </nav>
+      </StickyGlass>
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
         <div className="min-w-0 divide-y rounded-xl border bg-card">
@@ -864,7 +870,13 @@ export function PublishForm({
             }}
           />
 
-          <div className="flex flex-col gap-3 rounded-b-xl bg-card px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:sticky lg:bottom-0 lg:z-10">
+          {/* Barre d'action : collante en bas sur bureau, en verre quand elle
+              flotte au-dessus du formulaire (v3 §3). */}
+          <StickyGlass
+            edge="bottom"
+            className="flex flex-col gap-3 rounded-b-xl border-b-0 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7 lg:sticky lg:bottom-0 lg:z-10 [&:not([data-stuck])]:bg-card"
+            stuckClassName="shadow-[0_-10px_24px_-20px_rgb(15_17_21/0.45)]"
+          >
             <p className={cn("text-[13px]", !valid && tried ? "text-[var(--danger-text)]" : "text-muted-foreground")}>
               {uploading
                 ? "Envoi des photos en cours…"
@@ -878,7 +890,7 @@ export function PublishForm({
               {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
               {editing ? "Enregistrer les modifications" : "Publier le bien"}
             </Button>
-          </div>
+          </StickyGlass>
         </div>
 
         {/* ── Aperçu en direct + qualité ─────────────────────────────────── */}
