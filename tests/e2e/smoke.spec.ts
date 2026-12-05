@@ -6,7 +6,7 @@ import { test, expect } from "@playwright/test";
    routes de membre supposent Supabase configuré (.env.local) : sans lui, le
    proxy laisse tout passer (mode sans backend) et ces cas sont ignorés. */
 
-const PUBLIC = ["/", "/explorer", "/recherches", "/apporteurs", "/vendre", "/a-propos", "/aide", "/tarifs", "/agences", "/demenagement", "/ville/neuchatel", "/ville/lausanne", "/auth/connexion", "/auth/inscription"];
+const PUBLIC = ["/", "/explorer", "/recherches", "/apporteurs", "/vendre", "/a-propos", "/aide", "/tarifs", "/agences", "/demenagement", "/ville/neuchatel", "/ville/lausanne", "/auth/connexion", "/auth/inscription", "/classement"];
 const MEMBER = ["/demandes", "/mes-demandes", "/mes-biens", "/parametres", "/profil", "/recherches/nouvelle", "/agence", "/dossier", "/parametres/notifications", "/reglements", "/tableau-de-bord", "/messages", "/bienvenue", "/favoris", "/alertes"];
 const PARKED: [string, string][] = [
   ["/feed", "/"],
@@ -106,4 +106,16 @@ test("l'IA refuse un visiteur anonyme (crédits protégés)", async ({ request }
     expect(res.status()).toBe(401);
     expect((await res.json()).error).toBe("auth_required");
   }
+});
+
+test("classement · la Part du réseau s'affiche, avec le simulateur et sans nom pour un visiteur", async ({ page, request }) => {
+  await page.goto("/classement");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("20 %");
+  await expect(page.getByText("Programme en préparation.")).toBeVisible();
+  const rank = page.getByLabel("Votre rang");
+  await rank.fill("1");
+  await expect(page.getByText(/le 1er toucherait/)).toBeVisible();
+  // La clôture mensuelle est fermée sans le secret.
+  const res = await request.get("/api/cron/part-reseau");
+  expect(res.status()).toBe(401);
 });

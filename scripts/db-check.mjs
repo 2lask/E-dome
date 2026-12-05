@@ -32,6 +32,7 @@ const CHECKS = [
   ["015", "Favoris et alertes de recherche", ["favorites", "saved_searches"]],
   ["016", "Échanges acheteur ↔ propriétaire et créneaux de visite", ["inquiry_messages", "visit_slots"]],
   ["017", "Géolocalisation des annonces (précision, date du géocodage)", ["properties:geo_precision", "properties:geocoded_at"]],
+  ["018", "La Part du réseau (cagnotte mensuelle du classement)", ["pool_periods", "pool_payouts"]],
 ];
 
 /* « table » ou « table:colonne » (colonne ajoutée par une migration). */

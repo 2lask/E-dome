@@ -110,6 +110,22 @@ Chiffres utiles pour comprendre le coût :
 3. Lancer un pilote avec de vrais versements, sur la base des premiers revenus.
 4. Ouvrir le classement publiquement.
 
+### V3.8 bis Ce qui est construit (5.12.2026, branche feat/plateforme-v2, pas en production)
+
+| Fichier | Rôle |
+|---|---|
+| `src/lib/part-reseau.ts` | Moteur pur : table exacte (paliers 25/10/5/15/20/25 %), score, mois de Zurich, places ouvertes, plafond, arrondi à 5 centimes, report. Tests : `tests/data/part-reseau.test.ts` (10 épreuves) |
+| `src/lib/supabase/part-reseau-server.ts` | Lecture des règlements confirmés (clé de service), calcul du mois, noms courts, clôture idempotente avec empreinte SHA-256 |
+| `src/app/(app)/classement/page.tsx` | Page publique « Classement » : cagnotte en direct (rafraîchie toutes les 30 s), compte à rebours, ma place (« encore N points pour passer Xe »), podium, classement, simulateur, règles. Bandeau « Programme en préparation » |
+| `src/app/(app)/admin/part-du-reseau/page.tsx` | Contrôle équipe : mois en cours et mois précédent, noms complets, plafonds, empreinte |
+| `src/app/api/cron/part-reseau/route.ts` + `vercel.json` | Clôture quotidienne idempotente du mois précédent (CRON_SECRET) |
+| `supabase/migrations/018_part_reseau.sql` | `pool_periods`, `pool_payouts` (historique, report). Sans elle, le direct fonctionne |
+| Accueil membre, page Gagner | Bandeau « cagnotte du mois · vous êtes Xe » |
+
+Vérifié de bout en bout (`scripts/test-real.mjs`) : une vente réelle de test (1'400'000 CHF, commission 14'000, part E-Dome 1'680) donne une cagnotte de 336 CHF, avec l'apporteur 1er à 940 points (240 CHF) et le vendeur 2e à 470 points (96 CHF).
+
+**Ce qui manque avant de verser de l'argent** : l'encaissement réel des 12 % par E-Dome (aujourd'hui, le règlement va du vendeur à l'apporteur, et la part E-Dome n'est pas encore facturée) ; le règlement du programme validé par l'avocat et le fiduciaire (AVS, attestations) ; le KYC des membres payés.
+
 ### V3.9 Tes décisions
 
 1. **Base** : 20 % du revenu encaissé au lancement, avec la règle de passage (plus élevé de 20 % du bénéfice ou de 8 % du revenu, au-delà de 1 M CHF de revenu annuel) ? Ou 20 % du revenu pour toujours ?

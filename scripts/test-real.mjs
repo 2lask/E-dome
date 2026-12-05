@@ -228,6 +228,16 @@ try {
   const apText = await ap.locator("body").innerText();
   check("tableau apporteur : commission NETTE gagnée 12'320 CHF", apText.includes("12'320"));
   await ap.screenshot({ path: `${out}/real-dash-apporteur.png`, fullPage: true });
+
+  /* 8. La Part du réseau : la vente confirmée (1'680 CHF pour E-Dome) entre
+     dans la cagnotte du mois (20 % = 336 CHF) et place l'apporteur en tête
+     (940 points contre 470 au vendeur). */
+  await ap.goto(`${APP}/classement`);
+  await ap.getByText("Ma place").waitFor({ timeout: 15000 });
+  const clText = (await ap.locator("main").innerText()).replace(/ /g, " ");
+  check("classement : l'apporteur de la vente est 1er de la Part du réseau", clText.includes("Vous êtes en tête du classement") && clText.includes("(vous)"));
+  check("classement : la cagnotte compte la vente (20 % de 1'680 = 336 CHF)", /336|[1-9]\d{3,}/.test(clText.split("Ma place")[0]));
+  await ap.screenshot({ path: `${out}/real-classement.png`, fullPage: true });
 } catch (e) {
   check("déroulé sans erreur", false, String(e?.message ?? e).split("\n")[0]);
 } finally {

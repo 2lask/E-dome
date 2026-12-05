@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut, Mail, ShieldCheck } from "lucide-react";
+import { LogOut, Mail, ShieldCheck, Trophy } from "lucide-react";
 import { isAdminAuthenticated, isAdminConfigured } from "@/lib/leads/admin-auth";
 import { AdminConsole } from "./admin-console";
 import { loginAction, logoutAction } from "./actions";
@@ -63,6 +63,7 @@ function LoginScreen({ error, configured }: { error: boolean; configured: boolea
       <div className="mt-8 flex flex-wrap gap-2 border-t pt-6">
         <TrustConsoleLink />
         <EmailsPreviewLink />
+        <PartReseauLink />
       </div>
     </div>
   );
@@ -97,6 +98,19 @@ function EmailsPreviewLink() {
   );
 }
 
+/* Le contrôle de la cagnotte mensuelle (La Part du réseau) : même porte. */
+function PartReseauLink() {
+  return (
+    <Link
+      href="/admin/part-du-reseau"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[12.5px] font-medium text-secondary-text transition-colors hover:text-foreground"
+    >
+      <Trophy size={14} aria-hidden />
+      Part du réseau (équipe)
+    </Link>
+  );
+}
+
 export default async function AdminPage({
   searchParams,
 }: {
@@ -114,6 +128,7 @@ export default async function AdminPage({
       <div className="mx-auto flex max-w-7xl items-center justify-end gap-2 px-4 pt-4">
         <TrustConsoleLink />
         <EmailsPreviewLink />
+        <PartReseauLink />
         <form action={logoutAction}>
           <button
             type="submit"
