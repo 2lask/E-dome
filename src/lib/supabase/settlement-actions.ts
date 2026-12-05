@@ -3,7 +3,7 @@
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { notifyUser } from "../email/notify";
-import { notifyInvoiceForSettlement } from "./invoice-actions";
+import { notifyInvoiceForSettlement } from "./invoice-server";
 import {
   formatIban,
   isValidIban,

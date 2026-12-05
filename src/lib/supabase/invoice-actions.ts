@@ -4,7 +4,6 @@ import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { getCurrentUser } from "./current-user";
 import { isAdminEmail } from "./admin-guard";
-import { notifyUser } from "../email/notify";
 import { creditorReference, qrBillPayload, qrBillSvg, QrBillError, type QrBillAddress } from "../qr-bill";
 import { formatIban } from "../reglements";
 
@@ -201,25 +200,3 @@ export async function cancelInvoice(id: string, note: string): Promise<Ok> {
   return { ok: true };
 }
 
-/**
- * Après la confirmation d'un règlement : prévient le vendeur de sa facture
- * (créée par la base). Silencieux si la migration 019 manque.
- */
-export async function notifyInvoiceForSettlement(settlementId: string): Promise<void> {
-  const admin = createAdminClient();
-  if (!admin) return;
-  const { data } = await admin
-    .from("edome_invoices")
-    .select("id, number, amount_chf, due_at, payer_id")
-    .eq("settlement_id", settlementId)
-    .maybeSingle();
-  if (!data?.payer_id) return;
-  const dueLabel = new Intl.DateTimeFormat("fr-CH", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }).format(new Date(data.due_at as string));
-  notifyUser(data.payer_id as string, {
-    kind: "facture",
-    number: data.number as string,
-    amountChf: Number(data.amount_chf) || 0,
-    dueLabel,
-    invoiceId: data.id as string,
-  });
-}

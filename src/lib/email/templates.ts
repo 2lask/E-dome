@@ -27,7 +27,7 @@ export type Notice =
   | { kind: "paiement-declare"; netChf: number }
   /* Facture E-Dome (migration 019) : la part de 12 % d'une commission
      confirmée, au vendeur. Le lien mène à la facture avec sa QR-facture. */
-  | { kind: "facture"; number: string; amountChf: number; dueLabel: string; invoiceId: string }
+  | { kind: "facture"; number: string; amountChf: number; dueLabel: string; invoiceId: string; reminder?: boolean }
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
   | { kind: "message"; propertyTitle: string }
@@ -206,6 +206,22 @@ function draft(n: Notice): Draft {
         fundsNotice: true,
       };
     case "facture":
+      if (n.reminder)
+        return {
+          subject: `Rappel · Facture ${n.number} · ${chf(n.amountChf)} CHF`,
+          preheader: "Cette facture est arrivée à échéance.",
+          heading: "Petit rappel pour votre facture",
+          paragraphs: [
+            `La facture ${n.number} (${chf(n.amountChf)} CHF, la part d'E-Dome sur une commission réglée) était payable le ${n.dueLabel}.`,
+            "Si vous l'avez déjà payée, merci, et ne tenez pas compte de ce message. Sinon, la QR-facture est disponible sur E-Dome.",
+          ],
+          facts: [
+            { label: "Facture", value: n.number },
+            { label: "Montant", value: `${chf(n.amountChf)} CHF` },
+          ],
+          cta: { label: "Voir la facture", path: `/factures/${encodeURIComponent(n.invoiceId)}` },
+          reason: "une facture E-Dome à votre nom est arrivée à échéance.",
+        };
       return {
         subject: `Facture ${n.number} · ${chf(n.amountChf)} CHF`,
         preheader: "La part d'E-Dome sur une commission réglée, payable par QR-facture.",

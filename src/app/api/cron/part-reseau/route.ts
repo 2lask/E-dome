@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { closeMonth } from "@/lib/supabase/part-reseau-server";
+import { remindOverdueInvoices } from "@/lib/supabase/invoice-server";
 import { monthKey, shiftMonth } from "@/lib/part-reseau";
 
 /* ── /api/cron/part-reseau — clôture mensuelle de la Part du réseau ──────────
@@ -12,7 +13,8 @@ import { monthKey, shiftMonth } from "@/lib/part-reseau";
    classement. Idempotent : un mois clôturé n'est jamais recalculé.
    Aucun versement n'est déclenché : les montants restent « calcule » tant
    que le règlement du programme n'est pas validé. La réponse ne contient
-   que des compteurs. */
+   que des compteurs. Le même passage envoie un rappel unique pour chaque
+   facture E-Dome échue (le plan Vercel limite le nombre de tâches). */
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -25,7 +27,9 @@ async function handle(req: NextRequest) {
   if (!authorized) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const previous = shiftMonth(monthKey(new Date()), -1);
   const res = await closeMonth(previous);
-  return NextResponse.json({ mois: previous, ...res }, { status: res.ok ? 200 : 500 });
+  // Même passage quotidien : rappel unique des factures E-Dome échues (019).
+  const factures = await remindOverdueInvoices();
+  return NextResponse.json({ mois: previous, ...res, factures }, { status: res.ok ? 200 : 500 });
 }
 
 export const GET = handle;
