@@ -506,3 +506,15 @@ commissions en pourcentage :
   mentionner le cookie et sa finalité dans la politique de confidentialité ;
   faut-il un bandeau de consentement ? (cookie fonctionnel/statistique interne).
 - **TVA** sur la part E-Dome dès le seuil applicable.
+
+## Ajouts du 5 décembre 2026
+
+1. **La Part du réseau** (CGU §7 bis, docs/PROPRIETE-COMMUNAUTAIRE.md, V3).
+   - Vérifier que la redistribution de 20 % du revenu selon un classement n'est ni un jeu d'argent au sens de la LJAr (pas de mise, pas de hasard), ni une offre de valeurs mobilières (LSFin), ni un placement collectif (LPCC).
+   - Préciser la qualification fiscale et AVS des montants versés, ainsi que les attestations à remettre.
+   - Vérifier la validité de la clause de restitution en cas de fraude.
+2. **Facturation de la part E-Dome** (CGU §8) : facture au vendeur à 30 jours, conservation 10 ans. Questions à poser :
+   - les mentions obligatoires d'une facture (raison sociale, IDE) ;
+   - l'assujettissement TVA (seuil de 100'000 CHF, art. 10 LTVA) ;
+   - les intérêts moratoires éventuels.
+3. **Désabonnement en un clic** : les alertes de recherche sont suspendues, jamais supprimées. Conformité LPD à confirmer.
