@@ -27,10 +27,7 @@ export default async function GagnerPage() {
   if (user) {
     const [dash, payout, pool] = await Promise.all([getDashboard(30), getMyPayout(), loadPoolSummary(user.id)]);
     return (
-      <>
-        <PoolStrip summary={pool} className="mx-auto mb-6 w-full max-w-6xl" />
-        <ApporteurHub offers={offers} stats={dash?.apporteur ?? null} payout={payout} />
-      </>
+      <ApporteurHub offers={offers} stats={dash?.apporteur ?? null} payout={payout} poolStrip={<PoolStrip summary={pool} />} />
     );
   }
   const pool = await loadPoolSummary(null);

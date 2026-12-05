@@ -103,20 +103,42 @@ export function DashboardView({ data, period, titles, initialTab }: { data: Dash
       />
 
       {!s && !a ? (
-        <section className="grid gap-3 sm:gap-4 md:grid-cols-2">
-          <Card className="p-5 sm:p-6">
-            <Plus className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 className="mt-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em]">Vous vendez ou louez ?</h2>
-            <p className="mt-1.5 max-w-prose text-[14px] leading-relaxed text-muted-foreground">Publiez avec photos et vidéo, proposez une commission : vues, leads et ventes s&apos;affichent ici en direct.</p>
-            <Button asChild className="mt-5"><Link href="/publier">Publier un bien <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
-          </Card>
-          <Card className="p-5 sm:p-6">
-            <Megaphone className="h-5 w-5 text-muted-foreground" aria-hidden />
-            <h2 className="mt-4 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em]">Vous connaissez du monde ?</h2>
-            <p className="mt-1.5 max-w-prose text-[14px] leading-relaxed text-muted-foreground">Prenez votre lien sur un bien à commission, partagez-le : chaque clic, lead et vente est suivi ici.</p>
-            <Button asChild variant="outline" className="mt-5"><Link href="/explorer?prime=1">Trouver un bien à recommander <ArrowRight className="h-4 w-4" aria-hidden /></Link></Button>
-          </Card>
-        </section>
+        <div className="space-y-6">
+          {/* Aperçu honnête : les chiffres que l'écran suivra, encore vides. */}
+          <section aria-label="Vos chiffres, dès la première activité" className="overflow-hidden rounded-xl border bg-card">
+            <dl className="grid grid-cols-2 md:grid-cols-4 [&>*]:border-border max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(odd)]:border-r md:[&>*+*]:border-l">
+              {["Vues", "Leads", "Ventes", "Commissions"].map((l) => (
+                <div key={l} className="px-5 py-4 sm:px-6 sm:py-5">
+                  <dt className="text-[13px] text-muted-foreground">{l}</dt>
+                  <dd className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.02em] text-muted-foreground sm:text-[28px]">—</dd>
+                </div>
+              ))}
+            </dl>
+            <div className={cn(PX, "flex items-center gap-3 border-t bg-paper/60 py-3 text-[13px] text-muted-foreground")}>
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-border-strong" aria-hidden />
+              Vos chiffres s&apos;afficheront ici en direct, dès votre premier bien publié ou votre premier lien partagé.
+            </div>
+          </section>
+
+          <section className="grid gap-3 sm:gap-4 md:grid-cols-2" aria-label="Pour commencer">
+            <StartPath
+              n="01"
+              icon={Plus}
+              title="Vous vendez ou louez ?"
+              text="Publiez avec photos et vidéo, proposez une commission : vues, leads et ventes s'affichent ici en direct."
+            >
+              <Button asChild className="group"><Link href="/publier">Publier un bien <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden /></Link></Button>
+            </StartPath>
+            <StartPath
+              n="02"
+              icon={Megaphone}
+              title="Vous connaissez du monde ?"
+              text="Prenez votre lien sur un bien à commission, partagez-le : chaque clic, lead et vente est suivi ici."
+            >
+              <Button asChild variant="outline" className="group"><Link href="/explorer?prime=1">Trouver un bien à recommander <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden /></Link></Button>
+            </StartPath>
+          </section>
+        </div>
       ) : !showApports && s ? (
         <SellerPanel s={s} titles={titles} linkIds={data.linkIds} period={period} />
       ) : a ? (
@@ -553,6 +575,22 @@ function Cell({ label, value, commission = false }: { label: string; value: stri
       <dt className="text-[12px] text-muted-foreground">{label}</dt>
       <dd className={cn("mt-0.5 whitespace-nowrap font-semibold tabular-nums", commission ? "text-laiton" : "text-foreground")}>{value}</dd>
     </div>
+  );
+}
+
+function StartPath({ n, icon: Icon, title, text, children }: { n: string; icon: React.ComponentType<{ className?: string }>; title: string; text: string; children: React.ReactNode }) {
+  return (
+    <Card className="flex flex-col p-5 sm:p-6">
+      <div className="flex items-center justify-between">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg border bg-paper" aria-hidden>
+          <Icon className="h-4 w-4 text-muted-foreground" />
+        </span>
+        <span className="num text-[12px] font-medium text-muted-foreground" aria-hidden>{n}</span>
+      </div>
+      <h2 className="mt-5 text-[18px] font-semibold leading-[1.3] tracking-[-0.01em]">{title}</h2>
+      <p className="mt-1.5 max-w-prose flex-1 text-[14px] leading-relaxed text-muted-foreground">{text}</p>
+      <div className="mt-5">{children}</div>
+    </Card>
   );
 }
 

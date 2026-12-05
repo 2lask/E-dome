@@ -23,8 +23,10 @@ export function PoolSimulator() {
 
   return (
     <div className="rounded-xl border bg-card p-5 sm:p-6">
-      <p className="eyebrow mb-1">Simulation</p>
-      <h3 className="text-[17px] font-semibold tracking-[-0.01em]">Et si E-Dome encaissait…</h3>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Et si E-Dome encaissait…</h3>
+        <span className="rounded-md bg-subtle px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Simulation</span>
+      </div>
 
       <div className="mt-5 space-y-6">
         <div>
@@ -40,7 +42,7 @@ export function PoolSimulator() {
             step={1}
             value={rIdx}
             onChange={(e) => setRIdx(Number(e.target.value))}
-            className="mt-2 w-full accent-[var(--leman)]"
+            className="mt-3 h-6 w-full cursor-pointer accent-[var(--leman)] max-md:h-11"
             aria-valuetext={`${formatNumber(revenue)} CHF`}
           />
           <p className="mt-1 text-[12px] text-muted-foreground">
@@ -61,13 +63,13 @@ export function PoolSimulator() {
             step={1}
             value={rank}
             onChange={(e) => setRank(Number(e.target.value))}
-            className="mt-2 w-full accent-[var(--leman)]"
+            className="mt-3 h-6 w-full cursor-pointer accent-[var(--leman)] max-md:h-11"
           />
         </div>
 
-        <div className="rounded-lg bg-paper px-4 py-4">
+        <div className="rounded-lg border bg-paper px-4 py-4">
           <p className="text-[13px] text-muted-foreground">Ce mois-là, le {r === 1 ? "1er" : `${r}e`} toucherait</p>
-          <p className="num mt-1 text-[32px] font-semibold leading-none tracking-[-0.02em] text-laiton">
+          <p className="num mt-1 text-[36px] font-semibold leading-none tracking-[-0.03em] text-laiton">
             {mine > 0 ? `${formatNumber(mine, mine < 100 ? 2 : 0)} CHF` : "—"}
           </p>
           {mine === 0 && (
@@ -75,7 +77,7 @@ export function PoolSimulator() {
               Place pas encore ouverte : {places} places sont payées avec cette cagnotte.
             </p>
           )}
-          <p className="mt-3 text-[12px] text-muted-foreground">
+          <p className="mt-3 border-t pt-3 text-[12px] text-muted-foreground">
             Podium : 1er {formatNumber(amountForRank(pool, 1))} CHF · 2e {formatNumber(amountForRank(pool, 2))} CHF · 3e{" "}
             {formatNumber(amountForRank(pool, 3))} CHF
           </p>

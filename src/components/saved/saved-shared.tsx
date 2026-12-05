@@ -41,9 +41,11 @@ export function SavedTabs({ active, alertCount = 0 }: { active: "favoris" | "ale
     cassée, et sans jargon technique (docs/CRITIQUE-DESIGN.md, n° 9). */
 export function MigrationNotice({ what }: { what: string }) {
   return (
-    <div role="status" className="mt-8 flex items-start gap-3">
-      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0">
+    <div role="status" className="mt-8 flex items-start gap-4 rounded-xl border bg-card p-5 sm:p-6">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border bg-paper" aria-hidden>
+        <Clock className="h-4 w-4 text-muted-foreground" />
+      </span>
+      <div className="min-w-0 pt-0.5">
         <p className="text-[15px] font-semibold leading-snug">{what} arrivent très bientôt</p>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted-foreground">
           Cette fonction arrive très bientôt. Vous n&apos;avez rien à faire : elle s&apos;activera d&apos;elle-même, et
@@ -56,7 +58,7 @@ export function MigrationNotice({ what }: { what: string }) {
 
 export function LoadError({ title }: { title: string }) {
   return (
-    <div role="alert" className="mt-8 flex items-start gap-3 rounded-xl border bg-card p-5">
+    <div role="alert" className="mt-8 flex items-start gap-3 rounded-xl border bg-card p-5 sm:p-6">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-hidden />
       <div className="min-w-0">
         <p className="text-[15px] font-semibold leading-snug">{title}</p>

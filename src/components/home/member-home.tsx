@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import {
-  ArrowRight, Coins, Inbox, ImageOff, Gift, Check, Circle, Plus, Compass, Building2, UserRound, BarChart3,
+  ArrowRight, ArrowUpRight, Coins, Inbox, ImageOff, Gift, Check, Circle, Plus, Compass, Building2, UserRound, BarChart3,
   CalendarDays, MessageSquareText, Send,
 } from "lucide-react";
 import { CopilotButton } from "@/components/home/copilot-button";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { StatCard } from "@/components/ui/stat-card";
 import { apporteurNetChf, primeEligible, type MyIntroduction, type MyPrime, type MyProperty } from "@/lib/my-property";
 import type { Demande, PendingIntroduction } from "@/lib/demandes";
 import type { SentDemande } from "@/lib/supabase/inquiry-thread-actions";
@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
    faire maintenant, puis l'état réel du compte. Tout est calculé à partir de
    la base — un compte neuf voit des zéros et un chemin pour démarrer.
 
-   Présentation (DESIGN.md §5.0, §5.10) : PageHeader · StatGrid · liste « À
+   Présentation (DESIGN.md §5.0, §5.10) : PageHeader · rangée de chiffres en un bloc divisé (Stripe) · liste « À
    faire » dans une carte ; en colonne, le démarrage et les raccourcis. */
 
 const chf = (n: number) => `${formatNumber(n)} CHF`;
@@ -171,7 +171,7 @@ export function MemberHome({
       />
 
       <h2 className="sr-only">Chiffres clés</h2>
-      <StatGrid>
+      <div className="grid grid-cols-2 overflow-hidden rounded-xl border bg-card md:grid-cols-4 [&>*]:border-border max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(odd)]:border-r md:[&>*+*]:border-l">
         <StatLink href="/mes-biens" icon={Building2} label="Biens en ligne" value={String(online.length)} />
         <StatLink href="/demandes" icon={Inbox} label="Demandes ouvertes" value={String(openDemandes.length)} />
         <StatLink href="/mes-biens" icon={Gift} label="Commissions actives" value={String(activePrimes.length)} />
@@ -183,7 +183,7 @@ export function MemberHome({
           hint="Net, mises en relation acceptées"
           commission={dueNet > 0}
         />
-      </StatGrid>
+      </div>
 
       {poolStrip && <div className="mt-6">{poolStrip}</div>}
 
@@ -219,14 +219,16 @@ export function MemberHome({
                   <li key={t.key}>
                     <Link
                       href={t.href}
-                      className="group flex items-start gap-3.5 px-5 py-4 transition-colors duration-150 hover:bg-subtle/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
+                      className="group flex items-start gap-3.5 px-5 py-3.5 transition-colors duration-150 hover:bg-subtle/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-6"
                     >
-                      <t.icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-paper" aria-hidden>
+                        <t.icon className="h-4 w-4 text-muted-foreground" />
+                      </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-[14px] font-medium text-foreground">{t.title}</span>
                         <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{t.hint}</span>
                       </span>
-                      <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
+                      <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden />
                     </Link>
                   </li>
                 ))}
@@ -318,15 +320,20 @@ function StatLink({
   return (
     <Link
       href={href}
-      className="group block min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group relative block min-w-0 transition-colors duration-150 hover:bg-subtle/50 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
     >
       <StatCard
+        bare
         icon={icon}
         label={label}
         value={value}
         hint={hint}
         tone={commission ? "commission" : "default"}
-        className="h-full transition-colors duration-150 group-hover:border-border-strong"
+        className="px-3.5 py-4 sm:p-5"
+      />
+      <ArrowUpRight
+        className="absolute right-3 top-3 h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+        aria-hidden
       />
     </Link>
   );

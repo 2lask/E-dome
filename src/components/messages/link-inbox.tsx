@@ -121,13 +121,33 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
 
   if (threads.length === 0) {
     return (
-      <EmptyState
-        icon={MessageSquare}
-        title="Aucune conversation pour l'instant"
-        description="Une conversation s'ouvre dès qu'un apporteur prend son lien sur l'un de vos biens, ou que vous prenez le vôtre sur un bien à commission."
-        action={{ label: "Trouver un bien à recommander", href: "/apporteurs#biens" }}
-        className="items-start rounded-none border-x-0 border-b-0 bg-transparent px-0 py-8 text-left"
-      />
+      <div className="grid overflow-hidden rounded-xl border bg-card md:min-h-[420px] md:grid-cols-[320px_minmax(0,1fr)]">
+        {/* Volet liste, vide : la silhouette de la messagerie, sans faux contenu. */}
+        <div className="hidden flex-col border-r md:flex" aria-hidden>
+          <div className="flex h-14 shrink-0 items-center justify-between border-b px-4">
+            <span className="text-sm font-semibold">Conversations</span>
+            <span className="text-[13px] tabular-nums text-muted-foreground">0</span>
+          </div>
+          <ul className="divide-y">
+            {[0.9, 0.7, 0.5].map((o) => (
+              <li key={o} className="flex items-center gap-3 px-4 py-3.5" style={{ opacity: o }}>
+                <span className="h-9 w-9 shrink-0 rounded-full bg-subtle" />
+                <span className="flex-1 space-y-2">
+                  <span className="block h-2.5 w-2/3 rounded-full bg-subtle" />
+                  <span className="block h-2 w-5/6 rounded-full bg-subtle" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <EmptyState
+          icon={MessageSquare}
+          title="Aucune conversation pour l'instant"
+          description="Une conversation s'ouvre dès qu'un apporteur prend son lien sur l'un de vos biens, ou que vous prenez le vôtre sur un bien à commission."
+          action={{ label: "Trouver un bien à recommander", href: "/apporteurs#biens" }}
+          className="rounded-none border-0 bg-transparent py-14"
+        />
+      </div>
     );
   }
 
