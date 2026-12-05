@@ -44,7 +44,9 @@ export type Notice =
   /* Alerte de recherche (migration 015) : les titres des nouveaux biens (5
      au plus dans l'e-mail), leur nombre total, et la recherche à ouvrir
      (chaîne de requête canonique de l'Explorer, contrôlée ici). */
-  | { kind: "alerte-recherche"; alertLabel: string; titles: string[]; total: number; query: string };
+  | { kind: "alerte-recherche"; alertLabel: string; titles: string[]; total: number; query: string;
+      /** Désabonnement en un clic (RFC 8058) : l'alerte et son jeton signé. */
+      alertId?: string; unsubToken?: string };
 
 export type NoticeKind = Notice["kind"];
 
@@ -86,6 +88,8 @@ interface Draft {
   fundsNotice?: boolean;
   /** Non transactionnel : un en-tête List-Unsubscribe vers ce chemin. */
   unsubscribePath?: string;
+  /** Le chemin accepte un POST sans connexion (RFC 8058, « One-Click »). */
+  oneClick?: boolean;
 }
 
 function draft(n: Notice): Draft {
@@ -326,7 +330,11 @@ function draft(n: Notice): Draft {
         cta: { label: "Voir les résultats", path: query ? `/explorer?${query}` : "/explorer" },
         reason: `vous avez créé l'alerte de recherche « ${short(n.alertLabel)} » sur E-Dome.`,
         extraLink: { label: "Gérer ou suspendre mes alertes", path: "/alertes" },
-        unsubscribePath: "/alertes",
+        unsubscribePath:
+          n.alertId && n.unsubToken && /^[0-9a-f-]{36}$/i.test(n.alertId) && /^[A-Za-z0-9_-]{8,64}$/.test(n.unsubToken)
+            ? `/api/desabonnement?a=${n.alertId}&t=${n.unsubToken}`
+            : "/alertes",
+        oneClick: Boolean(n.alertId && n.unsubToken),
       };
     }
     case "demenagement": {
@@ -372,6 +380,9 @@ export function buildEmail(n: Notice, siteUrl: string): Email {
     siteUrl: abs("/"),
   });
   const email: Email = { subject: d.subject, text, html };
-  if (d.unsubscribePath) email.headers = { "List-Unsubscribe": `<${abs(d.unsubscribePath)}>` };
+  if (d.unsubscribePath) {
+    email.headers = { "List-Unsubscribe": `<${abs(d.unsubscribePath)}>` };
+    if (d.oneClick) email.headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+  }
   return email;
 }

@@ -5,6 +5,7 @@ import { deliverNow, isEmailConfigured } from "@/lib/email/notify";
 import { alertFilters, isAlertDue, notifyBaseline } from "@/lib/alerts";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { serializeExplorerParams } from "@/lib/explorer-params";
+import { alertToken } from "@/lib/unsubscribe";
 
 /* ── /api/cron/alertes — e-mails des alertes de recherche (migration 015) ────
 
@@ -80,6 +81,8 @@ async function handle(req: NextRequest) {
       titles: res.items.map((p) => p.title),
       total: res.total,
       query: serializeExplorerParams(filters),
+      alertId: a.id,
+      unsubToken: alertToken(a.id) ?? undefined,
     });
     if (!sent) continue;
     envoyes++;
