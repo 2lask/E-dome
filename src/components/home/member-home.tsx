@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatNumber } from "@/lib/format";
 import {
   ArrowRight, ArrowUpRight, Coins, Inbox, ImageOff, Gift, Check, Circle, Plus, Compass, Building2, UserRound, BarChart3,
-  CalendarDays, MessageSquareText, Send,
+  CalendarDays, MessageSquareText, Send, FileText,
 } from "lucide-react";
 import { CopilotButton } from "@/components/home/copilot-button";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,7 @@ export function MemberHome({
   settlementTodos = 0,
   sent = [],
   poolStrip,
+  openInvoices = 0,
 }: {
   user: SessionUser;
   biens: MyProperty[];
@@ -60,6 +61,8 @@ export function MemberHome({
   pendingAnswers?: number;
   /** Règlements à payer ou à confirmer. */
   settlementTodos?: number;
+  /** Factures E-Dome à payer (migration 019). */
+  openInvoices?: number;
   /** Bandeau « La Part du réseau » (cagnotte du mois, ma place). */
   poolStrip?: React.ReactNode;
   /** Mes demandes envoyées (côté acheteur ou locataire) : réponses et créneaux. */
@@ -88,6 +91,12 @@ export function MemberHome({
       key: "settle", href: "/reglements", icon: Coins, prime: true,
       title: `${settlementTodos} règlement${settlementTodos > 1 ? "s" : ""} à traiter`,
       hint: "Une commission à verser, ou un paiement reçu à confirmer.",
+    });
+  if (openInvoices > 0)
+    todos.push({
+      key: "invoices", href: "/factures", icon: FileText,
+      title: `${openInvoices} facture${openInvoices > 1 ? "s" : ""} E-Dome à payer`,
+      hint: "La part d'E-Dome sur une commission réglée. Scannez la QR-facture avec votre application bancaire.",
     });
   /* Côté acheteur ou locataire : la réponse du propriétaire et les créneaux
      proposés vivent dans Mes demandes (docs/DECOUVERTE-FONCTIONS.md). */
@@ -138,7 +147,7 @@ export function MemberHome({
 
   /* ── Bien démarrer (checklist d'activation) ───────────────────────────── */
   const steps = [
-    { done: Boolean(user.bio && user.city), label: "Compléter mon profil", href: "/profil", icon: UserRound },
+    { done: Boolean(user.bio && user.city), label: "Compléter mon profil", href: "/parametres", icon: UserRound },
     { done: online.length > 0, label: "Publier mon premier bien", href: "/publier", icon: Plus },
     { done: activePrimes.length > 0, label: "Proposer une commission sur un bien", href: "/mes-biens", icon: Gift },
     { done: intros.length > 0, label: "Partager un premier lien d'apporteur", href: "/apporteurs", icon: Coins },

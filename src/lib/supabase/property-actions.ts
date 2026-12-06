@@ -158,8 +158,8 @@ function swissOf(r: Row) {
   };
 }
 
-/* Lecture PUBLIQUE : la rue sans numéro, jamais l'adresse exacte (promesse
-   de la fiche d'un bien). Seul le propriétaire voit son adresse complète. */
+/* Lecture publique : la rue sans numéro. Le numéro n'est plus enregistré
+   (021) ; ce filtre couvre les annonces antérieures à la migration. */
 function mapPublicRow(r: Row): MyProperty {
   const p = mapRow(r);
   return { ...p, address: r.address ? stripHouseNumber(r.address) || undefined : undefined };
@@ -331,7 +331,7 @@ export async function createMyProperty(
     currency: input.currency ?? "CHF",
     city: input.city,
     country: input.country ?? "Suisse",
-    address: input.address || null,
+    address: stripHouseNumber(input.address ?? "") || null, // jamais le numéro (021)
     images: input.images ?? [],
     videos: input.videos ?? [],
     bedrooms: Math.max(0, Math.round(input.bedrooms)),
@@ -416,7 +416,7 @@ export async function updateMyProperty(
     transaction_type: input.transactionType,
     price: Math.max(0, Math.round(input.price)),
     city: input.city,
-    address: input.address || null,
+    address: stripHouseNumber(input.address ?? "") || null, // jamais le numéro (021)
     images: input.images ?? [],
     ...(input.videos ? { videos: input.videos.slice(0, 3) } : {}),
     bedrooms: Math.max(0, Math.round(input.bedrooms)),
@@ -527,10 +527,7 @@ export async function getPublicProperty(id: string): Promise<MyProperty | null> 
   if (error || !data) return null;
   /* PostgREST infère l'hôte joint comme un tableau ; à l'exécution, une
      relation « plusieurs-à-un » renvoie bien un objet unique. */
-  const row = data as unknown as Row;
-  // Le propriétaire (formulaire de modification) garde son adresse complète.
-  const { data: { user } } = await supabase.auth.getUser();
-  return user && user.id === row.host_id ? mapRow(row) : mapPublicRow(row);
+  return mapPublicRow(data as unknown as Row);
 }
 
 /** D'où vient le point d'un bien (rue, NPA, commune), pour le zoom de la

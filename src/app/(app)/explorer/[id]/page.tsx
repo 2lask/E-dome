@@ -458,7 +458,9 @@ export default async function BienPage({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={sellerAvatar} alt="" className="h-11 w-11 shrink-0 rounded-full border object-cover" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{sellerName}</p>
+                <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">
+                  {p.hostId ? <Link href={`/profil/${p.hostId}`} className="underline-offset-4 hover:underline">{sellerName}</Link> : sellerName}
+                </p>
                 <p className="text-[12.5px] text-muted-foreground">Propriétaire · vend sans agence</p>
               </div>
             </div>

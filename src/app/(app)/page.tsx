@@ -11,6 +11,7 @@ import { listAnswersToMe } from "@/lib/supabase/search-actions";
 import { listMySentDemandes } from "@/lib/supabase/inquiry-thread-actions";
 import { VisitorHome } from "@/components/home/visitor-home";
 import { MemberHome } from "@/components/home/member-home";
+import { countMyOpenInvoices } from "@/lib/supabase/invoice-actions";
 import { PoolStrip } from "@/components/part-reseau/pool-strip";
 import { loadPoolSummary } from "@/lib/supabase/part-reseau-server";
 
@@ -39,7 +40,7 @@ export default async function HomePage() {
     return <>{STRUCTURED}<VisitorHome biens={biens} /></>;
   }
 
-  const [biens, primes, inbox, intros, answers, settlementTodos, sent, pool] = await Promise.all([
+  const [biens, primes, inbox, intros, answers, settlementTodos, sent, pool, openInvoices] = await Promise.all([
     listMyProperties(),
     listMyPrimes(),
     listMyDemandes(),
@@ -48,6 +49,7 @@ export default async function HomePage() {
     countMySettlementTodos(),
     listMySentDemandes(),
     loadPoolSummary(user.id),
+    countMyOpenInvoices(),
   ]);
 
   return (
@@ -61,6 +63,7 @@ export default async function HomePage() {
       pendingAnswers={answers.filter((a) => a.status === "proposee").length}
       settlementTodos={settlementTodos}
       sent={sent.demandes}
+      openInvoices={openInvoices}
       poolStrip={<PoolStrip summary={pool} />}
     />
   );

@@ -7,7 +7,7 @@
 -- ║  Idempotent : peut être rejoué sans risque. Fichier GÉNÉRÉ par            ║
 -- ║  scripts/build-migrations.mjs — modifier les migrations, pas ce fichier.  ║
 -- ╚══════════════════════════════════════════════════════════════════════════╝
--- Contenu : 002_demandes.sql, 003_storage.sql, 004_recherches.sql, 005_dossier.sql, 006_agences.sql, 007_demenagement.sql, 008_reglements.sql, 009_apport.sql, 010_parcours_vente.sql, 011_sources_trafic.sql, 012_messages_apport.sql, 013_format_suisse.sql, 014_confiance.sql, 015_favoris_alertes.sql, 016_echanges_visites.sql, 017_geolocalisation.sql, 018_part_reseau.sql, 019_factures.sql, 020_securite.sql
+-- Contenu : 002_demandes.sql, 003_storage.sql, 004_recherches.sql, 005_dossier.sql, 006_agences.sql, 007_demenagement.sql, 008_reglements.sql, 009_apport.sql, 010_parcours_vente.sql, 011_sources_trafic.sql, 012_messages_apport.sql, 013_format_suisse.sql, 014_confiance.sql, 015_favoris_alertes.sql, 016_echanges_visites.sql, 017_geolocalisation.sql, 018_part_reseau.sql, 019_factures.sql, 020_securite.sql, 021_vie_privee.sql
 
 -- ════════ 002_demandes.sql ════════
 -- ╔══════════════════════════════════════════════════════════════════════════╗
@@ -1922,6 +1922,10 @@ begin
   on conflict (settlement_id) do nothing;
 end $$;
 
+-- JAMAIS appelable par l'API (/rpc) : Supabase donne par défaut le droit
+-- d'exécution à tous, et n'importe qui aurait pu créer une fausse facture.
+revoke all on function public.edome_invoice_for(public.settlements) from public, anon, authenticated;
+
 create or replace function public.invoice_on_settlement_confirmed()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -1968,3 +1972,40 @@ create policy "inquiry_events_select_parties" on public.inquiry_events
 
 alter table public.properties drop constraint if exists properties_title_length;
 alter table public.properties add constraint properties_title_length check (char_length(title) <= 160) not valid;
+
+-- ════════ 021_vie_privee.sql ════════
+-- ╔══════════════════════════════════════════════════════════════════════════╗
+-- ║  021 — VIE PRIVÉE : aucun numéro de rue en base                           ║
+-- ╠══════════════════════════════════════════════════════════════════════════╣
+-- ║  `properties` est lisible par tous (annonces publiques), colonne          ║
+-- ║  `address` comprise : masquer le numéro à l'affichage ne suffisait pas,  ║
+-- ║  il restait lisible par l'API. Rien dans E-Dome n'a besoin du numéro     ║
+-- ║  (le géocodage l'ignore, le propriétaire le donne lui-même avant une     ║
+-- ║  visite) : il n'est plus enregistré. Un déclencheur le retire aussi des  ║
+-- ║  écritures faites sans passer par le site. Mêmes règles que              ║
+-- ║  `stripHouseNumber` (src/lib/geo.ts). Idempotent.                        ║
+-- ╚══════════════════════════════════════════════════════════════════════════╝
+
+create or replace function public.street_without_number(a text)
+returns text language sql immutable as $$
+  select nullif(trim(
+    regexp_replace(
+      regexp_replace(
+        trim(regexp_replace(split_part(a, ',', 1), '\s+', ' ', 'g')),
+        '^\d+\s?[a-z]?\s+', '', 'i'),
+      '\s+\d+\s?[a-z]?(\s?[-/]\s?\d+\s?[a-z]?)?$', '', 'i')
+  ), '')
+$$;
+
+create or replace function public.properties_strip_number()
+returns trigger language plpgsql as $$
+begin
+  new.address := public.street_without_number(new.address);
+  return new;
+end $$;
+drop trigger if exists properties_strip_number on public.properties;
+create trigger properties_strip_number before insert or update of address on public.properties
+  for each row execute function public.properties_strip_number();
+
+update public.properties set address = public.street_without_number(address)
+  where address is distinct from public.street_without_number(address);

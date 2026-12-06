@@ -95,9 +95,9 @@ export async function createInquiry(raw: z.input<typeof InquiryInput>): Promise<
   if (!prop) return { ok: false, error: "Ce bien n'existe plus." };
   if (prop.sold_to) return { ok: false, error: "Ce bien n'est plus disponible." };
   {
-    // Statut d'annonce (migration 013) : un bien retiré ne reçoit plus de demande.
+    // Statut d'annonce (migration 013) : un bien vendu ou loué ne reçoit plus de demande.
     const { data: st, error: stErr } = await admin.from("properties").select("listing_status").eq("id", prop.id).maybeSingle();
-    if (!stErr && st && ["retire", "vendu", "loue"].includes(String(st.listing_status))) return { ok: false, error: "Ce bien n'est plus disponible." };
+    if (!stErr && st && ["vendu", "loue"].includes(String(st.listing_status))) return { ok: false, error: "Ce bien n'est plus disponible." };
   }
 
   if (user && user.id === prop.host_id) return { ok: false, error: "C'est votre propre bien." };

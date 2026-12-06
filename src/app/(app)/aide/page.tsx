@@ -104,7 +104,7 @@ const SECTIONS: { title: string; items: { q: string; a: React.ReactNode }[] }[] 
       },
       {
         q: "Comment supprimer mon compte ?",
-        a: <>Écrivez-nous depuis la page <Link href="/contact" className="text-leman underline underline-offset-2">Contact</Link> : nous supprimons votre compte et vos données, sous réserve de ce que la loi nous oblige à conserver.</>,
+        a: <>Dans <Link href="/parametres?section=donnees" className="text-leman underline underline-offset-2">Réglages, Données et confidentialité</Link>. S&apos;il reste un règlement en cours, il faut d&apos;abord le terminer. Les factures sont conservées dix ans, comme la loi l&apos;exige. Vous pouvez aussi y télécharger une copie de vos données.</>,
       },
     ],
   },

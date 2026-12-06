@@ -71,7 +71,7 @@ const SECTIONS = [
 
 **Classement (La Part du réseau) :** points calculés à partir de vos règlements confirmés ; votre rang et un nom court (« Léa M. ») sont visibles par les membres connectés.
 
-**Mesure d'audience interne :** vues, partages et contacts sur une annonce, rattachés à un identifiant aléatoire stocké dans un cookie, jamais à votre adresse IP. Pour limiter les abus des formulaires, nous conservons au plus 24 heures une empreinte chiffrée et salée de l'adresse IP, qui ne permet pas de la retrouver.`,
+**Mesure d'audience interne :** vues, partages et contacts sur une annonce, rattachés à un identifiant aléatoire stocké dans un cookie, jamais à votre adresse IP. Pour limiter les abus des formulaires, nous conservons au plus 48 heures une empreinte chiffrée et salée de l'adresse IP, qui ne permet pas de la retrouver.`,
   },
   {
     id: "manifestations-interet",
@@ -124,7 +124,7 @@ Nous ne vendons jamais vos données. Tout transfert hors de Suisse ou de l'UE/EE
     content: `Vos données sont conservées le temps nécessaire :
 - **Compte et annonces :** tant que le compte existe ; supprimés à la suppression du compte, sauf ce que la loi impose de garder.
 - **Factures et pièces comptables :** 10 ans (art. 958f CO), même après la suppression du compte.
-- **Empreintes anti-abus :** 24 heures au plus.
+- **Empreintes anti-abus :** 48 heures au plus.
 - **Mesure d'audience interne :** 26 mois au plus.
 - **Messages et demandes :** tant que l'une des parties garde son compte.`,
   },

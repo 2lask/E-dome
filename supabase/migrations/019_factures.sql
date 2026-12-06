@@ -57,6 +57,10 @@ begin
   on conflict (settlement_id) do nothing;
 end $$;
 
+-- JAMAIS appelable par l'API (/rpc) : Supabase donne par défaut le droit
+-- d'exécution à tous, et n'importe qui aurait pu créer une fausse facture.
+revoke all on function public.edome_invoice_for(public.settlements) from public, anon, authenticated;
+
 create or replace function public.invoice_on_settlement_confirmed()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin

@@ -142,7 +142,7 @@ test("P4a.5 — restriction France : Hélène ne touche jamais de prime biens, e
   assert.equal(guard.ok, false);
   assert.equal(!guard.ok && guard.reason, "country");
   /* La fiche publique et l'espace apporteur portent la mention. */
-  assert.match(readFileSync("src/app/(app)/profil/[id]/page.tsx", "utf8"), /PrimeCountryNotice/);
+  assert.match(readFileSync("src/components/profile/demo-profile.tsx", "utf8"), /PrimeCountryNotice/);
   assert.match(readFileSync("src/components/business/apporteur-summary.tsx", "utf8"), /Affiliation biens indisponible/);
 });
 

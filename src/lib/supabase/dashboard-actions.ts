@@ -1,5 +1,6 @@
 "use server";
 
+import { fetchAll } from "./fetch-all";
 import { createClient } from "./server";
 import { coverOf } from "../my-property";
 import type { CommissionTerms } from "../commission";
@@ -92,13 +93,13 @@ export async function getDashboard(period: Period): Promise<Dashboard | null> {
   let ready = true;
   let events: EventRow[] = [];
   if (ids.length) {
-    const q = (cols: string) => supabase
+    const q = (cols: string) => fetchAll((from, to) => supabase
       .from("property_events")
       .select(cols)
       .in("property_id", ids)
       .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(20000);
+      .order("id", { ascending: false })
+      .range(from, to), 20000);
     /* `source` arrive avec la migration 011 : sans elle, on lit sans. */
     let ev = await q(`${EV_COLS}, source`);
     if (ev.error) ev = await q(EV_COLS);
@@ -130,7 +131,7 @@ export async function getDashboard(period: Period): Promise<Dashboard | null> {
     linkIds = links.map((l) => l.id);
     const [ev, ld] = await Promise.all([
       (async () => {
-        const q = (cols: string) => supabase.from("property_events").select(cols).in("link_id", linkIds).gte("created_at", since).limit(20000);
+        const q = (cols: string) => fetchAll((from, to) => supabase.from("property_events").select(cols).in("link_id", linkIds).gte("created_at", since).order("id").range(from, to), 20000);
         const r = await q(`${EV_COLS}, source`);
         return r.error ? q(EV_COLS) : r;
       })(),

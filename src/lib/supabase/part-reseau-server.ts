@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "./admin";
+import { fetchAll } from "./fetch-all";
 import {
   POOL_RATE, computeScores, distribute, monthKey, monthLabel, monthStart, publicName, revenueOfMonth, shiftMonth,
   type Distribution, type MemberScore, type ScoreSettlement,
@@ -51,12 +52,13 @@ export interface Board {
 const EMPTY_DIST: Distribution = { poolChf: 0, places: 0, allocations: [], carryOverChf: 0 };
 
 async function loadSettlements(admin: NonNullable<ReturnType<typeof createAdminClient>>, since: Date) {
-  const { data, error } = await admin
+  const { data, error } = await fetchAll((from, to) => admin
     .from("settlements")
     .select("id, payer_id, payee_id, fee_chf, source_kind, confirmed_at, created_at")
     .eq("status", "confirmed")
     .gte("confirmed_at", since.toISOString())
-    .limit(20000);
+    .order("id")
+    .range(from, to));
   if (error) return { ok: false as const, missing: MISSING.includes(error.code ?? "") };
   const list: ScoreSettlement[] = (data ?? []).map((r) => ({
     id: r.id as string,
@@ -73,19 +75,21 @@ async function loadSettlements(admin: NonNullable<ReturnType<typeof createAdminC
 async function loadCarry(admin: NonNullable<ReturnType<typeof createAdminClient>>, key: string) {
   const prev = await admin.from("pool_periods").select("carry_over_chf").eq("month", shiftMonth(key, -1)).maybeSingle();
   if (prev.error) return { ready: false, carryIn: 0, paid: {} as Record<string, number> };
-  const { data } = await admin
+  const { data, error } = await fetchAll((from, to) => admin
     .from("pool_payouts")
     .select("user_id, amount_chf, status")
     .gte("month", shiftMonth(key, -11))
     .lt("month", key)
     .neq("status", "annule")
-    .limit(50000);
+    .order("id")
+    .range(from, to));
+  // Sans le déjà-touché, le plafond serait faux : on refuse de calculer.
+  if (error) throw new Error("Part du réseau : montants déjà attribués illisibles.");
   const paid: Record<string, number> = {};
   for (const r of data ?? []) paid[r.user_id as string] = (paid[r.user_id as string] ?? 0) + (Number(r.amount_chf) || 0);
   return { ready: true, carryIn: Number(prev.data?.carry_over_chf) || 0, paid };
 }
 
-/** Calcul complet d'un mois (direct ou clôture). */
 /**
  * Revenu ENCAISSÉ du mois : les factures E-Dome payées (migration 019), dès
  * que la facturation est active (coordonnées EDOME_PAYOUT_IBAN… présentes).
@@ -95,17 +99,19 @@ async function loadCarry(admin: NonNullable<ReturnType<typeof createAdminClient>
 async function paidRevenue(admin: NonNullable<ReturnType<typeof createAdminClient>>, key: string): Promise<number | null> {
   const e = process.env;
   if (!e.EDOME_PAYOUT_IBAN || !e.EDOME_PAYOUT_HOLDER || !e.EDOME_BILLING_POSTCODE || !e.EDOME_BILLING_TOWN) return null;
-  const { data, error } = await admin
+  const { data, error } = await fetchAll((from, to) => admin
     .from("edome_invoices")
     .select("amount_chf")
     .eq("status", "payee")
     .gte("paid_at", monthStart(key).toISOString())
     .lt("paid_at", monthStart(shiftMonth(key, 1)).toISOString())
-    .limit(20000);
+    .order("id")
+    .range(from, to));
   if (error) return null;
   return Math.round((data ?? []).reduce((t, r) => t + (Number(r.amount_chf) || 0), 0) * 100) / 100;
 }
 
+/** Calcul complet d'un mois (direct ou clôture). */
 export async function computeMonth(key: string): Promise<{
   ready: boolean; revenueChf: number; carryInChf: number; dist: Distribution; scores: MemberScore[]; historyReady: boolean;
   /** Vrai : revenu réellement encaissé (factures payées) ; faux : estimation. */
@@ -123,7 +129,9 @@ export async function computeMonth(key: string): Promise<{
      un règlement fictif sans jamais payer les 12 % et capter la cagnotte. */
   let counted = res.list;
   if (paid !== null) {
-    const { data: inv } = await admin.from("edome_invoices").select("settlement_id").eq("status", "payee").not("settlement_id", "is", null).limit(50000);
+    const { data: inv, error: invErr } = await fetchAll((from, to) => admin
+      .from("edome_invoices").select("settlement_id").eq("status", "payee").not("settlement_id", "is", null).order("id").range(from, to));
+    if (invErr) throw new Error("Part du réseau : factures payées illisibles.");
     const ok = new Set((inv ?? []).map((r) => r.settlement_id as string));
     counted = res.list.filter((s) => s.id && ok.has(s.id));
   }

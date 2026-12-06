@@ -8,7 +8,6 @@ import type { Profile } from "./profile-types";
 import type { SessionUser } from "./session-user";
 import { DEFAULT_PROFILE } from "./profile-data";
 import { profileFromCurrentUser } from "./current-user-profile";
-import { saveMyProfile } from "./supabase/profile-actions";
 import { DEFAULT_REFERRAL_LINKS } from "./referral-links";
 import { followingOf } from "./demo/social";
 import { actorSummary } from "./demo/actors";
@@ -206,12 +205,13 @@ export function AppProvider({
         if (Array.isArray(parsed)) setReferralLinks(parsed);
       }
 
-      /* Profil : pour un compte connecté, la base est SON compte (identité
-         réelle) et les édits sont stockés PAR UTILISATEUR ; sinon, la démo.
-         (La persistance serveur en base arrive à l'étape suivante.) */
-      const profileBase = currentUser ? profileFromCurrentUser(currentUser) : DEFAULT_PROFILE;
-      const profileKey = currentUser ? `profile_${currentUser.id}` : "profile";
-      const storedProfile = localStorage.getItem(`${STORAGE_PREFIX}${profileKey}`);
+      /* Profil d'un compte connecté : la BASE fait foi (currentUser). Aucune
+         copie locale : relue puis renvoyée à l'ouverture, elle écrasait les
+         changements faits sur un autre appareil. Le stockage local ne sert
+         qu'à la démonstration sans compte. */
+      const profileBase = DEFAULT_PROFILE;
+      const storedProfile = currentUser ? null : localStorage.getItem(`${STORAGE_PREFIX}profile`);
+      if (currentUser) localStorage.removeItem(`${STORAGE_PREFIX}profile_${currentUser.id}`);
       if (storedProfile) {
         const parsed = JSON.parse(storedProfile) as Partial<Profile>;
         const migratedRoles = Array.isArray(parsed.roles) ? migrateLegacyRoles(parsed.roles) : null;
@@ -265,27 +265,8 @@ export function AppProvider({
   }, [referralLinks, mounted]);
 
   useEffect(() => {
-    if (!mounted) return;
-    persist(currentUser ? `profile_${currentUser.id}` : "profile", JSON.stringify(profile));
-  }, [profile, mounted, currentUser]);
-
-  /* Connecté : on enregistre aussi le profil EN BASE (débattu), pour que les
-     réglages de compte soient sauvegardés sur le compte, pas seulement dans ce
-     navigateur. La RLS limite l'écriture à sa propre ligne. */
-  useEffect(() => {
-    if (!mounted || !currentUser) return;
-    const t = setTimeout(() => {
-      void saveMyProfile({
-        firstName: profile.firstName,
-        lastName: profile.lastName,
-        avatar: profile.avatar,
-        city: profile.location.city,
-        country: profile.location.country,
-        bio: profile.about,
-        roles: profile.roles,
-      });
-    }, 900);
-    return () => clearTimeout(t);
+    if (!mounted || currentUser) return;
+    persist("profile", JSON.stringify(profile));
   }, [profile, mounted, currentUser]);
 
   useEffect(() => {

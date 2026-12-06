@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isCronAuthorized } from "@/lib/cron-auth";
 import { closeMonth } from "@/lib/supabase/part-reseau-server";
 import { remindOverdueInvoices } from "@/lib/supabase/invoice-server";
+import { purgeOldTraces } from "@/lib/supabase/retention";
 import { monthKey, shiftMonth } from "@/lib/part-reseau";
 
 /* ── /api/cron/part-reseau — clôture mensuelle de la Part du réseau ──────────
@@ -29,7 +30,9 @@ async function handle(req: NextRequest) {
   const res = await closeMonth(previous);
   // Même passage quotidien : rappel unique des factures E-Dome échues (019).
   const factures = await remindOverdueInvoices();
-  return NextResponse.json({ mois: previous, ...res, factures }, { status: res.ok ? 200 : 500 });
+  // Durées de conservation promises dans la politique de confidentialité.
+  const purge = await purgeOldTraces();
+  return NextResponse.json({ mois: previous, ...res, factures, purge }, { status: res.ok ? 200 : 500 });
 }
 
 export const GET = handle;
