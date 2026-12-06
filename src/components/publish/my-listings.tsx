@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { useToast } from "@/components/ui/toast";
+import type { Withdrawal } from "@/lib/supabase/trust-actions";
+import { REPORT_REASON_SHORT } from "@/lib/trust";
 import { deleteMyProperty } from "@/lib/supabase/property-actions";
 import { setMyPrime, liftMyPrime } from "@/lib/supabase/prime-actions";
 import { coverOf, primeEligible, type MyProperty } from "@/lib/my-property";
@@ -52,11 +54,16 @@ export function MyListings({
   biens,
   primes,
   stats,
+  withdrawn = {},
 }: {
   biens: MyProperty[];
   primes: Record<string, CommissionTerms>;
   stats: Record<string, ListingStats>;
+  /** Annonces retirées par l'équipe : invisibles des autres. */
+  withdrawn?: Record<string, Withdrawal>;
 }) {
+  const offline = biens.filter((b) => withdrawn[b.id]);
+  const online = biens.length - offline.length;
   const activePrimes = Object.keys(primes).length;
   const eligible = biens.filter((b) => primeEligible(b.transactionType)).length;
   const openDemandes = Object.values(stats).reduce((s, x) => s + x.demandes + x.pending, 0);
@@ -86,9 +93,24 @@ export function MyListings({
         <EmptyListings />
       ) : (
         <>
+          {offline.length > 0 && (
+            <section aria-label="Annonces retirées par l'équipe" className="mb-8 space-y-3">
+              {offline.map((b) => (
+                <div key={b.id} className="rounded-xl border border-[color-mix(in_srgb,var(--danger)_20%,transparent)] chip-danger-soft p-4 text-[14px] leading-relaxed">
+                  <p className="font-semibold">« {b.title} » a été retirée du site</p>
+                  <p className="mt-1">
+                    Motif : {REPORT_REASON_SHORT[withdrawn[b.id].reason].toLowerCase()}. Vous seul la voyez encore.
+                    {" "}Corrigez l&apos;annonce, puis <Link href="/contact" className="font-medium underline underline-offset-2">écrivez-nous</Link> pour la remettre en ligne.
+                  </p>
+                  {withdrawn[b.id].note && <p className="mt-2 whitespace-pre-line border-t border-current/15 pt-2">{withdrawn[b.id].note}</p>}
+                </div>
+              ))}
+            </section>
+          )}
+
           {/* Chiffres clés : une rangée sans cadre (Stripe Home). */}
           <div className="mb-8 grid grid-cols-3 divide-x border-y py-4 sm:py-5">
-            <StatCard bare className="pr-3 sm:pr-6" label={biens.length > 1 ? "Annonces" : "Annonce"} value={formatNumber(biens.length)} hint="en ligne" />
+            <StatCard bare className="pr-3 sm:pr-6" label={online > 1 ? "Annonces" : "Annonce"} value={formatNumber(online)} hint="en ligne" />
             <StatCard
               bare
               className="px-3 sm:px-6"
@@ -108,7 +130,7 @@ export function MyListings({
           <section aria-labelledby="mes-annonces-t">
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 id="mes-annonces-t" className="text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] md:text-[20px]">Annonces</h2>
-              <span className="num text-[13px] text-muted-foreground">{formatNumber(biens.length)} en ligne</span>
+              <span className="num text-[13px] text-muted-foreground">{formatNumber(online)} en ligne</span>
             </div>
             <div className="overflow-hidden rounded-xl border bg-card">
               <div aria-hidden className={cn("hidden border-b bg-subtle/60 px-5 py-2.5 text-[12px] font-medium text-muted-foreground", COLS)}>

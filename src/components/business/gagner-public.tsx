@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useEarlyInput } from "@/lib/use-early-input";
 import Link from "next/link";
 import { ArrowRight, Coins, ShieldCheck, Activity, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -247,13 +248,14 @@ function Simulator() {
 function Range({ label, value, min, max, step, v, on }: {
   label: string; value: string; min: number; max: number; step: number; v: number; on: (n: number) => void;
 }) {
+  const ref = useEarlyInput(v, on);
   return (
     <label className="block">
       <span className="flex items-baseline justify-between gap-3">
         <span className="text-[13px] text-muted-foreground">{label}</span>
         <span className="num text-[15px] font-semibold text-foreground">{value}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))}
+      <input ref={ref} type="range" min={min} max={max} step={step} value={v} onChange={(e) => on(Number(e.target.value))}
         className="mt-1 h-11 w-full cursor-pointer accent-leman focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" />
     </label>
   );

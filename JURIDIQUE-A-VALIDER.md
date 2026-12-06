@@ -518,3 +518,9 @@ commissions en pourcentage :
    - l'assujettissement TVA (seuil de 100'000 CHF, art. 10 LTVA) ;
    - les intérêts moratoires éventuels.
 3. **Désabonnement en un clic** : les alertes de recherche sont suspendues, jamais supprimées. Conformité LPD à confirmer.
+
+## Ajout du 6 décembre 2026
+
+1. **Retrait d'une annonce et suspension d'un compte** (CGU §10 bis). Questions à poser :
+   - la mise en garde envoyée aux personnes qui ont écrit au sujet d'une annonce soupçonnée de fraude : formulation prudente (atteinte à l'honneur, art. 173 ss CP ; protection de la personnalité, art. 28 CC) ;
+   - la durée de conservation des motifs de retrait et des signalements.

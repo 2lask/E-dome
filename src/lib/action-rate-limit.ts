@@ -24,6 +24,12 @@ function inMemory(key: string, max: number, windowMs: number): boolean {
   return true;
 }
 
+/** Limite légère, en mémoire seulement : pour les appels très fréquents (suivi
+    des vues), où une écriture en base par appel coûterait plus que l'abus. */
+export function allowBurst(scope: string, h: Headers, max: number, windowMs: number): boolean {
+  return inMemory(`${scope}:${ipFingerprint(h)}`, max, windowMs);
+}
+
 /** `false` si l'appelant a dépassé `max` actions `scope` sur la fenêtre. */
 export async function allowAction(scope: string, max: number, windowMs: number): Promise<boolean> {
   const h = await headers();

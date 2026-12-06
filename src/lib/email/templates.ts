@@ -12,6 +12,7 @@
    - montants au format suisse (« 12'320 CHF ») ;
    - rien d'affirmé que l'application ne fasse réellement. */
 
+import { REPORT_REASON_SHORT, type ReportReason } from "../trust";
 import { escapeHtml, renderEmail, type EmailFact, type EmailLink } from "./layout";
 
 export { escapeHtml };
@@ -31,6 +32,9 @@ export type Notice =
   /* Message entre vendeur et apporteur, sur un lien : le contenu n'est PAS
      recopié dans l'e-mail (il reste sur E-Dome). */
   | { kind: "message"; propertyTitle: string }
+  /* Annonce retirée par l'équipe : à son propriétaire, et, si elle présente un
+     risque, aux personnes qui lui ont écrit. */
+  | { kind: "annonce-retiree"; propertyTitle: string; reason: ReportReason; toBuyer: boolean }
   /* Accusé de réception à la personne qui a écrit SANS compte : son message
      est transmis ; le lien (jeton signé, preuve qu'elle reçoit cet e-mail)
      rattache la demande à son compte, à créer ou existant. */
@@ -258,6 +262,31 @@ function draft(n: Notice): Draft {
         reason: "vous venez d'envoyer une demande à un propriétaire sur E-Dome.",
       };
     }
+    case "annonce-retiree":
+      return n.toBuyer
+        ? {
+            subject: `Annonce retirée, soyez prudent · ${short(n.propertyTitle)}`,
+            preheader: "Ne versez pas d'argent pour ce bien.",
+            heading: "Nous avons retiré une annonce que vous avez contactée",
+            paragraphs: [
+              `L'annonce « ${short(n.propertyTitle, 80)} » ne respecte pas nos règles et n'est plus en ligne.`,
+              "Par prudence, ne versez aucun argent et n'envoyez pas de copie de vos papiers pour ce bien. Si vous avez déjà payé, contactez votre banque et la police sans attendre.",
+            ],
+            cta: { label: "Voir d'autres biens", path: "/explorer" },
+            reason: "vous avez écrit au sujet de cette annonce sur E-Dome.",
+          }
+        : {
+            subject: `Votre annonce a été retirée · ${short(n.propertyTitle)}`,
+            preheader: "Le motif, et comment la remettre en ligne.",
+            heading: "Votre annonce n'est plus en ligne",
+            paragraphs: [
+              `Notre équipe a retiré « ${short(n.propertyTitle, 80)} ».`,
+              "Vous pensez que c'est une erreur, ou vous avez corrigé l'annonce ? Écrivez-nous : une personne relit chaque demande.",
+            ],
+            facts: [{ label: "Motif", value: REPORT_REASON_SHORT[n.reason] }],
+            cta: { label: "Nous écrire", path: "/contact" },
+            reason: "vous avez publié cette annonce sur E-Dome.",
+          };
     case "message":
       return {
         subject: `Nouveau message · ${short(n.propertyTitle)}`,

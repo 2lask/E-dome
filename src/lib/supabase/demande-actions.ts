@@ -100,6 +100,12 @@ export async function createInquiry(raw: z.input<typeof InquiryInput>): Promise<
     if (!stErr && st && ["vendu", "loue"].includes(String(st.listing_status))) return { ok: false, error: "Ce bien n'est plus disponible." };
   }
 
+  {
+    // Annonce retirée par l'équipe (migration 023) : la clé de service la voit encore.
+    const { data: gone } = await admin.from("listing_withdrawals").select("property_id").eq("property_id", prop.id).maybeSingle();
+    if (gone) return { ok: false, error: "Ce bien n'est plus disponible." };
+  }
+
   if (user && user.id === prop.host_id) return { ok: false, error: "C'est votre propre bien." };
 
   /* Dossier joint : jeton créé pour la personne CONNECTÉE elle-même, lié à ce

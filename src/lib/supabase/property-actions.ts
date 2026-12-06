@@ -7,7 +7,7 @@ import type { MyProperty, NewPropertyInput } from "../my-property";
 import { estimateChf, type CommissionTerms } from "../commission";
 import type { PropertyType, TransactionType, Currency } from "../types";
 import { isIsoDate, isListingStatus, isValidFloor, isValidNpa, parseRooms, type ListingStatus } from "../swiss-listing";
-import { EXPLORER_PAGE_SIZE, textPattern, type ExplorerFilters } from "../explorer-params";
+import { EXPLORER_PAGE_SIZE, parseExplorerParams, serializeExplorerParams, textPattern, type ExplorerFilters } from "../explorer-params";
 import { alertKindForStatus } from "../trust";
 import { openApportLeads, sendApporteurAlerts } from "./apporteur-alerts";
 import { boundingBox, geocodeListing, geocodePlace, stripHouseNumber, type GeoPoint, type GeoPrecision } from "../geo";
@@ -597,9 +597,12 @@ export type ExplorerSearch = {
    · createdAfter : seulement les biens publiés APRÈS cette date (ISO) ;
    · countOnly    : le nombre seul, sans lignes (compteur « nouveaux biens »). */
 export async function searchPublicProperties(
-  filters: ExplorerFilters,
+  input: ExplorerFilters,
   opts: { createdAfter?: string; countOnly?: boolean } = {},
 ): Promise<ExplorerSearch> {
+  /* Appelable depuis le navigateur : les filtres repassent par le même
+     contrôle que l'adresse (listes fermées, longueurs, nombres bornés). */
+  const filters = parseExplorerParams(new URLSearchParams(serializeExplorerParams(input)));
   const supabase = await createClient();
   /* Zone : centre géocodé (geo.admin.ch), puis boîte englobante sur lat/lng.
      Lieu introuvable : le rayon n'est pas appliqué, et l'interface le dit. */

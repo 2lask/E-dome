@@ -24,6 +24,8 @@ export async function getOrCreateMyLink(propertyId: string): Promise<Ok<{ code: 
   const { data: prop } = await admin.from("properties").select("id, host_id, sold_to").eq("id", propertyId).maybeSingle();
   if (!prop || prop.sold_to) return { ok: false, error: "Ce bien n'est plus disponible." };
   if (prop.host_id === user.id) return { ok: false, error: "C'est votre bien : partagez-le directement." };
+  const { data: gone } = await admin.from("listing_withdrawals").select("property_id").eq("property_id", propertyId).maybeSingle();
+  if (gone) return { ok: false, error: "Ce bien n'est plus disponible." };
   const { data: prime } = await admin.from("primes").select("id").eq("property_id", propertyId).eq("active", true).limit(1).maybeSingle();
   if (!prime) return { ok: false, error: "Ce bien n'offre pas de commission." };
 

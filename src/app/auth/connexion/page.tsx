@@ -1,13 +1,7 @@
-import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 
-/* /auth/connexion : page login. useSearchParams dans AuthForm
-   exige un Suspense boundary en App Router. */
-
-export default function ConnexionPage() {
-  return (
-    <Suspense fallback={null}>
-      <AuthForm mode="login" />
-    </Suspense>
-  );
+/* Le chemin de retour est lu ici, côté serveur : le formulaire arrive complet
+   dans le HTML. */
+export default async function ConnexionPage({ searchParams }: { searchParams: Promise<{ redirect?: string | string[] }> }) {
+  return <AuthForm mode="login" returnTo={(await searchParams).redirect} />;
 }

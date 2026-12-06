@@ -4,8 +4,10 @@
 
 Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signature ou ta décision. Elles sont dans l'ordre conseillé ; compte environ une heure pour la partie technique, hors démarches juridiques.
 
+**Suivre l'avancement : `/admin`** (menu du compte → « Équipe E-Dome »). La page vérifie elle-même la base, les réglages et les variables, et dit ce qui manque.
+
 ### A. Base de données (Supabase), environ 10 minutes
-1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations jusqu'à 022, toutes rejouables. Le fichier complet a été exécuté deux fois de suite dans un Postgres jetable, avec 27 règles vérifiées (`scripts/test-sql.mjs`). Vérifier ensuite avec `npm run db:check`.
+1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations jusqu'à 023, toutes rejouables. Le fichier complet a été exécuté deux fois de suite dans un Postgres jetable, avec 34 règles vérifiées (`scripts/test-sql.mjs`). Vérifier ensuite avec `npm run db:check`.
 2. **Authentication → Providers → Email** : désactiver « Confirm email ». C'est le plus gros levier mesuré par la simulation. L'accès admin reste protégé par le marqueur `edome_admin`.
 3. **Authentication → Emails → Templates** : coller les 5 modèles français de `supabase/email-templates/` (voir le README de ce dossier).
 4. **Authentication → URL Configuration** : Site URL = le domaine définitif ; Redirect URLs = `https://<domaine>/auth/callback` et `https://<domaine>/**`.

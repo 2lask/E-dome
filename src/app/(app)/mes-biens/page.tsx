@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/supabase/current-user";
 import { listMyProperties } from "@/lib/supabase/property-actions";
 import { listMyPrimes } from "@/lib/supabase/prime-actions";
 import { listMyDemandes } from "@/lib/supabase/demande-actions";
+import { myWithdrawals } from "@/lib/supabase/trust-actions";
 import { MyListings, type ListingStats } from "@/components/publish/my-listings";
 import type { CommissionTerms } from "@/lib/commission";
 
@@ -17,7 +18,7 @@ export default async function MesBiensPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/auth/connexion?redirect=/mes-biens");
 
-  const [biens, primes, inbox] = await Promise.all([listMyProperties(), listMyPrimes(), listMyDemandes()]);
+  const [biens, primes, inbox, withdrawn] = await Promise.all([listMyProperties(), listMyPrimes(), listMyDemandes(), myWithdrawals()]);
 
   const primeBy: Record<string, CommissionTerms> = {};
   for (const p of primes) if (p.active) primeBy[p.propertyId] = p.terms;
@@ -30,5 +31,5 @@ export default async function MesBiensPage() {
   for (const d of inbox.demandes) if (d.status !== "conclue" && d.status !== "fermee") bump(d.property.id, "demandes");
   for (const i of inbox.pending) bump(i.property.id, "pending");
 
-  return <MyListings biens={biens.filter((b) => !b.soldTo)} primes={primeBy} stats={stats} />;
+  return <MyListings biens={biens.filter((b) => !b.soldTo)} primes={primeBy} stats={stats} withdrawn={withdrawn} />;
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { loadTrustConsole } from "@/lib/supabase/trust-actions";
@@ -41,12 +40,6 @@ export default async function TrustAdminPage() {
             des informations et du propriétaire.
           </>
         }
-        actions={
-          <nav aria-label="Pilotage" className="flex items-center gap-1 text-[14px]">
-            <Link href="/admin/traction" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Traction</Link>
-            <Link href="/admin/demenagement" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Déménagement</Link>
-          </nav>
-        }
       />
 
       {!data.ready && (
@@ -58,7 +51,13 @@ export default async function TrustAdminPage() {
         </p>
       )}
 
-      <TrustConsoleView ready={data.ready} reports={data.reports} properties={data.properties} />
+      {data.ready && !data.canWithdraw && (
+        <p role="status" className="mt-8 rounded-lg chip-warning-soft px-4 py-3 text-[14px] leading-relaxed">
+          <span className="font-semibold">Migration 023 à appliquer</span> pour pouvoir retirer une annonce du site.
+        </p>
+      )}
+
+      <TrustConsoleView canWithdraw={data.canWithdraw} ready={data.ready} reports={data.reports} properties={data.properties} />
     </div>
   );
 }

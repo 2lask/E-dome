@@ -48,5 +48,7 @@ export const EMAIL_SAMPLES: EmailSample[] = [
       titles: ["Villa familiale de 6 pièces (exemple)", "Attique 3,5 pièces avec terrasse (exemple)", "Appartement 4,5 pièces (exemple)", "Maison mitoyenne (exemple)", "Studio meublé (exemple)", "Loft (exemple)"],
     },
   },
+  { id: "annonce-retiree", kind: "annonce-retiree", label: "Annonce retirée par l'équipe", recipient: "Propriétaire", notice: { kind: "annonce-retiree", propertyTitle: BIEN, reason: "prix-trompeur", toBuyer: false } },
+  { id: "annonce-retiree-prudence", kind: "annonce-retiree", label: "Annonce retirée : mise en garde", recipient: "Personne qui a écrit au sujet du bien", notice: { kind: "annonce-retiree", propertyTitle: BIEN, reason: "arnaque", toBuyer: true } },
   { id: "demenagement", kind: "demenagement", label: "Déménagement à transmettre", recipient: "Équipe E-Dome", notice: { kind: "demenagement", services: ["Déménagement", "Nettoyage de fin de bail"], fromCity: "Neuchâtel", moveDate: "2027-03-31" } },
 ];

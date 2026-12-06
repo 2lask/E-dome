@@ -87,10 +87,13 @@ export async function createDossierUpload(mime: string): Promise<Ok<{ path: stri
   return { ok: true, path, token: data.token };
 }
 
+/* Exactement le chemin remis par `createDossierUpload` : <membre>/<uuid>.<ext>. */
+const DOC_FILE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(pdf|jpg|jpeg|png|webp)$/;
+
 export async function registerDossierDoc(kind: DocKind, path: string, name: string): Promise<Ok> {
   const { supabase, user } = await me();
   if (!supabase || !user) return { ok: false, error: "Reconnectez-vous." };
-  if (!KINDS.includes(kind) || !path.startsWith(`${user.id}/`)) return { ok: false, error: "Pièce invalide." };
+  if (!KINDS.includes(kind) || !path.startsWith(`${user.id}/`) || !DOC_FILE.test(path.slice(user.id.length + 1))) return { ok: false, error: "Pièce invalide." };
   const { error } = await supabase.from("dossier_documents").insert({ user_id: user.id, kind, path, name: name.slice(0, 160) });
   return error ? { ok: false, error: "La pièce n'a pas pu être enregistrée." } : { ok: true };
 }

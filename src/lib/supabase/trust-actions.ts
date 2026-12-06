@@ -7,9 +7,11 @@ import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { isAdminUser } from "./admin-guard";
 import { allowAction } from "../action-rate-limit";
+import { notifyAddress, notifyUser } from "../email/notify";
+import { openApportLeads, sendApporteurAlerts } from "./apporteur-alerts";
 import { VISITOR_COOKIE } from "../tracking";
 import {
-  REPORT_RATE_LIMIT, REPORT_STATUSES, REPORT_WINDOW_MS, isRateLimited, validateReport,
+  REPORT_RATE_LIMIT, REPORT_REASONS, REPORT_STATUSES, WITHDRAW_NOTE_MAX, REPORT_WINDOW_MS, isRateLimited, validateReport,
   type AlertKind, type AlertLeadSnapshot, type ReportInput, type ReportReason, type ReportStatus,
 } from "../trust";
 
@@ -126,6 +128,7 @@ export interface AdminReport {
   details: string;
   contactEmail: string | null;
   fromMember: boolean;
+  withdrawal: Withdrawal | null;
   status: ReportStatus;
   createdAt: string;
   handledAt: string | null;
@@ -141,20 +144,40 @@ export interface ReviewProperty {
   hostName: string;
   verifiedAt: string | null;
   openReports: number;
+  withdrawal: Withdrawal | null;
+}
+
+/** Annonce retirée du site par l'équipe (migration 023). */
+export interface Withdrawal {
+  reason: ReportReason;
+  note: string;
+  suspended: boolean;
+  at: string;
 }
 
 export interface TrustConsole {
   allowed: boolean;
   /** Migration 014 appliquée. */
   ready: boolean;
+  /** Migration 023 appliquée : une annonce peut être retirée. */
+  canWithdraw: boolean;
   reports: AdminReport[];
   properties: ReviewProperty[];
 }
 
+const WITHDRAWAL_COLS = "property_id, reason, note, account_suspended, withdrawn_at";
+function withdrawalMap(rows: unknown): Map<string, Withdrawal> {
+  type W = { property_id: string; reason: ReportReason; note: string; account_suspended: boolean; withdrawn_at: string };
+  return new Map(((rows ?? []) as W[]).map((w) => [w.property_id, { reason: w.reason, note: w.note, suspended: w.account_suspended, at: w.withdrawn_at }]));
+}
+
 export async function loadTrustConsole(): Promise<TrustConsole> {
   const ctx = await adminOrNull();
-  if (!ctx) return { allowed: false, ready: false, reports: [], properties: [] };
+  if (!ctx) return { allowed: false, ready: false, canWithdraw: false, reports: [], properties: [] };
   const { admin } = ctx;
+
+  const goneRes = await admin.from("listing_withdrawals").select(WITHDRAWAL_COLS).limit(1000);
+  const gone = withdrawalMap(goneRes.data);
 
   const reportsRes = await admin
     .from("listing_reports")
@@ -172,7 +195,7 @@ export async function loadTrustConsole(): Promise<TrustConsole> {
         const p = Array.isArray(r.property) ? r.property[0] : r.property;
         return {
           id: r.id, propertyId: r.property_id, propertyTitle: p?.title ?? null, propertyCity: p?.city ?? null, reason: r.reason,
-          details: r.details ?? "", contactEmail: r.contact_email, fromMember: !!r.reporter_id, status: r.status,
+          details: r.details ?? "", contactEmail: r.contact_email, fromMember: !!r.reporter_id, withdrawal: gone.get(r.property_id) ?? null, status: r.status,
           createdAt: r.created_at, handledAt: r.handled_at,
         };
       })
@@ -194,11 +217,11 @@ export async function loadTrustConsole(): Promise<TrustConsole> {
     return {
       id: p.id, title: p.title, city: p.city, price: Number(p.price), transactionType: p.transaction_type, createdAt: p.created_at,
       hostName: h ? `${h.first_name} ${h.last_name}`.trim() || "Propriétaire" : "Propriétaire",
-      verifiedAt: p.verified_at ?? null, openReports: open.get(p.id) ?? 0,
+      verifiedAt: p.verified_at ?? null, openReports: open.get(p.id) ?? 0, withdrawal: gone.get(p.id) ?? null,
     };
   });
 
-  return { allowed: true, ready, reports, properties };
+  return { allowed: true, ready, canWithdraw: !goneRes.error, reports, properties };
 }
 
 export async function setReportStatus(id: string, status: ReportStatus): Promise<Ok> {
@@ -234,6 +257,111 @@ export async function setPropertyVerified(id: string, verified: boolean): Promis
   revalidatePath("/admin/confiance");
   revalidatePath(`/explorer/${id}`);
   return { ok: true };
+}
+
+/* ── Retirer une annonce (migration 023) ─────────────────────────────────────
+   L'annonce disparaît pour tous, par la base (RLS), sauf pour son
+   propriétaire. Réversible. En cas d'arnaque ou de fausse annonce, les
+   personnes qui lui ont écrit sont prévenues : c'est elles qui risquent de
+   payer. La suspension du compte passe par l'authentification (bannissement)
+   et retire toutes ses annonces. */
+
+const DANGEROUS: readonly ReportReason[] = ["arnaque", "fausse-annonce"];
+
+export async function withdrawListing(input: { id: string; reason: string; note: string; suspend: boolean }): Promise<Ok> {
+  const reason = input.reason as ReportReason;
+  if (!isUuid(input.id) || !REPORT_REASONS.includes(reason)) return { ok: false, error: "Choisissez un motif." };
+  const ctx = await adminOrNull();
+  if (!ctx) return { ok: false, error: "Accès réservé." };
+  const { admin } = ctx;
+  const { data: prop } = await admin.from("properties").select("id, title, host_id").eq("id", input.id).maybeSingle();
+  if (!prop) return { ok: false, error: "Annonce introuvable." };
+  const hostId = prop.host_id as string;
+  const suspend = input.suspend === true;
+
+  if (suspend) {
+    const { data: host } = await admin.auth.admin.getUserById(hostId);
+    if (hostId === ctx.userId || isAdminUser(host?.user)) return { ok: false, error: "Un compte de l'équipe ne peut pas être suspendu." };
+  }
+
+  const targets = suspend
+    ? (((await admin.from("properties").select("id, title").eq("host_id", hostId).limit(1000)).data ?? []) as { id: string; title: string }[])
+    : [{ id: prop.id as string, title: prop.title as string }];
+  const note = String(input.note ?? "").replace(/\r\n/g, "\n").trim().slice(0, WITHDRAW_NOTE_MAX);
+  const row = (p: { id: string }) => ({ property_id: p.id, reason, note, account_suspended: suspend, withdrawn_by: ctx.userId });
+  let { error } = await admin.from("listing_withdrawals").upsert(row({ id: input.id }), { onConflict: "property_id" });
+  /* Ses autres annonces : celles déjà retirées pour une autre raison gardent
+     leur décision (une réactivation du compte ne les remettra pas en ligne). */
+  const others = targets.filter((p) => p.id !== input.id).map(row);
+  if (!error && others.length) ({ error } = await admin.from("listing_withdrawals").upsert(others, { onConflict: "property_id", ignoreDuplicates: true }));
+  if (error) return { ok: false, error: missing(error) ? "Migration 023 à appliquer." : "L'annonce n'a pas pu être retirée." };
+
+  if (suspend) {
+    const { error: ban } = await admin.auth.admin.updateUserById(hostId, { ban_duration: "87600h" });
+    if (ban) return { ok: false, error: "Annonces retirées, mais le compte n'a pas pu être suspendu. Réessayez." };
+  }
+
+  const ids = targets.map((p) => p.id);
+  await admin.from("listing_reports").update({ status: "traite", handled_at: new Date().toISOString(), handled_by: ctx.userId }).in("property_id", ids).eq("status", "ouvert");
+  notifyUser(hostId, { kind: "annonce-retiree", propertyTitle: prop.title as string, reason, toBuyer: false });
+  for (const p of targets) {
+    try { await sendApporteurAlerts(await openApportLeads(p.id, hostId), p, "retire"); } catch { /* le retrait est fait */ }
+  }
+  if (DANGEROUS.includes(reason)) {
+    const { data: asks } = await admin.from("inquiries").select("sender_id, sender_email, property_id").in("property_id", ids).limit(500);
+    const titles = new Map(targets.map((p) => [p.id, p.title]));
+    const seen = new Set<string>();
+    for (const a of (asks ?? []) as { sender_id: string | null; sender_email: string | null; property_id: string }[]) {
+      const who = a.sender_id ?? (a.sender_email ?? "").toLowerCase();
+      if (!who || seen.has(who)) continue;
+      seen.add(who);
+      const notice = { kind: "annonce-retiree", propertyTitle: titles.get(a.property_id) ?? "", reason, toBuyer: true } as const;
+      if (a.sender_id) notifyUser(a.sender_id, notice); else notifyAddress(a.sender_email, notice);
+    }
+  }
+  revalidatePath("/admin/confiance");
+  return { ok: true };
+}
+
+/** Remet l'annonce en ligne. Compte suspendu avec elle : il est réactivé, et
+    toutes ses annonces retirées par cette suspension reviennent. */
+export async function reinstateListing(id: string): Promise<Ok> {
+  if (!isUuid(id)) return { ok: false, error: "Requête invalide." };
+  const ctx = await adminOrNull();
+  if (!ctx) return { ok: false, error: "Accès réservé." };
+  const { admin } = ctx;
+  const { data: w, error } = await admin.from("listing_withdrawals").select("account_suspended, property:properties!property_id ( host_id )").eq("property_id", id).maybeSingle();
+  if (error || !w) return { ok: false, error: "Cette annonce n'est pas retirée." };
+  let ids = [id];
+  if (w.account_suspended) {
+    const p = w.property as unknown as { host_id: string } | { host_id: string }[];
+    const hostId = (Array.isArray(p) ? p[0] : p).host_id;
+    const { error: ban } = await admin.auth.admin.updateUserById(hostId, { ban_duration: "none" });
+    if (ban) return { ok: false, error: "Le compte n'a pas pu être réactivé. Réessayez." };
+    const { data: all } = await admin.from("properties").select("id").eq("host_id", hostId).limit(1000);
+    ids = ((all ?? []) as { id: string }[]).map((x) => x.id);
+  }
+  let q = admin.from("listing_withdrawals").delete().in("property_id", ids);
+  if (w.account_suspended) q = q.eq("account_suspended", true);
+  const { error: del } = await q;
+  if (del) return { ok: false, error: "Non enregistré. Réessayez." };
+  revalidatePath("/admin/confiance");
+  return { ok: true };
+}
+
+/** Mes annonces retirées par l'équipe, avec le motif. {} sans la migration 023. */
+export async function myWithdrawals(): Promise<Record<string, Withdrawal>> {
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return {};
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return {};
+  const { data, error } = await admin
+    .from("listing_withdrawals")
+    .select(`${WITHDRAWAL_COLS}, property:properties!property_id!inner ( host_id )`)
+    .eq("property.host_id", user.id)
+    .limit(200);
+  return error ? {} : Object.fromEntries(withdrawalMap(data));
 }
 
 /* ── Alertes de l'apporteur ──────────────────────────────────────────────── */

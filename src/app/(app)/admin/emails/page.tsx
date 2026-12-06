@@ -50,12 +50,6 @@ export default async function EmailsAdminPage({ searchParams }: { searchParams: 
             Chaque e-mail de notification, rendu sur un jeu de données d&apos;exemple. Rien n&apos;est envoyé depuis cette page.
           </>
         }
-        actions={
-          <nav aria-label="Pilotage" className="flex items-center gap-1 text-[14px]">
-            <Link href="/admin/confiance" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Confiance</Link>
-            <Link href="/admin/traction" className="inline-flex h-10 items-center rounded-lg px-3 font-medium text-leman transition-colors duration-150 hover:bg-subtle max-md:h-11">Traction</Link>
-          </nav>
-        }
       />
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">

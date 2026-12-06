@@ -20,7 +20,7 @@ const RULES = [
 
 export function BrandHero() {
   return (
-    <section aria-labelledby="accueil-titre" className="surface-obsidian overflow-hidden">
+    <section aria-labelledby="accueil-titre" className="surface-obsidian overflow-clip">
       <Container className="pb-16 pt-14 md:pb-24 md:pt-24 lg:pb-28">
         <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 xl:gap-14">
           <div className="min-w-0">

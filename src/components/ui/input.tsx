@@ -32,6 +32,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
       "placeholder:text-muted-foreground",
       "hover:border-foreground/45",
       "focus-visible:outline-none focus-visible:border-leman focus-visible:ring-[3px] focus-visible:ring-leman/15",
+      /* Champ date : le focus passe au bouton du calendrier, à l'intérieur. */
+      "focus-within:border-leman focus-within:ring-[3px] focus-within:ring-leman/15",
       "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus-visible:ring-destructive/15",
       "disabled:cursor-not-allowed disabled:opacity-50",
       hasLeading && "pl-9",

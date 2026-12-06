@@ -34,6 +34,7 @@ const CHECKS = [
   ["017", "Géolocalisation des annonces (précision, date du géocodage)", ["properties:geo_precision", "properties:geocoded_at"]],
   ["018", "La Part du réseau (cagnotte mensuelle du classement)", ["pool_periods", "pool_payouts"]],
   ["019", "Factures E-Dome (part de 12 %, QR-facture)", ["edome_invoices", "edome_invoices:payer_name"]],
+  ["023", "Modération (retirer une annonce)", ["listing_withdrawals"]],
   ["022", "Quota de l'assistant IA (durable, plafond global)", ["ai_usage"]],
 ];
 

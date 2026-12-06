@@ -103,7 +103,7 @@ export default async function ClassementPage() {
                 hint={`${board.ranked} membre${board.ranked > 1 ? "s" : ""} classé${board.ranked > 1 ? "s" : ""}`}
               />
               {nextOpening && (
-                <div className="mt-4">
+                <dd className="mt-4">
                   <div
                     role="progressbar"
                     aria-label="Progression vers l'ouverture de nouvelles places"
@@ -117,7 +117,7 @@ export default async function ClassementPage() {
                   <p className="mt-2 text-[12px] text-[var(--mist)]">
                     {nextOpening === 5000 ? "250" : "1000"} places s&apos;ouvrent dès {formatNumber(nextOpening)} CHF de cagnotte
                   </p>
-                </div>
+                </dd>
               )}
             </div>
           </dl>
@@ -349,12 +349,10 @@ function JoinCard({ text, href, cta }: { text: string; href: string; cta: string
 
 function PointRow({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
-      <div className="min-w-0">
-        <dt className="font-medium text-foreground">{label}</dt>
-        <dd className="text-[12px] text-muted-foreground">{hint}</dd>
-      </div>
-      <dd className="num shrink-0 whitespace-nowrap text-[14px] font-semibold">{value}</dd>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-5 py-3 sm:px-6">
+      <dt className="font-medium text-foreground">{label}</dt>
+      <dd className="col-start-1 text-[12px] text-muted-foreground">{hint}</dd>
+      <dd className="num col-start-2 row-span-2 row-start-1 whitespace-nowrap text-[14px] font-semibold">{value}</dd>
     </div>
   );
 }

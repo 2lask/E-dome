@@ -2,6 +2,7 @@
 
 import { createClient } from "./server";
 import { notifyUser } from "../email/notify";
+import { alreadyAlerted } from "./message-alerts";
 
 /* ── Messages vendeur ↔ apporteur (migration 012) ────────────────────────────
    Une conversation par lien d'apporteur. Lecture et écriture sous la session
@@ -152,7 +153,7 @@ export async function sendLinkMessage(linkId: string, body: string): Promise<Ok<
   const { data: link } = await supabase.from("apport_links").select("apporteur_id, property:properties!property_id ( title, host_id )").eq("id", linkId).maybeSingle();
   const l = link as unknown as { apporteur_id: string; property: { title: string; host_id: string } | { title: string; host_id: string }[] | null } | null;
   const prop = one(l?.property);
-  if (l && prop) {
+  if (l && prop && !(await alreadyAlerted(supabase, "link_messages", "link_id", linkId, user.id, data.id as string))) {
     const to = prop.host_id === user.id ? l.apporteur_id : prop.host_id;
     notifyUser(to, { kind: "message", propertyTitle: prop.title });
   }

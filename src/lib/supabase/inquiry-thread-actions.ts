@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createClient } from "./server";
 import { notifyUser } from "../email/notify";
+import { alreadyAlerted } from "./message-alerts";
 import { coverOf } from "../my-property";
 import { checkNewSlots, zurichLocalToIso, type SlotStatus, type VisitSlot } from "../visites";
 import type { DemandeKind, DemandeStatus } from "../demandes";
@@ -138,7 +139,9 @@ export async function sendInquiryMessage(inquiryId: string, body: string): Promi
 
   /* L'autre partie est prévenue par e-mail (si Resend est configuré), sans le contenu. */
   const toBuyer = q.seller_id === user.id;
-  notifyUser(toBuyer ? q.sender_id : q.seller_id, { kind: "message-demande", propertyTitle: q.title, toBuyer });
+  if (!(await alreadyAlerted(supabase, "inquiry_messages", "inquiry_id", inquiryId, user.id, data.id as string))) {
+    notifyUser(toBuyer ? q.sender_id : q.seller_id, { kind: "message-demande", propertyTitle: q.title, toBuyer });
+  }
 
   return { ok: true, message: { id: data.id as string, mine: true, body: data.body as string, createdAt: data.created_at as string, readAt: null } };
 }

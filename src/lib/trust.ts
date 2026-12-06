@@ -38,6 +38,8 @@ export type ReportStatus = (typeof REPORT_STATUSES)[number];
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = { ouvert: "Ouvert", traite: "Traité", rejete: "Rejeté" };
 
 export const REPORT_DETAILS_MAX = 1000;
+/** Message de l'équipe au propriétaire d'une annonce retirée. */
+export const WITHDRAW_NOTE_MAX = 500;
 /** Anti-spam : au plus 5 signalements par empreinte et par heure. */
 export const REPORT_RATE_LIMIT = 5;
 export const REPORT_WINDOW_MS = 60 * 60 * 1000;

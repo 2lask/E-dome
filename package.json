@@ -16,6 +16,7 @@
     "db:build": "node scripts/build-migrations.mjs",
     "db:check": "node scripts/db-check.mjs",
     "test:real": "node scripts/test-real.mjs",
+    "test:acces": "node scripts/test-acces.mjs",
     "lab:test": "node --test \"lab/test/*.test.mjs\"",
     "lab:run": "node lab/runner/campaign.mjs",
     "lab:report": "node lab/report/build.mjs",

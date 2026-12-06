@@ -1222,3 +1222,29 @@ a.v3-card:hover, .v3-card:focus-visible { border-color: var(--line-strong); }
   box-shadow: none !important;
 }
 [class*="drop-shadow-[0_0"] { filter: none !important; }
+
+/* ── Mouvement lié au défilement, sans script (components/marketing/reveal) ── */
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 var(--reveal-y, 10px); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes parallax-up {
+  to { translate: 0 var(--depth, -16px); }
+}
+@supports (animation-timeline: view()) and (animation-range: entry) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry var(--reveal-from, 0px) entry calc(var(--reveal-from, 0px) + 110px);
+    }
+  }
+  @media screen and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .parallax-scene { view-timeline: --scene block; }
+    .parallax {
+      animation: parallax-up linear both;
+      animation-timeline: --scene;
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+  }
+}

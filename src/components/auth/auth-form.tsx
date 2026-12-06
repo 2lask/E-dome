@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { AlertCircle, BadgeCheck, Eye, EyeOff, Loader2, Lock, Mail, MailCheck, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -23,6 +23,10 @@ import { Input } from "@/components/ui/input";
 
 interface AuthFormProps {
   mode: "login" | "signup";
+  /** `?redirect=` brut, lu par la page serveur : le formulaire est ainsi dans
+      le HTML dès la première image (avant, il surgissait après le script et
+      faisait sauter tout l'écran sur mobile). */
+  returnTo?: string | string[];
 }
 
 const translate = translateAuthError;
@@ -33,12 +37,11 @@ const translate = translateAuthError;
    finirait sur une erreur. Activer : NEXT_PUBLIC_AUTH_GOOGLE=1 dans Vercel. */
 const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "1";
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, returnTo }: AuthFormProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   /* Chemin relatif uniquement : sans ce garde, « ?redirect=https://evil.com »
      éjecterait l'utilisateur vers un site tiers après connexion. */
-  const redirect = safeReturnPath(searchParams.get("redirect"));
+  const redirect = safeReturnPath(typeof returnTo === "string" ? returnTo : null);
   const keep = redirect !== "/" ? `?redirect=${encodeURIComponent(redirect)}` : "";
   /* Un nouveau membre sans destination précise passe par l'accueil. */
   const afterSignup = redirect === "/" ? "/bienvenue" : redirect;
@@ -49,10 +52,10 @@ export function AuthForm({ mode }: AuthFormProps) {
   const supabase = createClient();
   const configured = isSupabaseConfigured();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  /* Champs lus à l'envoi, pas à chaque frappe : ce qui est saisi (ou rempli
+     par le gestionnaire de mots de passe) avant la fin du chargement n'est
+     jamais perdu. `last` les rend après « corrigez l'adresse ». */
+  const [last, setLast] = useState({ email: "", firstName: "", lastName: "" });
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState<null | "email" | "google">(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,8 +68,13 @@ export function AuthForm({ mode }: AuthFormProps) {
         ? "Pour recommander des biens avec votre lien et toucher des commissions."
         : null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const text = (name: string) => String(form.get(name) ?? "");
+    const email = text("email").trim(), password = text("password");
+    const firstName = text("firstName").trim(), lastName = text("lastName").trim();
+    setLast({ email, firstName, lastName });
     setError(null);
     if (!supabase) {
       setError("L'authentification n'est pas configurée sur cet environnement.");
@@ -85,7 +93,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         email,
         password,
         options: {
-          data: { firstName: firstName.trim(), lastName: lastName.trim() },
+          data: { firstName, lastName },
           emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(afterSignup)}`,
         },
       });
@@ -185,14 +193,16 @@ export function AuthForm({ mode }: AuthFormProps) {
         </div>
         </>)}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        {/* method="post" : envoyé avant que le script soit prêt, le mot de passe
+            ne doit jamais se retrouver dans l'adresse. */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-5">
           {mode === "signup" && (
             <div className="grid grid-cols-2 gap-3">
               <Field id="firstName" label="Prénom">
-                <Input id="firstName" value={firstName} onChange={(e) => setFirstName(e.target.value)} autoComplete="given-name" required />
+                <Input id="firstName" name="firstName" defaultValue={last.firstName} autoComplete="given-name" required />
               </Field>
               <Field id="lastName" label="Nom">
-                <Input id="lastName" value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" required />
+                <Input id="lastName" name="lastName" defaultValue={last.lastName} autoComplete="family-name" required />
               </Field>
             </div>
           )}
@@ -201,8 +211,8 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Input
               id="email"
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              name="email"
+              defaultValue={last.email}
               placeholder="vous@exemple.ch"
               autoComplete="email"
               required
@@ -214,8 +224,8 @@ export function AuthForm({ mode }: AuthFormProps) {
             <Input
               id="password"
               type={showPwd ? "text" : "password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              name="password"
+              aria-describedby={mode === "signup" ? "password-hint" : undefined}
               autoComplete={mode === "login" ? "current-password" : "new-password"}
               minLength={mode === "signup" ? 8 : undefined}
               required
@@ -297,7 +307,7 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1.5 text-[12px] text-muted-foreground">{hint}</p>}
+      {hint && <p id={`${id}-hint`} className="mt-1.5 text-[12px] text-muted-foreground">{hint}</p>}
     </div>
   );
 }

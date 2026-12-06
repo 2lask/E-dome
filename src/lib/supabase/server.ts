@@ -1,18 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import * as React from "react";
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./config";
 
 /* Server client : pour Server Components, Route Handlers, Server Actions.
-   Retourne null si Supabase pas configure. */
+   Retourne null si Supabase pas configure.
 
-export async function createClient() {
+   UN client par rendu de page (React.cache), et une seule vérification de la
+   session : une page appelle une dizaine de lectures, chacune redemandait à
+   Supabase « qui est là ? » par le réseau. Dans une action ou une route,
+   React.cache ne retient rien : chaque appel garde son propre client.
+   Hors de React serveur (tests), `React.cache` n'existe pas. */
+
+const perRequest: <T>(fn: () => T) => () => T =
+  (React as { cache?: <T>(fn: () => T) => () => T }).cache ?? ((fn) => fn);
+
+export const createClient = perRequest(async function createClient() {
   if (!isSupabaseConfigured()) {
     return null;
   }
 
   const cookieStore = await cookies();
 
-  return createServerClient(getSupabaseUrl()!, getSupabaseAnonKey()!, {
+  const client = createServerClient(getSupabaseUrl()!, getSupabaseAnonKey()!, {
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -29,4 +39,9 @@ export async function createClient() {
       },
     },
   });
-}
+
+  const getUser = client.auth.getUser.bind(client.auth);
+  let session: ReturnType<typeof getUser> | null = null;
+  client.auth.getUser = (jwt?: string) => (jwt ? getUser(jwt) : (session ??= getUser()));
+  return client;
+});

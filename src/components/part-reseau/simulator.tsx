@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { POOL_RATE, amountForRank, openPlaces } from "@/lib/part-reseau";
 import { formatNumber } from "@/lib/format";
+import { useEarlyInput } from "@/lib/use-early-input";
 
 /* ── Simulateur « Et si… » ───────────────────────────────────────────────────
    Deux curseurs : le revenu mensuel d'E-Dome (hypothèse) et un rang. Montre
@@ -15,6 +16,8 @@ export function PoolSimulator() {
   const id = useId();
   const [rIdx, setRIdx] = useState(3);
   const [rank, setRank] = useState(12);
+  const revRef = useEarlyInput(rIdx, setRIdx);
+  const rankRef = useEarlyInput(rank, setRank);
   const revenue = REVENUES[rIdx];
   const pool = revenue * POOL_RATE;
   const places = openPlaces(pool);
@@ -35,6 +38,7 @@ export function PoolSimulator() {
             <span className="num text-[15px] font-semibold text-foreground">{formatNumber(revenue)} CHF</span>
           </label>
           <input
+            ref={revRef}
             id={`${id}-rev`}
             type="range"
             min={0}
@@ -56,6 +60,7 @@ export function PoolSimulator() {
             <span className="num text-[15px] font-semibold text-foreground">{r === 1 ? "1er" : `${r}e`}</span>
           </label>
           <input
+            ref={rankRef}
             id={`${id}-rank`}
             type="range"
             min={1}

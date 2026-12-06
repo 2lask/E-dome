@@ -6,6 +6,7 @@ const ERRORS: [RegExp, string][] = [
   [/invalid login credentials/i, "E-mail ou mot de passe incorrect."],
   [/email not confirmed/i, "Confirmez d'abord votre adresse : un lien vous a été envoyé par e-mail."],
   [/user already registered/i, "Un compte existe déjà avec cet e-mail. Connectez-vous."],
+  [/user is banned|user_banned/i, "Ce compte est suspendu. Écrivez-nous via la page Contact si vous pensez que c'est une erreur."],
   [/password should be at least/i, "Le mot de passe doit contenir au moins 8 caractères."],
   /* Service d'e-mail de Supabase saturé ou refusé (pas de SMTP configuré). */
   [/sending (confirmation|magic link)|email rate limit|error sending/i, "Nous n'avons pas pu envoyer l'e-mail de confirmation. Réessayez dans quelques minutes ou écrivez-nous via la page Contact."],

@@ -3,6 +3,7 @@
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { getCurrentUser } from "./current-user";
+import { refreshLiveMonth } from "./part-reseau-server";
 import { creditorReference, qrBillPayload, qrBillSvg, QrBillError, type QrBillAddress } from "../qr-bill";
 import { formatIban } from "../reglements";
 
@@ -180,6 +181,7 @@ export async function markInvoicePaid(id: string): Promise<Ok> {
     .select("id")
     .maybeSingle();
   if (error || !data) return { ok: false, error: "Cette facture n'est plus ouverte." };
+  refreshLiveMonth();
   return { ok: true };
 }
 

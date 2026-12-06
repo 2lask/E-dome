@@ -47,9 +47,10 @@ const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDiv
 );
 CardHeader.displayName = "CardHeader";
 
-const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
-  ({ className, ...props }, ref) => (
-    <h3
+/* `as="h2"` quand la carte est directement sous le titre de la page. */
+const CardTitle = React.forwardRef<HTMLHeadingElement, React.HTMLAttributes<HTMLHeadingElement> & { as?: "h2" | "h3" }>(
+  ({ className, as: Tag = "h3", ...props }, ref) => (
+    <Tag
       ref={ref}
       data-slot="card-title"
       className={cn("text-[15px] leading-snug font-semibold tracking-[-0.01em]", className)}

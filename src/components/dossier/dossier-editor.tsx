@@ -103,7 +103,7 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
         <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader className="border-b">
-              <CardTitle>Votre situation</CardTitle>
+              <CardTitle as="h2">Votre situation</CardTitle>
             </CardHeader>
             <CardContent className="space-y-5 pt-5 sm:pt-6">
             <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
@@ -140,7 +140,7 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
 
           <Card>
             <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2"><Lock className="h-4 w-4 text-muted-foreground" aria-hidden />Pièces justificatives</CardTitle>
+              <CardTitle as="h2" className="flex items-center gap-2"><Lock className="h-4 w-4 text-muted-foreground" aria-hidden />Pièces justificatives</CardTitle>
               <CardDescription>PDF ou photo, 10 Mo au plus. Stockées en privé ; jamais visibles publiquement.</CardDescription>
             </CardHeader>
             <ul className="divide-y">

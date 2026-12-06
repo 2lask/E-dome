@@ -30,7 +30,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
         {/* ── Formulaire ─────────────────────────────────────────────────── */}
         <div className="surface-atmosphere flex flex-col lg:min-h-screen">
-          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 lg:py-6">
+          <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-10 lg:py-6">
             <Brand />
             <Link
               href="/"
@@ -38,7 +38,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Retour au site
             </Link>
-          </div>
+          </header>
 
           <main className="flex flex-1 items-start justify-center px-5 pb-14 pt-6 sm:px-6 sm:pt-10 lg:items-center lg:pb-20 lg:pt-0">
             <div className="w-full max-w-[400px]">{children}</div>

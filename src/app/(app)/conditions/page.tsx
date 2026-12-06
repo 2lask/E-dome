@@ -28,7 +28,7 @@ export default function ConditionsPage() {
         <LegalSection key={s.id} id={s.id} title={s.title}>
           <div className="whitespace-pre-line">{s.content}</div>
           {s.table && (
-            <div className="my-2 overflow-x-auto rounded-xl border bg-card">
+            <div role="region" aria-label={`Tableau : ${s.title}`} tabIndex={0} className="my-2 overflow-x-auto rounded-xl border bg-card">
               <table className="w-full min-w-[520px] text-[13.5px]">
                 <thead>
                   <tr className="bg-subtle/60">

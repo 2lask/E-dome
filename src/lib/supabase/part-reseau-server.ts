@@ -119,10 +119,10 @@ export async function computeMonth(key: string): Promise<{
 }> {
   const admin = createAdminClient();
   if (!admin) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
-  const res = await loadSettlements(admin, monthStart(shiftMonth(key, -11)));
+  const [res, carry, paid] = await Promise.all([
+    loadSettlements(admin, monthStart(shiftMonth(key, -11))), loadCarry(admin, key), paidRevenue(admin, key),
+  ]);
   if (!res.ok) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
-  const carry = await loadCarry(admin, key);
-  const paid = await paidRevenue(admin, key);
   const revenue = paid ?? revenueOfMonth(res.list, key);
   /* Facturation active : seuls les règlements dont la facture E-Dome est
      PAYÉE rapportent des points. Sinon, deux complices pourraient confirmer
@@ -139,6 +139,22 @@ export async function computeMonth(key: string): Promise<{
   const pool = Math.round((revenue * POOL_RATE + carry.carryIn) * 100) / 100;
   return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready, collected: paid !== null };
 }
+
+/* Le mois en direct, partagé 15 secondes : l'accueil, Gagner et le classement
+   le demandent à chaque visite, et chaque écran ouvert se rafraîchit seul.
+   La clôture et la console appellent `computeMonth`, jamais cette copie. */
+const LIVE_MS = 15_000;
+let live: { key: string; at: number; value: ReturnType<typeof computeMonth> } | null = null;
+function liveMonth(key: string) {
+  if (live && live.key === key && Date.now() - live.at < LIVE_MS) return live.value;
+  const entry = { key, at: Date.now(), value: computeMonth(key) };
+  live = entry;
+  const drop = () => { if (live === entry) live = null; };
+  entry.value.then((m) => { if (!m.ready) drop(); }, drop);
+  return entry.value;
+}
+/** Un règlement vient d'être confirmé, ou une facture pointée : on recompte. */
+export function refreshLiveMonth(): void { live = null; }
 
 /** Noms courts (« Léa M. ») pour une liste d'identifiants. */
 export async function loadPublicNames(ids: string[]): Promise<Record<string, string>> {
@@ -158,7 +174,7 @@ export async function loadPublicNames(ids: string[]): Promise<Record<string, str
 export async function loadLiveBoard(opts: { viewerId: string | null; showNames: boolean; limit?: number }): Promise<Board> {
   const now = new Date();
   const key = monthKey(now);
-  const m = await computeMonth(key);
+  const m = await liveMonth(key);
   const limit = opts.limit ?? 100;
   const top = m.dist.allocations.slice(0, limit);
   const ids = new Set(top.map((a) => a.userId));
@@ -268,7 +284,7 @@ export async function loadPoolSummary(viewerId: string | null): Promise<{
   ready: boolean; monthLabel: string; poolChf: number; rank: number | null; amountChf: number | null; ranked: number;
 }> {
   const key = monthKey(new Date());
-  const m = await computeMonth(key);
+  const m = await liveMonth(key);
   const me = viewerId ? m.dist.allocations.find((a) => a.userId === viewerId) ?? null : null;
   return {
     ready: m.ready,

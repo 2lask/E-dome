@@ -7,6 +7,7 @@ import { ExternalLink, Flag, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
+import { WithdrawControl } from "@/components/admin/withdraw-control";
 import { setPropertyVerified, setReportStatus, type AdminReport, type ReviewProperty } from "@/lib/supabase/trust-actions";
 import { REPORT_REASON_SHORT, REPORT_STATUS_LABEL, zurichDay, type ReportStatus } from "@/lib/trust";
 import { frDay } from "@/lib/my-property";
@@ -21,7 +22,7 @@ import { cn } from "@/lib/utils";
 const STATUS_TONE: Record<ReportStatus, StatusTone> = { ouvert: "warning", traite: "success", rejete: "neutral" };
 const PX = "px-5 sm:px-6";
 
-export function TrustConsoleView({ ready, reports, properties }: { ready: boolean; reports: AdminReport[]; properties: ReviewProperty[] }) {
+export function TrustConsoleView({ ready, canWithdraw, reports, properties }: { ready: boolean; canWithdraw: boolean; reports: AdminReport[]; properties: ReviewProperty[] }) {
   const [filter, setFilter] = useState<"ouvert" | "tous">("ouvert");
   const shown = filter === "ouvert" ? reports.filter((r) => r.status === "ouvert") : reports;
   const openCount = reports.filter((r) => r.status === "ouvert").length;
@@ -53,7 +54,7 @@ export function TrustConsoleView({ ready, reports, properties }: { ready: boolea
             </p>
           ) : (
             <ul className="divide-y">
-              {shown.map((r) => <ReportRow key={r.id} r={r} />)}
+              {shown.map((r) => <ReportRow key={r.id} r={r} canWithdraw={canWithdraw} />)}
             </ul>
           )}
         </section>
@@ -62,14 +63,14 @@ export function TrustConsoleView({ ready, reports, properties }: { ready: boolea
       <Card className="overflow-hidden">
         <section aria-labelledby="verification-titre">
           <CardHeader className="border-b">
-            <CardTitle id="verification-titre">Vérifier les annonces</CardTitle>
+            <CardTitle id="verification-titre">Contrôler les annonces</CardTitle>
             <CardDescription>Les 60 biens les plus récents. Le badge tombe si le propriétaire modifie ce qui a été contrôlé.</CardDescription>
           </CardHeader>
           {properties.length === 0 ? (
             <p className={cn(PX, "py-8 text-[14px] text-muted-foreground")}>Aucun bien publié.</p>
           ) : (
             <ul className="divide-y">
-              {properties.map((p) => <PropertyRow key={p.id} p={p} ready={ready} />)}
+              {properties.map((p) => <PropertyRow key={p.id} p={p} ready={ready} canWithdraw={canWithdraw} />)}
             </ul>
           )}
         </section>
@@ -78,7 +79,7 @@ export function TrustConsoleView({ ready, reports, properties }: { ready: boolea
   );
 }
 
-function ReportRow({ r }: { r: AdminReport }) {
+function ReportRow({ r, canWithdraw }: { r: AdminReport; canWithdraw: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -111,6 +112,7 @@ function ReportRow({ r }: { r: AdminReport }) {
           </p>
         )}
         {error && <p role="alert" className="mt-2 text-[12px] text-danger">{error}</p>}
+        {canWithdraw && <WithdrawControl className="mt-3" propertyId={r.propertyId} withdrawal={r.withdrawal} initialReason={r.reason} />}
       </div>
       <div className="flex shrink-0 gap-2">
         {r.status === "ouvert" ? (
@@ -128,7 +130,7 @@ function ReportRow({ r }: { r: AdminReport }) {
   );
 }
 
-function PropertyRow({ p, ready }: { p: ReviewProperty; ready: boolean }) {
+function PropertyRow({ p, ready, canWithdraw }: { p: ReviewProperty; ready: boolean; canWithdraw: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [confirming, setConfirming] = useState(false);
@@ -186,6 +188,7 @@ function PropertyRow({ p, ready }: { p: ReviewProperty; ready: boolean }) {
         </div>
       )}
       {error && <p role="alert" className="mt-2 text-[12px] text-danger">{error}</p>}
+      {canWithdraw && <WithdrawControl className="mt-3" propertyId={p.id} withdrawal={p.withdrawal} />}
     </li>
   );
 }

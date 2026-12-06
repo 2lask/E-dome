@@ -173,6 +173,18 @@ Facturation de la part d'E-Dome. Lorsque l'Apporteur confirme avoir reçu une co
       `L'Utilisateur s'engage à :\n- Utiliser la Plateforme conformément à sa destination et aux lois en vigueur.\n- Ne publier aucun contenu illicite, trompeur ou portant atteinte aux droits de tiers, et à donner des informations exactes sur ses biens et prestations.\n- Respecter les droits de propriété intellectuelle.\n- Ne pas contourner les mécanismes de la Plateforme.\n- Maintenir la confidentialité de ses identifiants.\n- Respecter les obligations légales propres à son activité (formule officielle du loyer initial, autorisation de vendre ou de louer, numéro d'enregistrement de courte durée, information Lex Koller le cas échéant).`,
   },
   {
+    id: "moderation",
+    title: "10 bis. Retrait d'une annonce et suspension d'un compte",
+    content:
+      `Toute personne peut signaler une annonce. L'équipe d'E-Dome examine les signalements et peut retirer du site une annonce trompeuse, frauduleuse, illicite ou qui ne respecte pas les présentes conditions.
+
+L'annonce retirée n'est plus visible des autres ; son auteur la retrouve dans « Mes biens », avec le motif du retrait. En cas de fraude ou de manquement grave, E-Dome peut aussi suspendre le compte.
+
+Si le motif laisse craindre une fraude, E-Dome peut mettre en garde les personnes qui ont écrit au sujet de l'annonce.
+
+La décision peut être contestée en tout temps par la page Contact ; elle est alors réexaminée par une personne. Le retrait ou la suspension n'efface pas une commission déjà due à un Apporteur.`,
+  },
+  {
     id: "propriete",
     title: "11. Propriété intellectuelle",
     content:

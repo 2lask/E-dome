@@ -176,10 +176,8 @@ test("P6c-5 — la console d'administration ne liste que l'annuaire (+ l'agence)
   assert.equal(platformVolume(2026), expected);
   assert.ok(platformVolume(2026) > 0);
 
-  const consoleSrc = code("src/app/(app)/admin/admin-console.tsx");
-  assert.match(consoleSrc, /Volume de transactions/);
-  assert.doesNotMatch(consoleSrc, /chiffre d.affaires|revenus? de la plateforme/i);
-  assert.doesNotMatch(consoleSrc, /MOCK_USERS|example\.com/);
+  /* La console ne montre plus ce catalogue fictif : que de la donnée réelle. */
+  assert.doesNotMatch(code("src/app/(app)/admin/page.tsx"), /lib\/demo|mock-data/);
 });
 
 test("P6c-6 — tuile du tableau de bord et /dashboard/apporteurs : mêmes chiffres, par personne", () => {

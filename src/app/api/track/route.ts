@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { allowBurst } from "@/lib/action-rate-limit";
 import { REF_COOKIE, REF_DAYS, VISITOR_COOKIE, isRefCode, isTrackKind, isUuid, normalizeSource, parseRefCookie, withRef } from "@/lib/tracking";
 
 /* ── POST /api/track — un événement sur une annonce ──────────────────────────
@@ -8,12 +9,15 @@ import { REF_COOKIE, REF_DAYS, VISITOR_COOKIE, isRefCode, isTrackKind, isUuid, n
    s?: <source déclarée>, r?: <nom d'hôte précédent> }.
    · visiteur identifié par un cookie aléatoire (jamais l'adresse IP) ;
    · une vue n'est comptée qu'une fois par visiteur et par bien en 30 minutes ;
+   · 60 événements par minute au plus et par connexion (empreinte salée, en
+     mémoire, jamais enregistrée) : un script ne gonfle pas des statistiques ;
    · `ref` (ou le cookie d'attribution) rattache l'événement au lien de
      l'apporteur, et le cookie garde l'attribution 60 jours.
    Écriture par clé de service : la table n'a aucune politique d'insertion.
    Tolérant : base non migrée ou erreur → 204, la page n'en souffre jamais. */
 
 export async function POST(req: NextRequest) {
+  if (!allowBurst("suivi", req.headers, 60, 60_000)) return new NextResponse(null, { status: 429 });
   let body: { p?: unknown; k?: unknown; ref?: unknown; s?: unknown; r?: unknown };
   try {
     body = (await req.json()) as typeof body;

@@ -1,5 +1,3 @@
-"use client";
-
 import { Check, Link2, Trophy } from "lucide-react";
 import { Parallax, ParallaxScene } from "@/components/marketing/reveal";
 import { formatNumber } from "@/lib/format";
@@ -29,29 +27,25 @@ export function HeroComposition() {
   return (
     <figure aria-label="Illustration : une annonce, un lien d'apporteur, un règlement et la cagnotte du mois — chiffres d'exemple">
       <ParallaxScene className="relative mx-auto w-full max-w-[560px] lg:h-[580px]">
-        {(p) => (
-          <>
-            {/* Lien d'apporteur tracé — en haut à droite. */}
-            <Parallax progress={p} depth={28} className="relative z-20 ml-auto w-[88%] sm:w-[70%] lg:absolute lg:right-0 lg:top-0 lg:w-[52%]">
-              <TraceCard />
-            </Parallax>
+        {/* Lien d'apporteur tracé — en haut à droite. */}
+        <Parallax depth={28} className="relative z-20 ml-auto w-[88%] sm:w-[70%] lg:absolute lg:right-0 lg:top-0 lg:w-[52%]">
+          <TraceCard />
+        </Parallax>
 
-            {/* Fiche d'un bien — l'objet principal. */}
-            <Parallax progress={p} depth={10} className="relative z-10 -mt-2 w-[94%] sm:w-[80%] lg:absolute lg:left-0 lg:top-14 lg:mt-0 lg:w-[62%]">
-              <ListingCardMock />
-            </Parallax>
+        {/* Fiche d'un bien — l'objet principal. */}
+        <Parallax depth={10} className="relative z-10 -mt-2 w-[94%] sm:w-[80%] lg:absolute lg:left-0 lg:top-14 lg:mt-0 lg:w-[62%]">
+          <ListingCardMock />
+        </Parallax>
 
-            {/* Règlement confirmé — en bas à gauche, sur la fiche. */}
-            <Parallax progress={p} depth={36} className="relative z-30 -mt-3 ml-auto w-[84%] sm:w-[62%] lg:absolute lg:bottom-0 lg:left-[6%] lg:mt-0 lg:w-[46%]">
-              <SettlementCard />
-            </Parallax>
+        {/* Règlement confirmé — en bas à gauche, sur la fiche. */}
+        <Parallax depth={36} className="relative z-30 -mt-3 ml-auto w-[84%] sm:w-[62%] lg:absolute lg:bottom-0 lg:left-[6%] lg:mt-0 lg:w-[46%]">
+          <SettlementCard />
+        </Parallax>
 
-            {/* Cagnotte de la Part du réseau — à droite, au milieu. */}
-            <Parallax progress={p} depth={20} className="relative z-20 mt-3 hidden w-[62%] sm:block lg:absolute lg:right-0 lg:top-[244px] lg:mt-0 lg:w-[40%]">
-              <PoolCard />
-            </Parallax>
-          </>
-        )}
+        {/* Cagnotte de la Part du réseau — à droite, au milieu. */}
+        <Parallax depth={20} className="relative z-20 mt-3 hidden w-[62%] sm:block lg:absolute lg:right-0 lg:top-[244px] lg:mt-0 lg:w-[40%]">
+          <PoolCard />
+        </Parallax>
       </ParallaxScene>
       <figcaption className="mt-5 text-center text-[12.5px] text-[var(--mist)] lg:mt-3 lg:text-left">
         Illustration · chiffres d&apos;exemple, pas des données réelles.

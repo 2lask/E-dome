@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send, MessageSquare, Receipt, Trophy } from "lucide-react";
+import { ChevronsUpDown, User, Building2, Settings, ShieldCheck, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send, MessageSquare, Receipt, Trophy } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,7 +12,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { initialsAvatar } from "@/lib/current-user-profile";
 import { AI_OPEN_EVENT } from "@/lib/nav";
@@ -52,8 +51,9 @@ export function AccountMenu({
   const [iosHelp, setIosHelp] = useState(false);
 
   const signOut = async () => {
-    const supabase = createClient();
-    if (supabase && isSupabaseConfigured()) await supabase.auth.signOut();
+    /* Chargé au moment de sortir : 55 Ko inutiles sur toutes les pages. */
+    const supabase = isSupabaseConfigured() ? (await import("@/lib/supabase/client")).createClient() : null;
+    await supabase?.auth.signOut();
     router.push("/");
     router.refresh();
   };
@@ -117,6 +117,7 @@ export function AccountMenu({
         <MenuLink href="/classement" icon={Trophy}>Classement</MenuLink>
         {/* Espace agence : hors du menu au lancement (docs/DECOUVERTE-FONCTIONS.md) ; /agence reste ouvert. */}
         <MenuLink href="/parametres" icon={Settings}>Réglages du compte</MenuLink>
+        {user.isAdmin && <MenuLink href="/admin" icon={ShieldCheck}>Équipe E-Dome</MenuLink>}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => window.dispatchEvent(new CustomEvent(AI_OPEN_EVENT))}>
           <Sparkles className="h-4 w-4" aria-hidden /> Copilote IA

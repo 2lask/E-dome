@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createClient } from "./server";
 import type { SessionUser } from "../session-user";
 import { isAdminUser } from "./admin-guard";
@@ -22,7 +23,8 @@ import { isAdminUser } from "./admin-guard";
 
 export type CurrentUser = SessionUser;
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/* Lue une fois par rendu : la coquille ET la page la demandent. */
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUser | null> {
   const supabase = await createClient();
   if (!supabase) return null; // Supabase non configuré → mode démo
 
@@ -59,7 +61,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     createdAt: profile?.created_at ?? user.created_at ?? "",
     isAdmin: isAdminUser(user),
   };
-}
+});
 
 /** Vrai si une personne est connectée (backend actif). */
 export async function isAuthenticated(): Promise<boolean> {

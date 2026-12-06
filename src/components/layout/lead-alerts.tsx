@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Inbox, X } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 /* ── Alerte « nouveau lead », partout dans l'application ─────────────────────
    Tant que les e-mails ne sont pas branchés, c'est ainsi qu'un vendeur
@@ -24,15 +23,17 @@ export function LeadAlerts({ userId }: { userId: string }) {
   useEffect(() => { pathRef.current = pathname; }, [pathname]);
 
   useEffect(() => {
-    const supabase = createClient();
-    if (!supabase) return;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let stop: (() => void) | null = null;
     let cancelled = false;
     void (async () => {
+      /* Après l'affichage : les alertes ne retardent jamais la page. */
+      const supabase = (await import("@/lib/supabase/client")).createClient();
+      if (!supabase || cancelled) return;
       const { data } = await supabase.auth.getSession();
       if (cancelled || !data.session) return;
       await supabase.realtime.setAuth(data.session.access_token);
-      channel = supabase
+      if (cancelled) return;
+      const channel = supabase
         .channel(`leads-${userId}`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "inquiries", filter: `seller_id=eq.${userId}` }, (p) => {
           const row = p.new as { id: string; sender_name?: string | null };
@@ -45,8 +46,9 @@ export function LeadAlerts({ userId }: { userId: string }) {
           }
         })
         .subscribe();
-    })();
-    return () => { cancelled = true; if (channel) void supabase.removeChannel(channel); };
+      stop = () => void supabase.removeChannel(channel);
+    })().catch(() => { /* hors ligne : pas d'alerte en direct */ });
+    return () => { cancelled = true; stop?.(); };
   }, [userId, router]);
 
   /* Les cartes disparaissent seules après 20 secondes. */

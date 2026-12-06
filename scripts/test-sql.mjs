@@ -56,6 +56,16 @@ await db.query("insert into public.inquiry_events(inquiry_id,actor_id,kind,data)
 ok("note : visible du vendeur", (await as(A, "authenticated", "select kind from public.inquiry_events where kind='note'")).r?.rows.length === 1);
 ok("note : invisible de l'acheteur", (await as(B, "authenticated", "select kind from public.inquiry_events where kind='note'")).r?.rows.length === 0);
 ok("le reste du journal : visible de l'acheteur", (await as(B, "authenticated", "select kind from public.inquiry_events where kind='creee'")).r?.rows.length === 1);
+/* Modération (023). */
+const sees = async (uid, role) => (await as(uid, role, "select id from public.properties where id=$1", [P])).r?.rows.length;
+ok("annonce en ligne : visible d'un visiteur", (await sees(null, "anon")) === 1);
+ok("un membre ne peut pas retirer une annonce", !!(await as(B, "authenticated", "insert into public.listing_withdrawals(property_id,reason) values ($1,'arnaque')", [P])).e);
+await db.query("insert into public.listing_withdrawals(property_id,reason,note) values ($1,'arnaque','Papiers demandés')", [P]);
+ok("retirée : invisible d'un visiteur et d'un membre", (await sees(null, "anon")) === 0 && (await sees(B, "authenticated")) === 0);
+ok("retirée : son propriétaire la voit encore", (await sees(A, "authenticated")) === 1);
+ok("retirée : le propriétaire ne peut pas la remettre en ligne", !!(await as(A, "authenticated", "delete from public.listing_withdrawals where property_id=$1", [P])).e);
+ok("retirée : motif et message illisibles par l'API", !!(await as(B, "authenticated", "select reason, note from public.listing_withdrawals")).e);
+await db.query("delete from public.listing_withdrawals"); ok("remise en ligne : de nouveau visible", (await sees(null, "anon")) === 1);
 await db.exec(`delete from public.settlements; delete from auth.users where id='${A}'`);
 const kept = (await db.query("select payer_id, payer_name, amount_chf from public.edome_invoices")).rows; ok("la facture survit au compte supprimé", kept.length === 1 && kept[0].payer_id === null && kept[0].payer_name === "Sophie Test");
 const use = async (k, l, g) => (await db.query("select public.consume_ai_quota($1,'2026-12',$2,$3) v", [k, l, g])).rows[0].v;

@@ -23,14 +23,13 @@ export const metadata: Metadata = pageMetadata({
    (`ApporteurReal`) reste dans le code, hors navigation. */
 export default async function GagnerPage() {
   const user = await getCurrentUser();
-  const offers = await listPrimedProperties();
   if (user) {
-    const [dash, payout, pool] = await Promise.all([getDashboard(30), getMyPayout(), loadPoolSummary(user.id)]);
+    const [offers, dash, payout, pool] = await Promise.all([listPrimedProperties(), getDashboard(30), getMyPayout(), loadPoolSummary(user.id)]);
     return (
       <ApporteurHub offers={offers} stats={dash?.apporteur ?? null} payout={payout} poolStrip={<PoolStrip summary={pool} />} />
     );
   }
-  const pool = await loadPoolSummary(null);
+  const [offers, pool] = await Promise.all([listPrimedProperties(), loadPoolSummary(null)]);
   return (
     <>
       <PoolStrip summary={pool} className="mx-auto mb-6 w-full max-w-6xl" />

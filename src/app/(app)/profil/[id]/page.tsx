@@ -7,6 +7,7 @@ import { getPublicMember } from "@/lib/supabase/member-server";
 import { listPublicPropertiesByHost } from "@/lib/supabase/property-actions";
 import { isDbPropertyId } from "@/lib/my-property";
 import { initialsAvatar } from "@/lib/current-user-profile";
+import { DemoProvider } from "@/components/demo-provider";
 import { DemoProfile } from "@/components/profile/demo-profile";
 import { ListingCard } from "@/components/listing/listing-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -29,7 +30,7 @@ const sinceFr = (iso: string) => new Intl.DateTimeFormat("fr-CH", { month: "long
 
 export default async function ProfilPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!isDbPropertyId(id)) return <DemoProfile id={id} />;
+  if (!isDbPropertyId(id)) return <DemoProvider><DemoProfile id={id} /></DemoProvider>;
   const [m, user] = await Promise.all([getPublicMember(id), getCurrentUser()]);
   if (!m) notFound();
   const biens = await listPublicPropertiesByHost(id);
