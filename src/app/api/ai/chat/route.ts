@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import Anthropic from "@anthropic-ai/sdk";
 import { isAiConfigured, runAssistant, type ChatMessage } from "@/lib/ai/provider";
-import { checkAndConsume } from "@/lib/ai/entitlements";
+import { consumeAiQuota } from "@/lib/ai/quota-server";
+import { getPlan } from "@/lib/ai/entitlements";
 import { contextBlock } from "@/lib/ai/prompt";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,9 +42,7 @@ export async function POST(req: Request) {
   /* Session OBLIGATOIRE dès que Supabase est configuré (production) : la clé
      Anthropic est réelle, une route anonyme laisserait n'importe qui
      consommer les crédits en changeant de `sessionId`. Le quota est compté
-     par compte. Sans Supabase (démo locale), l'ancien comportement reste.
-     TODO : formule lue dans `subscriptions` ; compteur durable (Supabase)
-     au lieu de la mémoire de l'instance. */
+     par compte, en base. Sans Supabase : démo locale. */
   const supabase = await createClient();
   let key = body.sessionId ?? "anon";
   if (supabase) {
@@ -56,69 +55,53 @@ export async function POST(req: Request) {
     }
     key = `user:${user.id}`;
   }
-  const plan = "free" as const;
+  const plan = getPlan("free");
 
-  // Quota appliqué côté serveur, avant tout appel LLM.
-  const quota = checkAndConsume(key, plan);
-  if (!quota.allowed) {
-    return NextResponse.json(
-      {
-        error: "quota_exceeded",
-        message: `Quota IA atteint pour la formule ${quota.plan.name} (${quota.plan.monthlyQuota}/mois). Passez à une formule supérieure pour continuer.`,
-        plan: quota.plan.id,
-      },
-      { status: 429 },
-    );
-  }
-
-  // Fallback gracieux si la clé n'est pas configurée (démo).
+  // Assistant non activé : on le dit, sans décompter ni parler de configuration.
   if (!isAiConfigured()) {
     return NextResponse.json({
-      text:
-        "🔑 L'assistant IA n'est pas encore activé sur cet environnement (clé API manquante). " +
-        "Une fois la variable `ANTHROPIC_API_KEY` configurée côté serveur, je pourrai estimer des biens, calculer des rentabilités et analyser des investissements à partir des données réelles d'E-Dome.",
+      text: "L'assistant n'est pas encore ouvert. Vous pouvez déjà chercher un bien dans l'Explorer, ou nous écrire depuis la page Contact.",
       toolTrace: [],
       configured: false,
-      usage: { used: quota.used, remaining: quota.remaining === Infinity ? null : quota.remaining, plan: quota.plan.id },
     });
   }
+
+  // Quota appliqué côté serveur, avant tout appel au modèle.
+  const quota = await consumeAiQuota(key, plan.id);
+  if (!quota.allowed) {
+    const message =
+      quota.reason === "membre" ? `Vous avez utilisé vos ${quota.limit} questions du mois. Le compteur repart le 1er.`
+      : quota.reason === "plateforme" ? "L'assistant a répondu à beaucoup de monde ce mois-ci : il revient le 1er."
+      : "L'assistant est momentanément indisponible. Réessayez dans un instant.";
+    return NextResponse.json({ error: "quota_exceeded", message }, { status: quota.reason === "indisponible" ? 503 : 429 });
+  }
+  const usage = { used: quota.used, remaining: quota.remaining, plan: plan.id };
 
   const messages: ChatMessage[] = body.messages.slice(-16);
   const systemExtra = contextBlock({
     currentPropertyId: body.context?.currentPropertyId,
     route: body.context?.route,
-    plan: quota.plan.name,
+    plan: plan.name,
   });
 
   try {
-    const result = await runAssistant({ messages, systemExtra, maxToolCalls: quota.plan.maxToolCalls });
+    const result = await runAssistant({ messages, systemExtra, maxToolCalls: plan.maxToolCalls });
     return NextResponse.json({
       text: result.text || "Je n'ai pas de réponse à formuler pour cette demande.",
       toolTrace: result.toolTrace,
       configured: true,
       model: result.model,
-      usage: { used: quota.used, remaining: quota.remaining === Infinity ? null : quota.remaining, plan: quota.plan.id },
+      usage,
     });
   } catch (e) {
-    console.error("[ai/chat] erreur:", e);
-    // Surface une cause claire pour faciliter la configuration.
-    let message = "L'assistant a rencontré une erreur. Réessayez dans un instant.";
-    if (e instanceof Anthropic.APIError) {
-      const detail = String(e.message || "");
-      if (e.status === 401) {
-        message = "🔑 Clé API Anthropic invalide. Vérifiez la variable ANTHROPIC_API_KEY sur Vercel (aucun espace, clé complète).";
-      } else if (e.status === 400 && /credit|balance|quota/i.test(detail)) {
-        message = "💳 Crédits Anthropic insuffisants. Ajoutez des crédits sur console.anthropic.com → Billing, puis réessayez.";
-      } else if (e.status === 403) {
-        message = "⛔ Accès refusé par Anthropic (clé sans permission, ou crédits/facturation à activer).";
-      } else if (e.status === 404) {
-        message = "Le modèle configuré est indisponible pour ce compte. Essayez AI_MODEL=claude-sonnet-5-5 sur Vercel.";
-      } else if (e.status === 429) {
-        message = "⏳ Trop de requêtes vers Anthropic. Patientez quelques secondes et réessayez.";
-      } else {
-        message = `Erreur IA (${e.status ?? "?"}) : ${detail.slice(0, 160)}`;
-      }
-    }
+    await quota.refund().catch(() => {}); // une réponse ratée n'est pas décomptée
+    /* La cause exacte (clé, crédits, modèle) va au journal du serveur, pour
+       l'équipe. La personne lit une phrase utile, jamais notre configuration. */
+    console.error("[ai/chat]", e instanceof Anthropic.APIError ? `Anthropic ${e.status} : ${e.message}` : e);
+    const busy = e instanceof Anthropic.APIError && (e.status === 429 || e.status === 529);
+    const message = busy
+      ? "L'assistant est très demandé. Réessayez dans quelques secondes."
+      : "L'assistant n'a pas pu répondre. Réessayez dans un instant ; cette question n'est pas décomptée.";
     return NextResponse.json({ error: "ai_error", message }, { status: 502 });
   }
 }

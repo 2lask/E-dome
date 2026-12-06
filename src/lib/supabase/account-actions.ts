@@ -112,6 +112,7 @@ export async function deleteMyAccount(input: { password: string; word: string })
        coordonnées ni mon message. Les demandes de déménagement partent. */
     await must(admin.from("inquiries").update({ sender_name: "Ancien membre", sender_email: "supprime@exemple.invalid", sender_phone: null, message: "" }).eq("sender_id", id));
     await must(admin.from("move_requests").delete().eq("requester_id", id));
+    await must(admin.from("ai_usage").delete().eq("key", `user:${id}`));
 
     if (plan.mode === "anonymiser") {
       /* Les biens liés à une vente par apporteur prouvent la commission réglée :

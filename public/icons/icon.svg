@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="80" fill="#080808"/>
-  <rect x="40" y="40" width="432" height="432" rx="60" fill="none" stroke="#C4956A" stroke-width="8"/>
-  <text x="256" y="220" text-anchor="middle" fill="#ffffff" font-family="system-ui,sans-serif" font-size="120" font-weight="800">E</text>
-  <text x="256" y="340" text-anchor="middle" fill="#C4956A" font-family="system-ui,sans-serif" font-size="60" font-weight="700">DOME</text>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e36"/><stop offset="1" stop-color="#0a0b0d"/></linearGradient></defs>
+  <rect width="512" height="512" rx="116" fill="url(#g)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="38" stroke-linecap="round">
+    <path d="M146 346a110 110 0 0 1 220 0"/>
+    <path d="M116 346h280"/>
+  </g>
+  <circle cx="256" cy="164" r="28" fill="#5cc2b3"/>
 </svg>

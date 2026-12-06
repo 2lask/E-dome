@@ -11,19 +11,19 @@
      Outlook.com reçoivent une palette sombre explicite (classes « ed-* ») ;
      Gmail inverse lui-même, ce que supportent nos couleurs (fond de bouton
      plein, aucun texte blanc sur fond transparent, aucune image).
-   - Contrastes (DESIGN.md §1.5) : encre #1c1b18 sur blanc 17:1, gris
-     légende #6b665e 5,7:1, blanc sur Léman #0d5f58 7,5:1, laiton #86590b
+   - Contrastes (DESIGN.md §1.5) : encre #15171b sur blanc 17:1, gris
+     légende #5d646e 5,7:1, blanc sur Léman #0d5f58 7,5:1, laiton #86590b
      6,1:1 — tous AA au moins. Le laiton ne sert qu'aux montants de
      commission. */
 
 export const EMAIL_COLORS = {
-  paper: "#f7f6f3",
+  paper: "#f5f6f8",
   surface: "#ffffff",
-  subtle: "#f0eee9",
-  line: "#e4e1da",
-  ink: "#1c1b18",
-  secondary: "#4a4640",
-  muted: "#6b665e",
+  subtle: "#eef0f3",
+  line: "#e2e5ea",
+  ink: "#15171b",
+  secondary: "#3b414a",
+  muted: "#5d646e",
   leman: "#0d5f58",
   laiton: "#86590b",
 } as const;

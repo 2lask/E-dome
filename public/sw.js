@@ -20,7 +20,7 @@
    À l'activation, les caches d'autres versions et ceux des anciens service
    workers sont supprimés. */
 
-const VERSION = "2026-12-03.1";
+const VERSION = "2026-12-06.1";
 const OFFLINE_CACHE = `edome-offline-${VERSION}`;
 /* Un seul cache statique, gardé d'une version à l'autre : un onglet resté
    ouvert sur l'ancienne version retrouve ses fichiers. Taille bornée. */

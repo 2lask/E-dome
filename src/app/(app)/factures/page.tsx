@@ -33,13 +33,15 @@ export default async function FacturesPage() {
       <PageHeader
         className="mb-8"
         title="Factures"
-        description="Quand une commission d'apport est réglée et confirmée, E-Dome vous facture sa part (12 %, comprise dans la commission convenue). Paiement par QR-facture, depuis votre application bancaire."
+        description="Quand une commission d'apport est réglée et confirmée, E-Dome vous facture sa part (12 %, 3 CHF au minimum, comprise dans la commission convenue). Paiement par QR-facture, depuis votre application bancaire."
       />
+      {invoices.length > 0 && (
       <div className="mb-10 grid grid-cols-1 divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <StatCard bare className="py-4 sm:py-5 sm:pr-6" label="À payer" value={`${formatNumber(openTotal, 2)} CHF`} hint={`${open.length} facture${open.length > 1 ? "s" : ""} ouverte${open.length > 1 ? "s" : ""}`} />
         <StatCard bare className="py-4 sm:px-6 sm:py-5" label="Déjà payé" value={`${formatNumber(paidTotal, 2)} CHF`} hint="depuis l'ouverture du compte" />
         <StatCard bare className="py-4 sm:py-5 sm:pl-6" label="Factures" value={String(invoices.length)} hint="au total" />
       </div>
+      )}
 
       {!ready && (
         <p role="status" className="mb-6 flex items-start gap-3 rounded-lg border bg-card px-4 py-3 text-[13px]">

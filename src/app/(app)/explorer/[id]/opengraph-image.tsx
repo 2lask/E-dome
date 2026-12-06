@@ -28,8 +28,8 @@ const clip = (s: string, n: number) => {
 
 /* Palette du système (DESIGN.md §1) : satori n'a pas accès aux variables CSS. */
 const C = {
-  paper: "#f7f6f3", surface: "#ffffff", line: "#e4e1da", ink: "#1c1b18", muted: "#6b665e",
-  secondary: "#4a4640", leman: "#0d5f58", lemanText: "#0b5049", laiton: "#86590b",
+  paper: "#f5f6f8", surface: "#ffffff", line: "#e2e5ea", ink: "#15171b", muted: "#5d646e",
+  secondary: "#3b414a", leman: "#0d5f58", lemanText: "#0b5049", laiton: "#86590b",
   laitonSoft: "#f8f0dd", laitonBorder: "#e8d6ad",
 };
 

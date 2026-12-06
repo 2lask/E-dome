@@ -134,7 +134,7 @@ export async function getInvoice(id: string): Promise<
   const billing = await getBillingIdentity();
   let svg: string | null = null;
   let payload: string | null = null;
-  if (billing && invoice.status !== "annulee") {
+  if (billing && invoice.status === "emise") { // payée ou annulée : plus rien à scanner
     try {
       payload = qrBillPayload({
         iban: billing.iban,

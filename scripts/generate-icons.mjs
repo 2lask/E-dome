@@ -24,13 +24,9 @@ import { fileURLToPath } from "node:url";
    navigateur, via `src/app/icon.svg` — parce qu'il y est plus net et plus
    léger que n'importe quel PNG.
 
-   ATTENTION À LA REPRODUCTIBILITÉ. Le SVG source écrit son texte en
-   `system-ui, sans-serif`. La police réellement choisie dépend donc de la
-   machine qui rastérise. Les PNG produits ici sont versionnés : ils sont le
-   livrable, pas un artefact de construction. Relancer ce script sur une autre
-   machine peut changer la typographie des icônes — c'est voulu que ce soit
-   visible plutôt que silencieux. Pour rendre le rendu indépendant de la
-   machine, il faudrait convertir les deux `<text>` du SVG en tracés. */
+   Le dessin est en tracés (aucun texte) : le rendu ne dépend d'aucune police.
+   iOS et Android découpent eux-mêmes les coins : l'icône iOS et la « maskable »
+   partent d'une version à fond plein, sans coins arrondis ni transparence. */
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = resolve(ROOT, "public/icons/icon.svg");
@@ -49,33 +45,30 @@ const TARGETS = [
   { path: "public/icons/icon-96x96.png", size: 96, why: "raccourcis du manifeste (Android)" },
   { path: "public/icons/icon-192x192.png", size: 192, why: "icône d'installation (Android)" },
   { path: "public/icons/icon-512x512.png", size: 512, why: "écran de démarrage (Android)" },
-  { path: "src/app/apple-icon.png", size: 180, why: "écran d'accueil iOS, via la convention Next" },
+  { path: "src/app/apple-icon.png", size: 180, full: true, why: "écran d'accueil iOS, via la convention Next" },
 ];
 
-const svg = await readFile(SOURCE);
-const master = await sharp(svg, { density: 300 })
+const svg = await readFile(SOURCE, "utf8");
+const raster = (source) => sharp(Buffer.from(source), { density: 300 })
   .resize(MASTER, MASTER, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .png()
   .toBuffer();
+const master = await raster(svg);
+const fullBleed = await raster(svg.replace(/ rx="\d+"/, ""));
 
-for (const { path, size, why } of TARGETS) {
-  const out = await sharp(master).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
+for (const { path, size, why, full } of TARGETS) {
+  const out = await sharp(full ? fullBleed : master).resize(size, size).png({ compressionLevel: 9 }).toBuffer();
   await writeFile(resolve(ROOT, path), out);
   console.log(`${String(size).padStart(4)}px  ${path.padEnd(34)} ${(out.length / 1024).toFixed(1)} Ko   ${why}`);
 }
 
-/* Icône « maskable » (manifeste, Android) : le système la découpe en cercle,
-   en carré arrondi ou en goutte. Tout ce qui compte doit tenir dans la zone
-   sûre (un cercle de 80 % du côté) : l'illustration est réduite à 70 % et
-   posée sur un fond plein de sa propre couleur (#080808), sans transparence. */
-const MASKABLE = { path: "public/icons/icon-maskable-512x512.png", size: 512, inner: 0.7 };
+/* Icône « maskable » (Android) : le système la découpe en cercle, en carré ou
+   en goutte. Tout ce qui compte doit tenir dans un cercle de 80 % du côté ;
+   la marque, réduite à 86 %, y tient, sur le même fond plein. */
+const MASKABLE = { path: "public/icons/icon-maskable-512x512.png", size: 512 };
 {
-  const inner = Math.round(MASKABLE.size * MASKABLE.inner);
-  const art = await sharp(master).resize(inner, inner).png().toBuffer();
-  const out = await sharp({ create: { width: MASKABLE.size, height: MASKABLE.size, channels: 4, background: { r: 8, g: 8, b: 8, alpha: 1 } } })
-    .composite([{ input: art, left: Math.round((MASKABLE.size - inner) / 2), top: Math.round((MASKABLE.size - inner) / 2) }])
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+  const safe = svg.replace(/ rx="\d+"/, "").replace(/(<g [\s\S]*<circle[^>]*\/>)/, '<g transform="translate(256 256) scale(.86) translate(-256 -256)">$1</g>');
+  const out = await sharp(await raster(safe)).resize(MASKABLE.size, MASKABLE.size).png({ compressionLevel: 9 }).toBuffer();
   await writeFile(resolve(ROOT, MASKABLE.path), out);
   console.log(`${String(MASKABLE.size).padStart(4)}px  ${MASKABLE.path.padEnd(34)} ${(out.length / 1024).toFixed(1)} Ko   icône maskable (Android)`);
 }

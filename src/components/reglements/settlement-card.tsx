@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Copy, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, type StatusTone } from "@/components/ui/status-badge";
-import { answerPayment, declarePaid, getEdomePayment, getPayeeDetails } from "@/lib/supabase/settlement-actions";
+import { answerPayment, declarePaid, getPayeeDetails } from "@/lib/supabase/settlement-actions";
 import { METHOD_LABEL, STATUS_LABEL, type PayMethod, type PayoutProfile, type Settlement } from "@/lib/reglements";
 import { formatNumber } from "@/lib/format";
 import { frDay } from "@/lib/my-property";
@@ -15,8 +15,8 @@ import { cn } from "@/lib/utils";
    Payeur : voir où verser (IBAN / TWINT de l'apporteur), puis « J'ai payé ».
    Apporteur : « Reçu » ou « Problème ». Le montant en grand est le net dû à
    l'apporteur ; la part E-Dome (12 %, comprise dans la commission promise)
-   est indiquée à part, avec les coordonnées d'E-Dome si elles sont
-   configurées (EDOME_PAYOUT_IBAN, EDOME_PAYOUT_HOLDER). */
+   est rappelée, sans coordonnées : elle se paie UNIQUEMENT par la facture
+   (migration 019), sinon un vendeur pourrait la payer deux fois. */
 
 const SOURCE_LABEL: Record<string, string> = {
   vente: "vente conclue",
@@ -43,7 +43,6 @@ const STEP_INDEX: Record<Settlement["status"], number> = { due: 0, declared: 1, 
 export function SettlementCard({ s }: { s: Settlement }) {
   const router = useRouter();
   const [details, setDetails] = useState<PayoutProfile | null | undefined>(undefined);
-  const [edome, setEdome] = useState<{ iban: string; holder: string } | null>(null);
   const [method, setMethod] = useState<PayMethod>("twint");
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
@@ -61,10 +60,9 @@ export function SettlementCard({ s }: { s: Settlement }) {
 
   const showDetails = () =>
     startTransition(async () => {
-      const [res, ed] = await Promise.all([getPayeeDetails(s.id), getEdomePayment()]);
+      const res = await getPayeeDetails(s.id);
       if (!res.ok) { setError(res.error); return; }
       setDetails(res.details);
-      setEdome(ed);
       if (res.details && !res.details.twintPhone) setMethod("virement");
     });
 
@@ -129,14 +127,7 @@ export function SettlementCard({ s }: { s: Settlement }) {
           {details !== undefined && s.feeChf > 0 && (
             <div className="space-y-2 rounded-lg border bg-card p-3.5">
               <p className="text-[13px]"><span className="font-semibold">Part E-Dome : <span className="tabular-nums">{formatNumber(s.feeChf)} CHF</span></span> <span className="text-muted-foreground">(12 % de la commission de {formatNumber(s.grossChf)} CHF, déjà comprise dans le montant promis)</span></p>
-              {edome ? (
-                <>
-                  <CopyLine label="IBAN E-Dome" value={edome.iban} />
-                  <p className="text-[12px] text-muted-foreground">Titulaire : {edome.holder} · Communication : « Part E-Dome {s.id.slice(0, 8)} »</p>
-                </>
-              ) : (
-                <p className="text-[12px] text-muted-foreground">E-Dome vous envoie sa facture par e-mail avec ses coordonnées de paiement.</p>
-              )}
+              <p className="text-[12px] text-muted-foreground">Rien à verser à E-Dome maintenant : vous recevrez une facture séparée, une fois la réception confirmée par l&apos;apporteur.</p>
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2">

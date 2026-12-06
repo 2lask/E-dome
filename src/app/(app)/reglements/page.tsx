@@ -26,11 +26,12 @@ export default async function ReglementsPage() {
   if (!user) redirect("/auth/connexion?redirect=%2Freglements");
   const [{ settlements, ready }, payout, { invoices }] = await Promise.all([listMySettlements(), getMyPayout(), listMyInvoices()]);
   const openInvoices = invoices.filter((i) => i.status === "emise");
-  const toPay = settlements.filter((s) => s.role === "payer");
-  const toReceive = settlements.filter((s) => s.role === "payee");
+  const done = settlements.filter((s) => s.status === "confirmed");
+  const toPay = settlements.filter((s) => s.role === "payer" && s.status !== "confirmed");
+  const toReceive = settlements.filter((s) => s.role === "payee" && s.status !== "confirmed");
   const dueOut = toPay.filter((s) => s.status === "due").reduce((t, s) => t + s.netChf, 0);
   const pendingIn = toReceive.filter((s) => s.status === "due" || s.status === "declared").reduce((t, s) => t + s.netChf, 0);
-  const received = toReceive.filter((s) => s.status === "confirmed").reduce((t, s) => t + s.netChf, 0);
+  const received = done.filter((s) => s.role === "payee").reduce((t, s) => t + s.netChf, 0);
   const openOut = toPay.filter((s) => s.status === "due").length;
   const openIn = toReceive.filter((s) => s.status === "due" || s.status === "declared").length;
 
@@ -41,8 +42,8 @@ export default async function ReglementsPage() {
         title="Règlements"
         description={
           <>
-            Chaque prime ou récompense acceptée devient un règlement. Le payeur verse le montant net directement à
-            l&apos;apporteur (TWINT ou virement), puis chacun confirme. E-Dome ne détient jamais votre argent.
+            Les commissions dues. Le vendeur verse le montant net directement à l&apos;apporteur (TWINT ou virement),
+            puis chacun confirme. E-Dome ne détient jamais votre argent.
           </>
         }
       />
@@ -97,13 +98,20 @@ export default async function ReglementsPage() {
             <EmptyState
               icon={ArrowDownLeft}
               title="Rien pour l'instant"
-              description="Présentez un contact sur un bien à prime ou répondez à une recherche : chaque acceptation apparaît ici."
+              description="Recommandez un bien avec votre lien : quand la vente se conclut, votre commission apparaît ici."
               className="items-start rounded-none border-x-0 border-b-0 bg-transparent px-0 py-6 text-left"
             />
           ) : (
             <ul className="space-y-3">{toReceive.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
           )}
         </section>
+
+        {done.length > 0 && (
+          <section aria-labelledby="termines-t">
+            <SectionTitle id="termines-t" title="Terminés" count={done.length} />
+            <ul className="space-y-3">{done.map((s) => <SettlementCard key={s.id} s={s} />)}</ul>
+          </section>
+        )}
 
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10" aria-label="Coordonnées et calcul">
           <Card>
@@ -130,8 +138,8 @@ export default async function ReglementsPage() {
                   <span><strong className="num font-semibold text-foreground">12&nbsp;%</strong> E-Dome</span>
                 </div>
               </div>
-              <p>Montant fixe annoncé, dû à l&apos;acceptation. La part E-Dome (12 %, 3 CHF minimum) est comprise dans ce montant : l&apos;apporteur reçoit le net, le payeur ne paie jamais plus que l&apos;annonce.</p>
-              <p>Phase pilote : la part E-Dome est enregistrée mais pas encore encaissée ; elle le sera avec le paiement intégré.</p>
+              <p>La commission est celle que le vendeur a fixée : un montant, ou un pourcentage du prix final. La part E-Dome (12 %, 3 CHF minimum) est comprise dedans : l&apos;apporteur reçoit le net, le vendeur ne paie jamais plus que la commission promise.</p>
+              <p>E-Dome facture sa part au vendeur une fois le paiement confirmé, par QR-facture à 30 jours.</p>
             </div>
           </div>
         </section>

@@ -48,6 +48,9 @@ const buttonVariants = cva(
         "icon-sm": "h-9 w-9 rounded-md",
       },
     },
+    /* Un lien n'a pas de marge intérieure : la taille (appliquée après la
+       variante) la remettait, et le texte se décalait de la colonne. */
+    compoundVariants: [{ variant: "link", className: "h-auto px-0" }],
     defaultVariants: {
       variant: "default",
       size: "default",

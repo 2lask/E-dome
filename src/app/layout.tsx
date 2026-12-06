@@ -99,7 +99,7 @@ export const viewport: Viewport = {
   userScalable: true,
   viewportFit: "cover",
   /* Thème clair unique : la barre du navigateur prend la couleur du fond. */
-  themeColor: "#f7f6f3",
+  themeColor: "#f5f6f8",
 };
 
 export default function RootLayout({

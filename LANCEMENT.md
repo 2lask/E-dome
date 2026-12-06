@@ -5,7 +5,7 @@
 Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signature ou ta décision. Elles sont dans l'ordre conseillé ; compte environ une heure pour la partie technique, hors démarches juridiques.
 
 ### A. Base de données (Supabase), environ 10 minutes
-1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations jusqu'à 021, toutes rejouables. Le fichier complet a été exécuté deux fois de suite dans un Postgres jetable, avec 23 règles d'accès vérifiées (`scripts/test-sql.mjs`). Vérifier ensuite avec `npm run db:check`.
+1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations jusqu'à 022, toutes rejouables. Le fichier complet a été exécuté deux fois de suite dans un Postgres jetable, avec 27 règles vérifiées (`scripts/test-sql.mjs`). Vérifier ensuite avec `npm run db:check`.
 2. **Authentication → Providers → Email** : désactiver « Confirm email ». C'est le plus gros levier mesuré par la simulation. L'accès admin reste protégé par le marqueur `edome_admin`.
 3. **Authentication → Emails → Templates** : coller les 5 modèles français de `supabase/email-templates/` (voir le README de ce dossier).
 4. **Authentication → URL Configuration** : Site URL = le domaine définitif ; Redirect URLs = `https://<domaine>/auth/callback` et `https://<domaine>/**`.
@@ -27,6 +27,7 @@ Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signat
 | `EDOME_UNSUBSCRIBE_SECRET` | 32 caractères aléatoires (liens de désabonnement et de rattachement) ; facultatif |
 | `EDOME_PAYOUT_HOLDER`, `EDOME_PAYOUT_IBAN` | raison sociale, IBAN ordinaire du compte de la société |
 | `EDOME_BILLING_STREET`, `EDOME_BILLING_BUILDING`, `EDOME_BILLING_POSTCODE`, `EDOME_BILLING_TOWN`, `EDOME_BILLING_UID` | adresse du siège, IDE (facultatif) |
+| `EDOME_AI_MONTHLY_LIMIT` | plafond de questions à l'assistant pour TOUTE la plateforme et par mois (2000 par défaut, 0 pour le fermer) ; chaque membre en a 20 |
 | `EDOME_ADMIN_EMAILS` | déjà en place ; après tout nouveau compte d'équipe, lancer `node scripts/grant-admin.mjs` |
 
 **Ne pas activer PostHog** (`NEXT_PUBLIC_POSTHOG_KEY`) sans bandeau de consentement. Plausible (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`), qui n'utilise pas de cookie, peut être activé.
@@ -84,7 +85,7 @@ Sources : weka.ch (courtage immobilier), lawinside.ch (courtage d'indication), d
 - [ ] Coller `supabase/APPLIQUER-TOUT.sql` dans Supabase (inclut les migrations 009 et 010), puis `npm run db:check`.
 - [ ] Variables Vercel : `EDOME_ADMIN_EMAILS`, `NEXT_PUBLIC_SITE_URL`, et Resend (`RESEND_API_KEY`, `EDOME_EMAIL_FROM`).
 - [ ] Variable Vercel `CRON_SECRET` (alertes de recherche par e-mail) : voir la section 6.
-- [ ] Variables Vercel `EDOME_PAYOUT_IBAN` et `EDOME_PAYOUT_HOLDER` : coordonnées où le vendeur verse la part E-Dome (12 %) ; sans elles, la carte de règlement annonce une facture par e-mail.
+- [ ] *(Remplacé par la facturation, §8 et liste en tête.)*
 - [ ] Publier 5 à 10 vrais biens (photos, vidéo si possible, commission).
 - [ ] Faire relire par un avocat : conditions de commission, `JURIDIQUE-A-VALIDER.md`.
 - [ ] Donner le feu vert pour **fusionner `feat/plateforme-v2` dans `master`** (= mise en production Vercel).

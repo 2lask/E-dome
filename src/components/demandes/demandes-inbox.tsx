@@ -90,14 +90,14 @@ export function DemandesInbox({
   return (
     <div className="mx-auto w-full max-w-6xl">
       <PageHeader
-        className="mb-8"
+        className={cn("mb-8", selected && "max-md:hidden")} // téléphone : la demande ouverte occupe l'écran
         title="Demandes"
         description="Tout ce qui arrive sur vos biens : contacts, demandes de visite, mises en relation."
         actions={<BrowserAlertsButton />}
       />
 
       {demandes.length + pending.length > 0 && (
-        <div className="mb-8 grid grid-cols-3 divide-x border-y py-4 sm:py-5">
+        <div className={cn("mb-8 grid grid-cols-3 divide-x border-y py-4 sm:py-5", selected && "max-md:hidden")}>
           <StatCard bare className="pr-3 sm:pr-6" label="Ouvertes" value={String(counts.ouvertes)} hint={fresh > 0 ? `dont ${fresh} nouvelle${fresh > 1 ? "s" : ""}` : "en cours"} />
           <StatCard bare className="px-3 sm:px-6" label="À décider" value={String(pending.length)} hint={pending.length > 0 ? "mises en relation" : "rien en attente"} />
           <StatCard bare className="pl-3 sm:pl-6" label="Closes" value={String(counts.closes)} hint="vendues ou sans suite" />
@@ -148,7 +148,7 @@ export function DemandesInbox({
                         d={d}
                         active={desktopSelected?.id === d.id}
                         unread={unread[d.id] ?? 0}
-                        onClick={() => setSelectedId(d.id)}
+                        onClick={() => { setSelectedId(d.id); if (window.matchMedia("(max-width: 767px)").matches) window.scrollTo({ top: 0 }); }}
                       />
                     </li>
                   ))

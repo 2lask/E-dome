@@ -54,6 +54,9 @@ try {
   await login(sp, seller);
   await sp.goto(`${APP}/publier`);
   await sp.getByRole("button", { name: "Attique" }).click();
+  /* À froid, React garde un instant la copie cachée (div « S:0 ») du contenu
+     envoyé en flux : on attend qu'elle soit retirée avant de remplir. */
+  await sp.waitForFunction(() => !document.querySelector('[id^="S:"]'), null, { timeout: 15000 });
   await sp.getByLabel("Localité").fill("Neuchâtel");
   await sp.getByLabel("Prix de vente").fill("1500000");
   await sp.getByLabel("Surface habitable").fill("168");

@@ -15,12 +15,12 @@ export const alt = "Recherche à récompense sur E-Dome";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const PAPER = "#f7f6f3";
+const PAPER = "#f5f6f8";
 const SURFACE = "#ffffff";
-const LINE = "#e4e1da";
-const INK = "#1c1b18";
-const SECONDARY = "#4a4640";
-const MUTED = "#6b665e";
+const LINE = "#e2e5ea";
+const INK = "#15171b";
+const SECONDARY = "#3b414a";
+const MUTED = "#5d646e";
 const LEMAN = "#0d5f58";
 const LAITON = "#86590b";
 const LAITON_SOFT = "#f8f0dd";

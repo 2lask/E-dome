@@ -30,7 +30,7 @@ export function PoolStrip({
           <Trophy className="h-[18px] w-[18px] text-leman" />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[13px] text-muted-foreground">La Part du réseau · cagnotte de {summary.monthLabel}</span>
+          <span className="block text-[13px] leading-snug text-muted-foreground">La Part du réseau · cagnotte de {summary.monthLabel}</span>
           <span className="num block text-[22px] font-semibold leading-tight tracking-[-0.02em] text-laiton">{pool}</span>
         </span>
       </span>

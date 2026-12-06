@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send } from "lucide-react";
+import { ChevronsUpDown, User, Building2, Settings, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send, MessageSquare, Receipt, Trophy } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -110,8 +110,11 @@ export function AccountMenu({
         <MenuLink href="/mes-demandes" icon={Send}>Mes demandes envoyées</MenuLink>
         <MenuLink href="/dossier" icon={FileText}>Dossier de location</MenuLink>
         <MenuLink href="/profil" icon={User}>Mon profil public</MenuLink>
-        <MenuLink href="/mes-biens" icon={Building2}>Mes biens et primes</MenuLink>
+        <MenuLink href="/mes-biens" icon={Building2}>Mes biens et commissions</MenuLink>
+        <MenuLink href="/messages" icon={MessageSquare}>Messages</MenuLink>
         <MenuLink href="/reglements" icon={Wallet}>Règlements</MenuLink>
+        <MenuLink href="/factures" icon={Receipt}>Factures</MenuLink>
+        <MenuLink href="/classement" icon={Trophy}>Classement</MenuLink>
         {/* Espace agence : hors du menu au lancement (docs/DECOUVERTE-FONCTIONS.md) ; /agence reste ouvert. */}
         <MenuLink href="/parametres" icon={Settings}>Réglages du compte</MenuLink>
         <DropdownMenuSeparator />

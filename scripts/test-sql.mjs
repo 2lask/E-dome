@@ -58,6 +58,11 @@ ok("note : invisible de l'acheteur", (await as(B, "authenticated", "select kind 
 ok("le reste du journal : visible de l'acheteur", (await as(B, "authenticated", "select kind from public.inquiry_events where kind='creee'")).r?.rows.length === 1);
 await db.exec(`delete from public.settlements; delete from auth.users where id='${A}'`);
 const kept = (await db.query("select payer_id, payer_name, amount_chf from public.edome_invoices")).rows; ok("la facture survit au compte supprimé", kept.length === 1 && kept[0].payer_id === null && kept[0].payer_name === "Sophie Test");
+const use = async (k, l, g) => (await db.query("select public.consume_ai_quota($1,'2026-12',$2,$3) v", [k, l, g])).rows[0].v;
+ok("quota IA : 1, 2, puis refus du membre", (await use("user:a", 2, 10)) === 1 && (await use("user:a", 2, 10)) === 2 && (await use("user:a", 2, 10)) === -1);
+ok("quota IA : plafond de la plateforme", (await use("user:b", 2, 3)) === 1 && (await use("user:c", 2, 3)) === -2);
+await db.query("select public.refund_ai_quota('user:a','2026-12')"); ok("quota IA : une réponse ratée est rendue", (await use("user:a", 2, 10)) === 2);
+ok("quota IA : fermé aux membres", /permission denied/.test((await as(B, "authenticated", "select public.consume_ai_quota('user:b','2026-12',999,999)")).e ?? "") && !(await as(B, "authenticated", "select * from public.ai_usage")).r?.rows.length);
 // Fonctions « security definer » exécutables par un anonyme (hors déclencheurs).
 const open = (await db.query("select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')")).rows.map((r) => r.proname);
 ok("aucune fonction privilégiée ouverte aux anonymes", open.length === 0, open.join(", "));

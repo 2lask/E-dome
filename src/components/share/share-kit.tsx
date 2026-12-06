@@ -148,7 +148,7 @@ export function ShareKit({ open, onOpenChange, propertyId, url, title, city, pri
 <style>@page{size:A5;margin:12mm}*{box-sizing:border-box}body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#12110e;margin:0;text-align:center}
 .photo{width:100%;height:58mm;object-fit:cover;border-radius:6mm}h1{font-size:20pt;line-height:1.15;margin:7mm 0 2mm}.meta{font-size:12pt;color:#555;margin:0}
 .price{font-size:18pt;font-weight:700;margin:3mm 0 6mm}.qr{width:52mm;height:52mm}.cta{font-size:12pt;font-weight:600;margin:3mm 0 1mm}.url{font-size:9pt;color:#777;word-break:break-all}
-.brand{margin-top:6mm;font-size:9pt;letter-spacing:.2em;text-transform:uppercase;color:#6b665e}</style></head><body>
+.brand{margin-top:6mm;font-size:9pt;letter-spacing:.2em;text-transform:uppercase;color:#5d646e}</style></head><body>
 ${cover ? `<img class="photo" src="${esc(cover)}" alt="">` : ""}
 <h1>${esc(title)}</h1><p class="meta">${esc(city)}${facts ? ` · ${esc(facts)}` : ""}</p>
 ${priceLabel ? `<p class="price">${esc(priceLabel)}</p>` : ""}
