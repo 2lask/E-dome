@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "./server";
 import { createAdminClient } from "./admin";
 import { isAdminUser } from "./admin-guard";
+import { allowAction } from "../action-rate-limit";
 import { VISITOR_COOKIE } from "../tracking";
 import {
   REPORT_RATE_LIMIT, REPORT_STATUSES, REPORT_WINDOW_MS, isRateLimited, validateReport,
@@ -56,6 +57,10 @@ export async function reportListing(input: Partial<Record<keyof ReportInput, str
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: UNAVAILABLE, unavailable: true };
+
+  /* Limite par empreinte d'IP, en plus de celle par visiteur ci-dessous : sans
+     cookie, chaque appel passait pour un nouveau visiteur. */
+  if (!(await allowAction("signalement", 10, 3600000))) return { ok: false, error: "Trop de signalements en peu de temps. Réessayez dans une heure." };
 
   /* Qui signale : le compte s'il y en a un, sinon l'identifiant aléatoire du
      navigateur (cookie ed_vid, créé ici s'il manque). Seule l'empreinte est

@@ -284,6 +284,7 @@ export default async function ClassementPage() {
             </table>
             <ul className="mt-4 space-y-1.5 border-t pt-4 text-[12px] leading-relaxed text-muted-foreground">
               <li>Dans chaque groupe, chaque place gagnée rapporte un peu plus.</li>
+              <li>La part des places encore libres est répartie entre les membres classés : moins il y a de monde, plus chacun touche.</li>
               <li>Les places s&apos;ouvrent avec la cagnotte : 100, puis 250 dès 5&apos;000 CHF, puis 1&apos;000 dès 20&apos;000 CHF.</li>
               <li>Plafond : on ne touche jamais plus que ce que son activité a rapporté à E-Dome sur 12 mois. Le surplus va aux suivants.</li>
               <li>Versement à partir de {MIN_PAYOUT_CHF} CHF ; en dessous, le montant s&apos;ajoute à votre solde.</li>
