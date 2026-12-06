@@ -45,11 +45,15 @@ test("PR4 · score : apporteur 100 %, vendeur 50 %, bonus de vente, mois pondér
   const by = Object.fromEntries(computeScores(list, "2026-12").map((m) => [m.userId, m]));
   near(by.a1.points, 0.5 * 1000 + 0.3 * 1000);
   near(by.v1.points, 0.5 * 500 + 0.3 * 500);
-  near(by.a2.points, 0.2 * (100 + 200));
-  near(by.v2.points, 0.2 * (50 + 100));
+  // Bonus limité aux points de l'affaire (100 et 50), puis entier sur une grosse vente.
+  near(by.a2.points, 0.2 * (100 + 100));
+  near(by.v2.points, 0.2 * (50 + 50));
+  const big = computeScores([S("v", "a", 1680, "2026-12-10T10:00:00Z", "vente")], "2026-12");
+  near(big.find((m) => m.userId === "a")!.points, 0.5 * (1680 + 200));
+  near(big.find((m) => m.userId === "v")!.points, 0.5 * (840 + 100));
   assert.equal(by.a3.points, 0);
-  assert.equal(by.a3.ownFees12m, 500);
-  assert.equal(by.a1.ownFees12m, 2000);
+  near(by.a3.ownFees12m + by.v3.ownFees12m, 500, 0.011); // le plafond se partage
+  near(by.a1.ownFees12m, (2000 * 2) / 3, 0.011);
   assert.equal(by.x, undefined);
   assert.equal(revenueOfMonth(list, "2026-12"), 1000 + 9999);
 });

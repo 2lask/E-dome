@@ -3,8 +3,8 @@ import { createHash } from "node:crypto";
 import { createAdminClient } from "./admin";
 import { fetchAll } from "./fetch-all";
 import {
-  POOL_RATE, computeScores, distribute, monthKey, monthLabel, monthStart, publicName, revenueOfMonth, shiftMonth,
-  type Distribution, type MemberScore, type ScoreSettlement,
+  POOL_RATE, computeScores, distribute, fraudSignals, monthKey, monthLabel, monthStart, publicName, revenueOfMonth, shiftMonth,
+  type Distribution, type FraudSignal, type MemberScore, type ScoreSettlement,
 } from "@/lib/part-reseau";
 
 /* ── LA PART DU RÉSEAU — lecture des vraies données (serveur) ────────────────
@@ -116,28 +116,34 @@ export async function computeMonth(key: string): Promise<{
   ready: boolean; revenueChf: number; carryInChf: number; dist: Distribution; scores: MemberScore[]; historyReady: boolean;
   /** Vrai : revenu réellement encaissé (factures payées) ; faux : estimation. */
   collected: boolean;
+  /** Les affaires qui comptent dans ce classement. */
+  counted: ScoreSettlement[];
 }> {
   const admin = createAdminClient();
-  if (!admin) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
+  if (!admin) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false, counted: [] };
   const [res, carry, paid] = await Promise.all([
-    loadSettlements(admin, monthStart(shiftMonth(key, -11))), loadCarry(admin, key), paidRevenue(admin, key),
+    /* 3 mois de marge : une facture se paie après la confirmation. */
+    loadSettlements(admin, monthStart(shiftMonth(key, -14))), loadCarry(admin, key), paidRevenue(admin, key),
   ]);
-  if (!res.ok) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false };
+  if (!res.ok) return { ready: false, revenueChf: 0, carryInChf: 0, dist: EMPTY_DIST, scores: [], historyReady: false, collected: false, counted: [] };
   const revenue = paid ?? revenueOfMonth(res.list, key);
   /* Facturation active : seuls les règlements dont la facture E-Dome est
      PAYÉE rapportent des points. Sinon, deux complices pourraient confirmer
-     un règlement fictif sans jamais payer les 12 % et capter la cagnotte. */
+     un règlement fictif sans jamais payer les 12 % et capter la cagnotte.
+     Ils comptent au mois du PAIEMENT, comme le revenu : datés de leur
+     confirmation, ceux payés après la clôture (30 jours d'échéance) auraient
+     perdu leur meilleur mois. */
   let counted = res.list;
   if (paid !== null) {
     const { data: inv, error: invErr } = await fetchAll((from, to) => admin
-      .from("edome_invoices").select("settlement_id").eq("status", "payee").not("settlement_id", "is", null).order("id").range(from, to));
+      .from("edome_invoices").select("settlement_id, paid_at").eq("status", "payee").not("settlement_id", "is", null).order("id").range(from, to));
     if (invErr) throw new Error("Part du réseau : factures payées illisibles.");
-    const ok = new Set((inv ?? []).map((r) => r.settlement_id as string));
-    counted = res.list.filter((s) => s.id && ok.has(s.id));
+    const paidAt = new Map((inv ?? []).map((r) => [r.settlement_id as string, r.paid_at as string | null]));
+    counted = res.list.flatMap((s) => { const at = s.id && paidAt.get(s.id); return at ? [{ ...s, confirmedAt: at }] : []; });
   }
   const scores = computeScores(counted, key);
   const pool = Math.round((revenue * POOL_RATE + carry.carryIn) * 100) / 100;
-  return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready, collected: paid !== null };
+  return { ready: true, revenueChf: revenue, carryInChf: carry.carryIn, dist: distribute(pool, scores, carry.paid), scores, historyReady: carry.ready, collected: paid !== null, counted };
 }
 
 /* Le mois en direct, partagé 15 secondes : l'accueil, Gagner et le classement
@@ -229,6 +235,23 @@ export async function loadLiveBoard(opts: { viewerId: string | null; showNames: 
     historyReady: m.historyReady,
     collected: m.collected,
   };
+}
+
+/** Les signaux à contrôler avant un versement (équipe seulement). Les
+    coordonnées sont comparées ici et ne sortent jamais de cette fonction. */
+export async function loadFraudSignals(counted: ScoreSettlement[], key: string): Promise<FraudSignal[]> {
+  const admin = createAdminClient();
+  if (!admin) return [];
+  const ids = [...new Set(counted.flatMap((s) => [s.payerId, s.payeeId]))];
+  const coords: Record<string, string[]> = {};
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await admin.from("payout_profiles").select("user_id, iban, twint_phone").in("user_id", ids.slice(i, i + 200));
+    if (error) throw new Error("Part du réseau : coordonnées de versement illisibles.");
+    for (const r of data ?? []) {
+      coords[r.user_id as string] = [r.iban, r.twint_phone].map((v) => String(v ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase()).filter(Boolean);
+    }
+  }
+  return fraudSignals(counted, key, coords);
 }
 
 /** Empreinte du classement figé (publiée, pour prouver qu'il n'a pas bougé). */

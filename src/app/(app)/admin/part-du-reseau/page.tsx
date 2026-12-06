@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { computeMonth, rankingHash } from "@/lib/supabase/part-reseau-server";
+import { computeMonth, loadFraudSignals, rankingHash } from "@/lib/supabase/part-reseau-server";
 import { currentMonthKey, monthLabel, shiftMonth } from "@/lib/part-reseau";
 import { formatNumber } from "@/lib/format";
 
@@ -32,7 +32,8 @@ export default async function PartReseauAdminPage() {
   const current = currentMonthKey();
   const months = [current, shiftMonth(current, -1)];
   const results = await Promise.all(months.map((k) => computeMonth(k)));
-  const ids = [...new Set(results.flatMap((r) => r.dist.allocations.map((a) => a.userId)))];
+  const signals = await Promise.all(results.map((r, i) => (r.ready ? loadFraudSignals(r.counted, months[i]) : [])));
+  const ids = [...new Set([...results.flatMap((r) => r.dist.allocations.map((a) => a.userId)), ...signals.flat().flatMap((s) => s.members)])];
   const { data: profiles } = ids.length
     ? await admin.from("profiles").select("id, first_name, last_name").in("id", ids.slice(0, 1000))
     : { data: [] as Array<{ id: string; first_name: string | null; last_name: string | null }> };
@@ -69,6 +70,19 @@ export default async function PartReseauAdminPage() {
                 <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
                   Empreinte {c ? `figée ${c.ranking_hash}` : `calculée ${hash}`}
                 </p>
+                {signals[i].length > 0 && (
+                  <div className="mt-3 rounded-xl chip-warning-soft p-4 text-[13px] leading-relaxed">
+                    <p className="font-semibold">À contrôler avant tout versement</p>
+                    <ul className="mt-1 list-disc space-y-1 pl-5">
+                      {signals[i].map((s) => (
+                        <li key={`${s.kind}-${s.members.join("-")}`}>
+                          <span className="font-medium">{s.members.map((m) => name.get(m) ?? m.slice(0, 8)).join(", ")}</span> : {s.detail}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2">Un signal n&apos;est pas une preuve : deux proches peuvent partager un compte ou se recommander honnêtement.</p>
+                  </div>
+                )}
                 <div className="mt-3 overflow-x-auto rounded-xl border bg-card">
                   <table className="w-full text-[13px]">
                     <thead className="bg-paper text-left text-[12px] text-muted-foreground">
@@ -76,9 +90,9 @@ export default async function PartReseauAdminPage() {
                         <th className="px-3 py-2 font-medium">Rang</th>
                         <th className="px-3 py-2 font-medium">Membre</th>
                         <th className="px-3 py-2 text-right font-medium">Points</th>
-                        <th className="px-3 py-2 text-right font-medium">Revenu généré 12 mois</th>
+                        <th className="px-3 py-2 text-right font-medium">Plafond sur 12 mois</th>
                         <th className="px-3 py-2 text-right font-medium">Montant</th>
-                        <th className="px-3 py-2 font-medium">Plafond</th>
+                        <th className="px-3 py-2 font-medium">Limité</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -92,7 +106,7 @@ export default async function PartReseauAdminPage() {
                           <td className="num px-3 py-2 text-right">{formatNumber(a.points, 2)}</td>
                           <td className="num px-3 py-2 text-right">{formatNumber(r.scores.find((s) => s.userId === a.userId)?.ownFees12m ?? 0, 2)}</td>
                           <td className="num px-3 py-2 text-right font-medium text-laiton">{formatNumber(a.amountChf, 2)}</td>
-                          <td className="px-3 py-2">{a.capped ? "atteint" : ""}</td>
+                          <td className="px-3 py-2">{a.capped ? "oui" : ""}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -10,8 +10,9 @@
    - la table de répartition (les paliers du fondateur, lissés sans saut) ;
    - le score (1 point = 1 CHF de revenu réel pour E-Dome) ;
    - l'ouverture progressive des places ;
-   - le plafond anti-triche (on ne touche jamais plus que ce que son activité
-     a rapporté à E-Dome), le surplus descend aux rangs suivants ;
+   - le plafond anti-triche : les deux parties d'une affaire ne peuvent pas
+     toucher, ensemble, plus que ce qu'elle a rapporté à E-Dome ; le surplus
+     descend aux rangs suivants (tests/data/part-reseau-fraude.test.ts) ;
    - l'arrondi suisse à 5 centimes, le reste est reporté au mois suivant.
 
    Aucun versement n'est effectué par ce code : le programme démarre quand le
@@ -85,7 +86,8 @@ export function openPlaces(poolChf: number): number {
    1 point = 1 CHF de revenu réel pour E-Dome, à partir des règlements
    CONFIRMÉS (le vendeur a payé, l'apporteur a confirmé). L'apporteur reçoit
    100 % des points de la part E-Dome, le vendeur 50 % ; une vente conclue
-   ajoute un bonus. Trois mois comptent, pondérés 50/30/20 : un bon mois pèse,
+   ajoute un bonus, jamais supérieur aux points de l'affaire elle-même : une
+   vente fictive à 50 CHF n'achète pas la tête du classement. Trois mois comptent, pondérés 50/30/20 : un bon mois pèse,
    un coup isolé ne suffit pas. */
 
 export const POINTS = {
@@ -94,6 +96,10 @@ export const POINTS = {
   venteBonusApporteur: 200,
   venteBonusVendeur: 100,
 } as const;
+/* Le plafond se PARTAGE, comme les points (2 pour 1). Compté en entier pour
+   chacun, deux complices payaient 100 CHF à E-Dome et pouvaient en reprendre
+   200 à la cagnotte. */
+export const CAP_SPLIT = { apporteur: 2 / 3, vendeur: 1 / 3 } as const;
 /** Poids du mois en cours, du précédent, de celui d'avant. */
 export const MONTH_WEIGHTS = [0.5, 0.3, 0.2] as const;
 
@@ -104,13 +110,14 @@ export interface ScoreSettlement {
   payeeId: string; // l'apporteur
   feeChf: number; // la part d'E-Dome
   sourceKind: string; // 'introduction' | 'answer' | 'vente'
-  confirmedAt: string; // ISO
+  /** ISO. Facturation active : la date où la facture E-Dome a été payée. */
+  confirmedAt: string;
 }
 
 export interface MemberScore {
   userId: string;
   points: number;
-  /** Revenu E-Dome généré sur 12 mois (base du plafond). */
+  /** Sa part du revenu E-Dome généré sur 12 mois (base du plafond). */
   ownFees12m: number;
   /** Revenu E-Dome généré dans le mois en cours. */
   feesThisMonth: number;
@@ -118,11 +125,11 @@ export interface MemberScore {
 
 /* ── Mois civils, heure de Zurich ─────────────────────────────────────────── */
 
+const ZURICH = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Zurich", timeZoneName: "shortOffset" });
+
 /** Décalage de Zurich (minutes) à un instant donné : +60 l'hiver, +120 l'été. */
 function zurichOffsetMin(at: Date): number {
-  const part = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Zurich", timeZoneName: "shortOffset" })
-    .formatToParts(at)
-    .find((p) => p.type === "timeZoneName")?.value;
+  const part = ZURICH.formatToParts(at).find((p) => p.type === "timeZoneName")?.value;
   const m = part?.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
   if (!m) return 60;
   return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0));
@@ -176,18 +183,18 @@ export function computeScores(settlements: ScoreSettlement[], key: string): Memb
     const mk = monthKey(new Date(s.confirmedAt));
     if (mk > key || mk < capStart) continue;
     const isSale = s.sourceKind === "vente";
-    const parties: Array<[string, number, number]> = [
-      [s.payeeId, POINTS.apporteurPerChf, isSale ? POINTS.venteBonusApporteur : 0],
-      [s.payerId, POINTS.vendeurPerChf, isSale ? POINTS.venteBonusVendeur : 0],
+    const parties: Array<[string, number, number, number]> = [
+      [s.payeeId, POINTS.apporteurPerChf, isSale ? POINTS.venteBonusApporteur : 0, CAP_SPLIT.apporteur],
+      [s.payerId, POINTS.vendeurPerChf, isSale ? POINTS.venteBonusVendeur : 0, CAP_SPLIT.vendeur],
     ];
     // Un même compte des deux côtés (auto-apport) ne marque aucun point.
     if (s.payeeId === s.payerId) continue;
-    for (const [id, perChf, bonus] of parties) {
+    for (const [id, perChf, bonus, capShare] of parties) {
       const m = get(id);
-      m.ownFees12m += fee;
+      m.ownFees12m += fee * capShare;
       if (mk === key) m.feesThisMonth += fee;
       const w = months.indexOf(mk);
-      if (w >= 0) m.points += MONTH_WEIGHTS[w] * (fee * perChf + bonus);
+      if (w >= 0) m.points += MONTH_WEIGHTS[w] * (fee * perChf + Math.min(bonus, fee * perChf));
     }
   }
   return [...map.values()].map((m) => ({ ...m, points: round2(m.points), ownFees12m: round2(m.ownFees12m), feesThisMonth: round2(m.feesThisMonth) }));
@@ -338,4 +345,50 @@ export function publicName(first: string | null | undefined, last: string | null
 
 function round2(x: number): number {
   return Math.round(x * 100) / 100;
+}
+
+/* ── 6. Ce qu'un humain doit regarder avant de verser ────────────────────────
+   Le plafond rend la triche inutile ; il ne la rend pas invisible. Ces signaux
+   ne décident rien et n'excluent personne : ils disent où regarder. */
+
+export interface FraudSignal {
+  kind: "coordonnees" | "croisees" | "partenaire-unique";
+  members: string[];
+  detail: string;
+}
+
+/** `coords` : par membre, ses coordonnées de versement (IBAN, TWINT) normalisées. */
+export function fraudSignals(settlements: ScoreSettlement[], key: string, coords: Record<string, string[]> = {}): FraudSignal[] {
+  const since = shiftMonth(key, -11);
+  const list = settlements.filter((s) => {
+    const m = monthKey(new Date(s.confirmedAt));
+    return s.payerId !== s.payeeId && m >= since && m <= key;
+  });
+  const out: FraudSignal[] = [];
+
+  const owners = new Map<string, Set<string>>();
+  for (const [id, values] of Object.entries(coords)) for (const v of values) if (v) owners.set(v, (owners.get(v) ?? new Set()).add(id));
+  const groups = new Set<string>();
+  for (const ids of owners.values()) if (ids.size > 1) groups.add([...ids].sort().join(" "));
+  for (const g of groups) out.push({ kind: "coordonnees", members: g.split(" "), detail: "Même IBAN ou même numéro TWINT sur plusieurs comptes." });
+
+  const directed = new Set(list.map((s) => `${s.payerId} ${s.payeeId}`));
+  const seen = new Set<string>();
+  for (const d of directed) {
+    const [a, b] = d.split(" ");
+    const pair = [a, b].sort().join(" ");
+    if (directed.has(`${b} ${a}`) && !seen.has(pair)) {
+      seen.add(pair);
+      out.push({ kind: "croisees", members: [a, b].sort(), detail: "Chacun a payé une commission à l'autre." });
+    }
+  }
+
+  const deals = new Map<string, string[]>();
+  for (const s of list) deals.set(s.payeeId, [...(deals.get(s.payeeId) ?? []), s.payerId]);
+  for (const [payee, payers] of deals) {
+    if (payers.length >= 3 && new Set(payers).size === 1) {
+      out.push({ kind: "partenaire-unique", members: [payee, payers[0]], detail: `${payers.length} commissions, toutes payées par la même personne.` });
+    }
+  }
+  return out;
 }

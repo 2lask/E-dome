@@ -86,7 +86,10 @@ Chiffres utiles pour comprendre le coût :
 - **Pas un jeu d'argent** : la loi sur les jeux d'argent vise une **mise**, du **hasard** et un **gain**. Ici, il n'y a ni mise ni hasard : c'est une rémunération de la performance **[avocat : à confirmer]**.
 - **Anti-fraude** (§7) : KYC obligatoire pour être payé, vente prouvée par le registre foncier, contrôle des liens entre apporteur et vendeur, plafond de points par opération.
   - **Le danger** : le 1er touche 25 % de **toute** la cagnotte, y compris l'argent apporté par les autres. Dans un grand réseau, payer de faux frais à E-Dome pour devenir 1er pourrait rapporter plus que ces frais.
-  - **La parade (plafond de contribution)** : sur 12 mois, un membre ne peut pas recevoir de la cagnotte plus que **100 % des frais E-Dome générés par sa propre activité** (taux à calibrer avec la simulation). Le surplus descend aux rangs suivants. **Une fraude ne peut alors jamais rapporter plus qu'elle n'a coûté.**
+  - **La parade (plafond de contribution)** : sur 12 mois, les deux parties d'une affaire ne peuvent pas recevoir **ensemble** plus que **100 % des frais E-Dome de cette affaire** : deux tiers comptent dans le plafond de l'apporteur, un tiers dans celui du vendeur. Le surplus descend aux rangs suivants.
+  - **Corrigé le 6.12.2026** : la première version comptait les frais en entier pour chacun des deux. Deux complices pouvaient récupérer le double de leur mise (72 CHF payés, 144 reçus). Aucun versement n'avait eu lieu. `tests/data/part-reseau-fraude.test.ts` rejoue ces attaques (paires, cercles de dix comptes, 400 stratégies au hasard) : aucune n'est plus rentable.
+  - **Bonus de vente** (+200 / +100) limité aux points de l'affaire : une fausse vente à 50 CHF de commission ne passe plus devant un vrai apport.
+  - **Signaux pour l'équipe** (`/admin/part-du-reseau`) : même IBAN ou TWINT, commissions croisées, payeur unique. Ils n'excluent personne automatiquement.
   - Exiger une vente prouvée par le registre foncier rend de toute façon une fausse vente très coûteuse : il faudrait un vrai transfert notarié, avec frais de notaire et droits de mutation.
 - **Règlement modifiable seulement pour l'avenir**, avec préavis de 3 mois ; la table et la base de calcul sont publiées.
 - **Transparence** : chaque mois, publication du revenu encaissé, du montant de la cagnotte et de l'empreinte du classement.
@@ -114,10 +117,10 @@ Chiffres utiles pour comprendre le coût :
 
 | Fichier | Rôle |
 |---|---|
-| `src/lib/part-reseau.ts` | Moteur pur : table exacte (paliers 25/10/5/15/20/25 %), score, mois de Zurich, places ouvertes, plafond, arrondi à 5 centimes, report. Tests : `tests/data/part-reseau.test.ts` (10 épreuves) |
+| `src/lib/part-reseau.ts` | Moteur pur : table exacte (paliers 25/10/5/15/20/25 %), score, mois de Zurich, places ouvertes, plafond, arrondi à 5 centimes, report. Tests : `tests/data/part-reseau.test.ts` (10 épreuves) et `part-reseau-fraude.test.ts` (6 attaques) |
 | `src/lib/supabase/part-reseau-server.ts` | Lecture des règlements confirmés (clé de service), calcul du mois, noms courts, clôture idempotente avec empreinte SHA-256 |
 | `src/app/(app)/classement/page.tsx` | Page publique « Classement » : cagnotte en direct (rafraîchie toutes les 30 s), compte à rebours, ma place (« encore N points pour passer Xe »), podium, classement, simulateur, règles. Bandeau « Programme en préparation » |
-| `src/app/(app)/admin/part-du-reseau/page.tsx` | Contrôle équipe : mois en cours et mois précédent, noms complets, plafonds, empreinte |
+| `src/app/(app)/admin/part-du-reseau/page.tsx` | Contrôle équipe : mois en cours et mois précédent, noms complets, plafonds, signaux de fraude, empreinte |
 | `src/app/api/cron/part-reseau/route.ts` + `vercel.json` | Clôture quotidienne idempotente du mois précédent (CRON_SECRET) |
 | `supabase/migrations/018_part_reseau.sql` | `pool_periods`, `pool_payouts` (historique, report). Sans elle, le direct fonctionne |
 | Accueil membre, page Gagner | Bandeau « cagnotte du mois · vous êtes Xe » |
@@ -507,7 +510,7 @@ Un score lisible, aligné sur la seule chose qui fait la valeur des actions (le 
 |---|---|---|---|
 | **Revenu E-Dome généré comme apporteur** | 1 point par CHF de part E-Dome (`fee_chf`) d'un règlement `confirmed` | `settlements`, `apport_links` | Truquer coûte **12 % du montant en vrai argent** |
 | Revenu E-Dome généré comme vendeur | 0,5 point par CHF | `settlements` (payeur) | Idem |
-| **Vente conclue vérifiée** | + 200 points par vente comme apporteur ; + 100 comme vendeur | `deal_steps` statut « conclue » + **preuve d'inscription au registre foncier** (à ajouter) | Une vente immobilière suisse passe par un acte notarié et une inscription au registre foncier : **la preuve la plus solide qui existe** |
+| **Vente conclue vérifiée** | + 200 points par vente comme apporteur ; + 100 comme vendeur ; jamais plus que les points de l'affaire | `deal_steps` statut « conclue » + **preuve d'inscription au registre foncier** (à ajouter) | Une vente immobilière suisse passe par un acte notarié et une inscription au registre foncier : **la preuve la plus solide qui existe** |
 | Membres actifs apportés | 20 % des points gagnés par le filleul pendant 24 mois (en plus des siens, sans les réduire) | `referral_links`, sources de trafic (011) | Un faux compte rapporte 0, puisqu'il ne génère aucun revenu |
 | Annonces de qualité | + 10 points par annonce vérifiée (`verified_at`) qui reçoit au moins 3 demandes qualifiées, plafonné à 50 par mois | `properties`, `inquiries`, migration 014 | Plafond, et vérification humaine |
 | Régularité | × (1 + 0,02 par mois actif sur les 12 derniers mois), plafonné à × 1,24 | Calcul | Récompense la constance plutôt qu'un coup isolé |

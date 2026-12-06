@@ -240,7 +240,7 @@ export default async function ClassementPage() {
               <dl className="divide-y border-y text-[14px]">
                 <PointRow label="Apporteur" value={`${POINTS.apporteurPerChf} pt / CHF`} hint="gagné par E-Dome sur vos commissions réglées" />
                 <PointRow label="Vendeur" value={`${POINTS.vendeurPerChf.toString().replace(".", ",")} pt / CHF`} hint="quand vous réglez une commission" />
-                <PointRow label="Vente conclue" value={`+${POINTS.venteBonusApporteur} / +${POINTS.venteBonusVendeur}`} hint="bonus apporteur / vendeur" />
+                <PointRow label="Vente conclue" value={`+${POINTS.venteBonusApporteur} / +${POINTS.venteBonusVendeur}`} hint="bonus apporteur / vendeur, dans la limite des points gagnés sur l'affaire" />
               </dl>
               <div className="p-5 pt-3 sm:p-6 sm:pt-3">
                 <p className="text-[12px] leading-relaxed text-muted-foreground">
@@ -286,7 +286,7 @@ export default async function ClassementPage() {
               <li>Dans chaque groupe, chaque place gagnée rapporte un peu plus.</li>
               <li>La part des places encore libres est répartie entre les membres classés : moins il y a de monde, plus chacun touche.</li>
               <li>Les places s&apos;ouvrent avec la cagnotte : 100, puis 250 dès 5&apos;000 CHF, puis 1&apos;000 dès 20&apos;000 CHF.</li>
-              <li>Plafond : on ne touche jamais plus que ce que son activité a rapporté à E-Dome sur 12 mois. Le surplus va aux suivants.</li>
+              <li>Plafond : sur 12 mois, une affaire ne rend jamais plus à ses deux parties que ce qu&apos;elle a rapporté à E-Dome, soit deux tiers au plus pour l&apos;apporteur et un tiers pour le vendeur. Le surplus va aux suivants.</li>
               <li>Versement à partir de {MIN_PAYOUT_CHF} CHF ; en dessous, le montant s&apos;ajoute à votre solde.</li>
             </ul>
           </div>
