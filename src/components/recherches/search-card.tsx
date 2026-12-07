@@ -1,3 +1,4 @@
+import { roomsNumber } from "@/lib/swiss-listing";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Wallet, BedDouble, Building2, Home } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +38,7 @@ export function SearchCard({ s }: { s: Search }) {
             {s.kind === "vendeurs" ? "" : "max "}CHF {formatNumber(s.budgetMax)}{s.transaction === "location" && s.kind === "logement" ? " / mois" : ""}
           </li>
         ) : null}
-        {s.roomsMin ? <li className="inline-flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" aria-hidden />{s.roomsMin} pièces et +</li> : null}
+        {s.roomsMin ? <li className="inline-flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" aria-hidden />{roomsNumber(s.roomsMin)} pièces et +</li> : null}
         {s.neededBy ? <li className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" aria-hidden />avant le {frDay(s.neededBy)}</li> : null}
       </ul>
       <div className="mt-4 flex items-center gap-2 border-t pt-3">

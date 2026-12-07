@@ -1,6 +1,6 @@
 # Base locale : tout essayer sans toucher à la vraie base
 
-`scripts/local-supabase.mjs` joue toutes les migrations du dépôt dans un Postgres en mémoire et imite la partie de Supabase que le site utilise : données avec leurs règles d'accès, comptes, fichiers, temps réel. Tout disparaît à l'arrêt. Aucun e-mail, aucune IA, aucun paiement.
+`scripts/local-supabase.mjs` joue toutes les migrations du dépôt dans un Postgres en mémoire et imite la partie de Supabase que le site utilise : données avec leurs règles d'accès, comptes, fichiers, temps réel. Tout disparaît à l'arrêt. Aucun e-mail ne part : ils sont retenus et lisibles sur http://127.0.0.1:54321/courrier. Aucune IA, aucun paiement.
 
 ## Lancer (Git Bash, à la racine du projet)
 
@@ -23,6 +23,7 @@ Le site est sur http://localhost:3002. Pour revenir à la vraie base : nouvelle 
 | Commande | Ce qu'elle joue |
 |---|---|
 | `node scripts/test-complet.mjs <dossier>` | favori, échange, créneaux de visite, facture, signalement, retrait, suspension (base locale seulement) |
+| `node scripts/test-parcours.mjs <dossier>` | dossier de location, recherche à récompense, alerte, offre d'achat, agence, déménagement, e-mails reçus, écrans mobiles (base locale seulement) |
 | `node scripts/test-real.mjs <dossier>` | une vente entière, de la publication au règlement |
 | `node scripts/test-compte.mjs <dossier>` | profil, mot de passe, export, suppression |
 | `npm run test:acces` | accessibilité des pages |

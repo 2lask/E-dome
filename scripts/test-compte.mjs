@@ -11,7 +11,7 @@ const out = process.argv[2] ?? "test-results/compte";
 mkdirSync(out, { recursive: true });
 const APP = "http://localhost:3002";
 const env = loadTestEnv();
-if (env.RESEND_API_KEY) { console.log("Refus : RESEND_API_KEY est configurée, l'épreuve enverrait de vrais e-mails."); process.exit(1); }
+if (env.RESEND_API_KEY && env.TEST_LOCAL !== "1") { console.log("Refus : RESEND_API_KEY est configurée, l'épreuve enverrait de vrais e-mails."); process.exit(1); }
 const U = env.NEXT_PUBLIC_SUPABASE_URL, K = env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json", Prefer: "return=representation" };
 const rest = async (p, o = {}) => { const r = await fetch(`${U}/rest/v1/${p}`, { headers: H, ...o }); const t = await r.text(); return { status: r.status, data: t ? JSON.parse(t) : null }; };
@@ -53,7 +53,7 @@ try {
   const a = await mk("vendeur", "Sophie"), b = await mk("apporteur", "Marc");
   /* Profil et photo. */
   const p = await login(a.email);
-  await p.goto(`${APP}/parametres`);
+  await p.goto(`${APP}/parametres`, { waitUntil: "networkidle" }); // la page doit être active avant le dépôt du fichier
   await p.locator('input[type="file"]').setInputFiles({ name: "moi.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64") });
   await p.getByRole("button", { name: "Retirer" }).waitFor({ timeout: 20000 });
   await p.getByLabel("Ville").fill("Neuchâtel");

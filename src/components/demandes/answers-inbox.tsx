@@ -74,6 +74,7 @@ function AnswerCard({ a }: { a: SearchAnswer }) {
           ) : (
             <p className="mt-1 text-muted-foreground">Contactez {a.authorName} pour la suite.</p>
           )}
+          <Link href="/reglements" className="mt-2 inline-flex min-h-11 items-center font-medium text-leman underline underline-offset-2 md:min-h-6">Régler la récompense</Link>
         </div>
       ) : (
         <>

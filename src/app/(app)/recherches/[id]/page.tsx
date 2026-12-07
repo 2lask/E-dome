@@ -1,3 +1,4 @@
+import { roomsNumber } from "@/lib/swiss-listing";
 import type { Metadata } from "next";
 import { clipText, pageMetadata } from "@/lib/seo";
 import Link from "next/link";
@@ -86,7 +87,7 @@ export default async function RecherchePage({
             <p className="meta-row num mt-5 text-[14px] text-secondary-text">
               <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />{[s.area, s.city].filter(Boolean).join(", ")}</span>
               {s.budgetMax ? <span>max CHF&nbsp;{formatNumber(s.budgetMax)}{s.kind === "logement" && s.transaction === "location" ? " / mois" : ""}</span> : null}
-              {s.roomsMin ? <span>{s.roomsMin} pièces et +</span> : null}
+              {s.roomsMin ? <span>{roomsNumber(s.roomsMin)} pièces et +</span> : null}
               {s.neededBy ? <span>avant le {frDay(s.neededBy)}</span> : null}
             </p>
           </header>

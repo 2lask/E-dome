@@ -28,6 +28,8 @@ import { Input } from "@/components/ui/input";
 import { commissionChf, commissionLabel, dueLabel, netForApporteur } from "@/lib/commission";
 import { AnswersInbox } from "@/components/demandes/answers-inbox";
 import { DealPanel } from "@/components/demandes/deal-panel";
+import { getDeal } from "@/lib/supabase/deal-actions";
+import { suggestedSalePrice } from "@/lib/deal";
 import { InquiryThread } from "@/components/demandes/inquiry-thread";
 import { BrowserAlertsButton } from "@/components/layout/lead-alerts";
 import type { SearchAnswer } from "@/lib/recherches";
@@ -294,7 +296,7 @@ function DemandeRow({ d, active, unread = 0, onClick }: { d: Demande; active: bo
       )}
     >
       {active && <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-leman" />}
-      <span aria-hidden className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-subtle text-[12px] font-semibold text-secondary-text">
+      <span aria-hidden className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-card text-[12px] font-semibold text-secondary-text">
         {initialsOf(d.sender.name)}
       </span>
       <span className="min-w-0 flex-1">
@@ -345,6 +347,16 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
     listDemandeEvents(d.id).then((e) => { if (alive) setEvents(e); });
     return () => { alive = false; };
   }, [d.id, d.status]);
+
+  /* Conclure reprend le prix de l'offre acceptée, sans écraser une saisie. */
+  const openClosing = () => {
+    setClosing(true);
+    if (d.property.transactionType !== "vente") return;
+    void getDeal(d.id).then((deal) => {
+      const price = suggestedSalePrice(deal.offers);
+      if (price) setSalePrice((cur) => cur || String(price));
+    });
+  };
 
   const move = (status: DemandeStatus, price?: number) =>
     startTransition(async () => {
@@ -518,7 +530,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
                   disabled={isPending}
                   onClick={() => {
                     if (d.status === s.value || d.status === "conclue") return;
-                    if (s.value === "conclue") setClosing(true);
+                    if (s.value === "conclue") openClosing();
                     else move(s.value);
                   }}
                   className={cn(
@@ -555,7 +567,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
                 <Button size="sm" className="max-md:h-11" disabled={isPending || (terms?.kind === "pourcentage" && !priceNum)} onClick={() => move("conclue", priceNum || undefined)}>
                   Confirmer la vente
                 </Button>
-                <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => setClosing(false)}>Annuler</Button>
+                <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => { setClosing(false); setSalePrice(""); }}>Annuler</Button>
               </div>
             </div>
           )}

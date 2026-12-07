@@ -7,6 +7,8 @@
        présenté à Neuchâtel ».
    N'importe qui propose ; l'auteur accepte (récompense due) ou refuse. */
 
+import { roomsNumber } from "@/lib/swiss-listing";
+
 export type SearchKind = "logement" | "vendeurs";
 export type SearchTransaction = "location" | "achat";
 export type AnswerStatus = "proposee" | "acceptee" | "refusee" | "contestee";
@@ -50,7 +52,7 @@ export interface SearchAnswer {
 export function searchTitle(s: Pick<Search, "kind" | "transaction" | "city" | "roomsMin">): string {
   if (s.kind === "vendeurs") return `Propriétaires vendeurs · ${s.city}`;
   const what = s.transaction === "achat" ? "Bien à acheter" : "Logement à louer";
-  return `${what} · ${s.city}${s.roomsMin ? ` · ${s.roomsMin} pièces et +` : ""}`;
+  return `${what} · ${s.city}${s.roomsMin ? ` · ${roomsNumber(s.roomsMin)} pièces et +` : ""}`;
 }
 
 export const KIND_LABEL: Record<SearchKind, string> = {

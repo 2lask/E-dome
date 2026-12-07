@@ -305,7 +305,7 @@ function ListingRow({ p, prime, stats }: { p: MyProperty; prime: CommissionTerms
           <div className="min-w-0">
             <dt className="text-[12px] text-muted-foreground lg:sr-only">Demandes<span className="sr-only"> en cours</span></dt>
             <dd className="mt-0.5 lg:mt-0">
-              <Link href="/demandes" className="num inline-flex min-h-11 min-w-11 items-center lg:min-h-6 lg:min-w-0 gap-1.5 rounded-sm font-medium hover:underline hover:decoration-border-strong hover:underline-offset-[3px]">
+              <Link href="/demandes" className="num inline-flex min-h-11 min-w-11 items-center max-lg:-my-3 lg:min-h-6 lg:min-w-0 gap-1.5 rounded-sm font-medium hover:underline hover:decoration-border-strong hover:underline-offset-[3px]">
                 <span className={cn(stats.demandes + stats.pending === 0 && "text-muted-foreground")}>{formatNumber(stats.demandes)}</span>
                 {stats.pending > 0 && <span className="text-[12px] font-medium text-[var(--warning-text)]">· {stats.pending} à décider</span>}
               </Link>

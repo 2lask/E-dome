@@ -127,19 +127,19 @@ export function MemberHome({
     todos.push({
       key: "new", href: "/demandes", icon: Inbox,
       title: `${newDemandes.length} nouvelle${newDemandes.length > 1 ? "s" : ""} demande${newDemandes.length > 1 ? "s" : ""}`,
-      hint: "Répondre vite fait la différence : la plupart des acheteurs contactent plusieurs vendeurs.",
+      hint: "Répondez pendant que votre bien est encore frais dans leur esprit.",
     });
   for (const b of noPhoto.slice(0, 2))
     todos.push({
       key: `photo-${b.id}`, href: "/mes-biens", icon: ImageOff,
       title: `« ${b.title} » n'a pas de photo`,
-      hint: "Une annonce sans photo est rarement ouverte. Ajoutez-en au moins trois.",
+      hint: "Les photos sont la première chose que l'on regarde. Ajoutez-en au moins trois.",
     });
   for (const b of unprimed.slice(0, 2))
     todos.push({
       key: `prime-${b.id}`, href: "/mes-biens", icon: Gift, prime: true,
       title: `Proposez une commission sur « ${b.title} »`,
-      hint: "Les apporteurs recommandent les biens à commission. Par défaut, vous ne payez que si la vente est conclue grâce à eux.",
+      hint: "Les apporteurs recommandent les biens à commission. Par défaut, vous ne payez que si l'affaire est conclue grâce à eux.",
     });
 
   /* ── Bien démarrer (checklist d'activation) ───────────────────────────── */

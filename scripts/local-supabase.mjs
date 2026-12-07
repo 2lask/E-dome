@@ -39,8 +39,11 @@ const ENV = {
   EDOME_BILLING_TOWN: "Neuchâtel",
   LEAD_IP_SALT: "local-sans-valeur-0123456789abcdef",
   CRON_SECRET: "local-cron-sans-valeur-0123456789",
-  RESEND_API_KEY: "", // ni e-mail ni IA
-  ANTHROPIC_API_KEY: "",
+  NEXT_PUBLIC_SITE_URL: "http://localhost:3002",
+  RESEND_API_KEY: "local-sans-valeur", // détournée par mail-catcher.mjs : rien ne part
+  EDOME_EMAIL_FROM: "E-Dome <local@example.com>",
+  NODE_OPTIONS: `--import=${new URL("./mail-catcher.mjs", import.meta.url).href.replaceAll("'", "%27")}`,
+  ANTHROPIC_API_KEY: "", // pas d'IA
 };
 if (process.argv[2] === "--env") {
   for (const [k, v] of Object.entries(ENV)) console.log(`export ${k}='${v}'`);
@@ -437,6 +440,9 @@ function upgrade(req, sock) {
   });
 }
 
+/* ── Le courrier : ce qui serait parti par Resend ───────────────────────── */
+const mailbox = [];
+
 /* ── Le serveur ─────────────────────────────────────────────────────────── */
 const STATUS = { 42501: 403, 23505: 409, 23503: 409, "42P01": 404 };
 createServer(async (req, res) => {
@@ -450,6 +456,10 @@ createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`), chunks = [];
   for await (const c of req) chunks.push(c);
   const body = Buffer.concat(chunks);
+  if (url.pathname === "/courrier") {
+    if (req.method === "POST") mailbox.push(JSON.parse(body.toString()));
+    return res.writeHead(200, { ...cors, "content-type": "application/json" }).end(JSON.stringify(req.method === "POST" ? { id: randomUUID() } : mailbox));
+  }
   try {
     const bearer = req.headers.authorization?.replace(/^Bearer /i, "") ?? req.headers.apikey;
     const who = bearer ? verify(bearer) : { role: "anon" };

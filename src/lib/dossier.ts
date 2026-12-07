@@ -62,7 +62,7 @@ export function dossierScore(d: Dossier, docs: DossierDoc[]): { pct: number; mis
     [!!d.situation, "Votre situation"],
     [!!d.monthlyIncome && d.monthlyIncome > 0, "Votre revenu mensuel"],
     [!!d.permit, "Nationalité ou permis"],
-    [d.intro.trim().length >= 40, "Quelques mots de présentation"],
+    [d.intro.trim().length >= 40, "Une présentation de 40 caractères au moins"],
     [has("poursuites"), "Extrait des poursuites"],
     [has("salaire"), "Fiches de salaire"],
     [has("identite"), "Pièce d'identité"],

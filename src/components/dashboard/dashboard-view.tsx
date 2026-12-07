@@ -213,7 +213,7 @@ function SellerPanel({ s, titles, linkIds, period }: { s: NonNullable<Dashboard[
             <Money label="Ventes conclues" value={s.revenue} className="border-b md:border-b-0" />
             <Money label="Commissions dues" value={s.commissions} tone="commission" className="border-b border-l md:border-b-0" />
             <Money label="Net vendeur" value={s.net} className="md:border-l" />
-            <Money label="En négociation" value={s.pipelineValue} hint="valeur des offres reçues" className="border-l" />
+            <Money label="En négociation" value={s.pipelineValue} hint="prix demandé des biens avec une offre" className="border-l" />
           </dl>
           <div className={cn(PX, "border-t py-4")}>
             <RevenueSplit revenue={s.revenue} net={s.net} commissions={s.commissions} />

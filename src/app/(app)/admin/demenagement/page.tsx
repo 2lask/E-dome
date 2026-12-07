@@ -45,7 +45,7 @@ export default async function MoveAdminPage() {
               <span className="text-[12px] text-muted-foreground">reçue le {frDay(r.createdAt)}</span>
             </div>
             <p className="mt-1 text-[13.5px]">
-              {r.fromCity}{r.toCity ? ` → ${r.toCity}` : ""}{r.moveDate ? ` · le ${frDay(r.moveDate)}` : ""}{r.rooms ? ` · ${r.rooms} pièces` : ""}
+              {r.fromCity}{r.toCity ? ` → ${r.toCity}` : ""}{r.moveDate ? ` · le ${frDay(r.moveDate)}` : ""}{r.rooms ? ` · ${String(r.rooms).replace(".", ",")} pièces` : ""}
             </p>
             {r.details && <p className="mt-2 whitespace-pre-line text-[13px] text-foreground/80">{r.details}</p>}
             <p className="mt-2 text-[13px]">

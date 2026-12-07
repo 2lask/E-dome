@@ -37,7 +37,7 @@ test("D-1 · vendeur : vues, visiteurs uniques, leads, ventes, CA, commissions, 
   assert.equal(s.net, 940_500);
   assert.equal(s.pipelineValue, 1_000_000, "bien avec une offre en cours");
   assert.equal(s.viaApporteurs, 25);
-  assert.deepEqual(s.funnel.map((f) => f.value), [3, 3, 2, 2, 1]);
+  assert.deepEqual(s.funnel.map((f) => f.value), [4, 3, 2, 2, 1]);
   assert.equal(s.topApporteurs[0].name, "Léa");
   assert.equal(s.topApporteurs[0].commissions, 9_500);
   assert.equal(s.series.length, 30);
@@ -64,7 +64,7 @@ test("D-3 · apporteur : clics de ses liens, ventes, commissions NETTES gagnées
   assert.equal(a.links[0].earned, 8_360);
 });
 
-test("D-4 · conversion plafonnée : plus de leads que de visiteurs comptés", () => {
+test("D-4 · conversion plafonnée : plus de leads que de vues comptées", () => {
   const ev: EventRow[] = [{ property_id: "a", kind: "vue", link_id: null, visitor: "v1", created_at: ago(1) }];
   const ld: LeadRow[] = [
     { id: "x", property_id: "a", status: "nouvelle", created_at: ago(1), closed_at: null, sale_price: null, apporteur_id: null, apporteur_name: null, terms: null },
@@ -72,7 +72,7 @@ test("D-4 · conversion plafonnée : plus de leads que de visiteurs comptés", (
   ];
   const s = computeSeller(30, NOW, P, ev, ld);
   assert.equal(s.conversion, 100);
-  assert.equal(s.funnel[0].value, 2, "un lead est aussi un visiteur");
+  assert.equal(s.funnel[0].value, s.views, "l'entonnoir affiche le même nombre de vues que le chiffre clé");
   assert.ok(s.topListings.every((t) => t.conversion <= 100));
 });
 

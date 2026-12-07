@@ -142,13 +142,13 @@ export function computeSeller(
     revenue,
     commissions,
     net: revenue - commissions,
-    /* Un lead est aussi un visiteur (même sans vue comptée : propriétaire,
-       déduplication) : la conversion ne dépasse jamais 100 %. */
-    conversion: pct(ld.length, Math.max(visitors || views.length, ld.length)),
+    /* Une seule définition partout (chiffre clé, entonnoir, tableau par bien) :
+       leads / vues, jamais plus de 100 %. */
+    conversion: pct(ld.length, Math.max(views.length, ld.length)),
     pipelineValue,
     series,
     funnel: [
-      { label: "Visiteurs", value: Math.max(visitors, ld.length) },
+      { label: "Vues", value: views.length },
       { label: "Leads", value: ld.length },
       { label: "Visites", value: visits },
       { label: "Offres", value: offers },

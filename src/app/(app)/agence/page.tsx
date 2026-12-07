@@ -44,7 +44,7 @@ export default async function AgencePage() {
           {[
             { icon: Megaphone, t: "Une page à votre nom", d: "Vos récompenses, vos biens, votre zone — un lien à partager partout." },
             { icon: Coins, t: "Des montants fixes", d: "Vous fixez la récompense (50 à 3'000 CHF), due seulement si vous acceptez le contact." },
-            { icon: Inbox, t: "Chaque recommandation suivie", d: "Horodatée, avec l'accord du vendeur ; ses coordonnées s'ouvrent quand vous acceptez." },
+            { icon: Inbox, t: "Chaque recommandation suivie", d: "Horodatée, avec l'accord du vendeur. Ses coordonnées s'ouvrent quand vous acceptez." },
           ].map(({ icon: Icon, t, d }) => (
             <li key={t} className="p-5">
               <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />

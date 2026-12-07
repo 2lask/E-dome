@@ -3,49 +3,12 @@
    inscrit, créneaux de visite, temps réel, offre, facture payée, signalement,
    retrait d'annonce, suspension de compte. Refuse toute autre base.
    Usage : node scripts/test-complet.mjs <dossier des captures> */
-import { chromium } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { loadTestEnv } from "./test-env.mjs";
+import { APP, MOBILE, PW, U, api, check, env, finish, insert, member, open, overflow, seen, shot, step, teamMember } from "./test-kit.mjs";
 
-if (process.env.TEST_LOCAL !== "1") { console.log("Cette épreuve ne tourne que sur la base locale (TEST_LOCAL=1)."); process.exit(1); }
-const env = loadTestEnv(), out = process.argv[2] ?? "test-results/complet";
-mkdirSync(out, { recursive: true });
-const APP = "http://localhost:3002", U = env.NEXT_PUBLIC_SUPABASE_URL, K = env.SUPABASE_SERVICE_ROLE_KEY, PW = "Essai-local-2026!";
-const H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json", Prefer: "return=representation" };
-const api = async (path, o = {}) => { const r = await fetch(`${U}/${path}`, { headers: H, ...o }); const t = await r.text(); return { status: r.status, data: t ? JSON.parse(t) : null }; };
-let bad = 0;
-const check = (n, ok, d = "") => { if (!ok) bad++; console.log(`${ok ? "OK   " : "ÉCHEC"}  ${n}${d ? ` — ${d}` : ""}`); };
-/* Chaque étape est isolée : un échec n'empêche pas de voir les suivantes. */
-const step = async (name, fn) => { try { const r = await fn(); check(name, r !== false, typeof r === "string" ? r : ""); } catch (e) { check(name, false, String(e?.message ?? e).split("\n").slice(0, 2).join(" ")); } };
-const seen = (p, text) => p.getByText(text).first().waitFor({ timeout: 12000 }).then(() => true);
-
-const mk = async (email, first, admin = false) => {
-  const r = await api("auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email, password: PW, email_confirm: true, user_metadata: { firstName: first, lastName: "Essai" }, app_metadata: admin ? { edome_admin: true } : {} }) });
-  if (!r.data?.id) throw new Error(`compte ${email} : ${JSON.stringify(r.data)}`);
-  return { id: r.data.id, email };
-};
-const t = Date.now();
-const seller = await mk(`e2e-vendeur-${t}@example.com`, "Sophie"), buyer = await mk(`e2e-acheteur-${t}@example.com`, "Karim"), app = await mk(`e2e-apporteur-${t}@example.com`, "Marc");
-const team = await mk("e2e-equipe@example.com", "Équipe", true).catch(async () => (await api("auth/v1/admin/users?per_page=200")).data.users.find((u) => u.email === "e2e-equipe@example.com"));
+const seller = await member("vendeur", "Sophie"), buyer = await member("acheteur", "Karim"), app = await member("apporteur", "Marc"), team = await teamMember();
 const TITLE = "Maison de village avec jardin";
-const prop = (await api("rest/v1/properties", { method: "POST", body: JSON.stringify({ host_id: seller.id, title: TITLE, type: "maison", transaction_type: "vente", price: 980000, city: "Neuchâtel", description: "Épreuve locale. ".repeat(12) }) })).data?.[0];
-check("annonce de départ créée", !!prop?.id);
-
-const browser = await chromium.launch();
-const errors = [];
-const open = async (email, size = { width: 1360, height: 950 }) => {
-  const ctx = await browser.newContext({ viewport: size, acceptDownloads: true }), p = await ctx.newPage();
-  p.on("pageerror", (e) => errors.push(e.message));
-  if (email) {
-    await p.goto(`${APP}/auth/connexion`);
-    await p.locator("#email").fill(email);
-    await p.locator("#password").fill(PW);
-    await p.getByRole("button", { name: "Se connecter" }).click();
-    await p.waitForURL((u) => !u.pathname.startsWith("/auth"), { timeout: 20000 });
-  }
-  return p;
-};
-const shot = (p, n) => p.screenshot({ path: `${out}/${n}.png`, fullPage: true });
+const prop = await insert("properties", { host_id: seller.id, title: TITLE, type: "maison", transaction_type: "vente", price: 980000, city: "Neuchâtel", description: "Épreuve locale. ".repeat(12) });
+check("annonce de départ créée", !!prop.id);
 
 const S = await open(seller.email), B = await open(buyer.email);
 let inq;
@@ -100,12 +63,12 @@ await step("échange en direct : le message du vendeur arrive sans recharger", a
   await shot(S, "vendeur-echange");
 });
 await step("mobile : l'échange tient dans l'écran", async () => {
-  const m = await open(buyer.email, { width: 390, height: 844 });
+  const m = await open(buyer.email, MOBILE);
   await m.goto(`${APP}/mes-demandes`);
   await m.getByText(TITLE).first().click();
   await seen(m, "Bonjour Karim, oui, elle est disponible.");
   await shot(m, "acheteur-echange-mobile");
-  const over = await m.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const over = await overflow(m);
   await m.context().close();
   return over <= 1;
 });
@@ -194,7 +157,7 @@ await step("le compte suspendu ne peut plus rien écrire", async () => {
 await step("session ouverte : l'API refuse après la suspension", async () => { const c = await direct("Versez l'acompte ici."); if (c < 400) throw new Error(`HTTP ${c}`); return `HTTP ${c}`; });
 await step("session ouverte : le site redemande la connexion", async () => { await S.goto(`${APP}/mes-biens`); return new URL(S.url()).pathname === "/auth/connexion"; });
 await step("le compte suspendu ne peut plus se connecter", async () => {
-  const p = await (await browser.newContext()).newPage();
+  const p = await open(null);
   await p.goto(`${APP}/auth/connexion`);
   await p.locator("#email").fill(seller.email);
   await p.locator("#password").fill(PW);
@@ -219,7 +182,4 @@ await step("export de mes données", async () => {
   const r = await B.request.get(`${APP}/api/mes-donnees`);
   return r.status() === 200 && (await r.text()).includes("votre maison m'intéresse");
 });
-check("aucune erreur JavaScript", errors.length === 0, [...new Set(errors)].slice(0, 3).join(" | "));
-await browser.close();
-console.log(bad ? `\n${bad} échec(s)` : "\nTout est vérifié");
-process.exitCode = bad ? 1 : 0;
+await finish();
