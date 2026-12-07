@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cancelInvoice, markInvoicePaid } from "@/lib/supabase/invoice-actions";
@@ -9,7 +10,7 @@ import { cancelInvoice, markInvoicePaid } from "@/lib/supabase/invoice-actions";
    compte d'E-Dome) ou « Annuler » (motif obligatoire, gardé dans la note). */
 export function InvoiceAdminActions({ id }: { id: string }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [error, setError] = useState("");
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {

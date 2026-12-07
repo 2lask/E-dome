@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { actionErrorText, useAction } from "@/lib/use-action";
 import { CalendarCheck, CalendarDays, CalendarPlus, Check, CheckCheck, Database, Download, Loader2, Plus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,7 +55,7 @@ export function InquiryThread({
   useEffect(() => { onChangedRef.current = onChanged; }, [onChanged]);
 
   const load = useCallback(async () => {
-    const res = await getInquiryThread(inquiryId);
+    const res = await getInquiryThread(inquiryId).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e) }));
     if (!res.ok) { setError(res.error); return null; }
     setError("");
     setThread(res.thread);
@@ -160,7 +161,7 @@ function Slots({
   onAdded: (slots: VisitSlot[]) => void;
 }) {
   const { addToast } = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [form, setForm] = useState<Row[] | null>(null);
   const seller = thread.role === "vendeur";
   const now = new Date();
@@ -275,7 +276,7 @@ function ProposeForm({
   onSaved: (slots: VisitSlot[]) => void;
   onError: (e: string) => void;
 }) {
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [min] = useState(todayZurich);
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
@@ -346,7 +347,7 @@ function Messages({
 }) {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const listRef = useRef<HTMLOListElement>(null);
   const count = thread.messages.length;
 

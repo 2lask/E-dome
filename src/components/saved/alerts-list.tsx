@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Pause, Play, Trash2 } from "lucide-react";
@@ -32,7 +33,7 @@ export function AlertsList({ alerts }: { alerts: MyAlert[] }) {
 function AlertRow({ alert: a }: { alert: MyAlert }) {
   const router = useRouter();
   const { addToast } = useToast();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAction();
   const [confirming, setConfirming] = useState(false);
 
   const run = (action: () => Promise<{ ok: boolean; error?: string }>, done?: string) =>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +16,7 @@ export function PayoutForm({ initial, onSaved, submitLabel = "Enregistrer" }: { 
   const [iban, setIban] = useState(initial?.iban ?? "");
   const [twintPhone, setTwintPhone] = useState(initial?.twintPhone ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
 
   const ibanBad = iban.trim().length > 4 && !isValidIban(iban);
   const phoneBad = twintPhone.trim().length > 6 && !normalizeSwissMobile(twintPhone);

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { Switch } from "@/components/ui/switch";
 import { setEmailNotifications } from "@/lib/supabase/notification-actions";
 import { cn } from "@/lib/utils";
@@ -9,14 +10,14 @@ import { cn } from "@/lib/utils";
 export function EmailToggle({ initial, id }: { initial: boolean; id?: string }) {
   const [on, setOn] = useState(initial);
   const [error, setError] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
 
   const toggle = () => {
     const next = !on;
     setOn(next);
     setError(false);
     startTransition(async () => {
-      const res = await setEmailNotifications(next);
+      const res = await setEmailNotifications(next).catch(() => ({ ok: false }));
       if (!res.ok) { setOn(!next); setError(true); }
     });
   };

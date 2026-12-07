@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Copy, Check, Loader2, Share2, MessageCircle } from "lucide-react";
@@ -43,7 +44,7 @@ export function ApporteurCard({
   const [url, setUrl] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const router = useRouter();
   /* Session ouverte dans la boîte d'inscription : membre sans attendre le serveur. */
   const [authed, setAuthed] = useState(false);

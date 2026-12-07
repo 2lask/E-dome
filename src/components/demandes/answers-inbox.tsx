@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, X, Mail, Phone, ExternalLink } from "lucide-react";
@@ -38,7 +39,7 @@ function AnswerCard({ a }: { a: SearchAnswer }) {
   const router = useRouter();
   const { addToast } = useToast();
   const [confirming, setConfirming] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const decide = (d: "acceptee" | "refusee") =>
     startTransition(async () => {
       const res = await decideAnswer(a.id, d);

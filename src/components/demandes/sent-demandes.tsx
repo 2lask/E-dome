@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarCheck, CalendarDays, FileCheck, Send } from "lucide-react";
@@ -171,7 +172,7 @@ const LINK =
 /** Location en discussion : joindre le dossier. Demande conclue : le déménagement. */
 function NextStep({ d, onChanged }: { d: SentDemande; onChanged: () => void }) {
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const rentalOpen = d.property.transactionType === "location-lt" && isOpen(d.status);
 
   if (d.status === "conclue") {

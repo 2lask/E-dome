@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ const digits = (s: string) => Number(s.replace(/[^\d]/g, "")) || 0;
 
 export function SearchForm({ isAgency }: { isAgency: boolean }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [kind, setKind] = useState<SearchKind>(isAgency ? "vendeurs" : "logement");
   const [tx, setTx] = useState<SearchTransaction>("location");
   const [city, setCity] = useState("");

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BellPlus, BellRing, Check, Loader2 } from "lucide-react";
@@ -54,7 +55,7 @@ export function CreateAlert({
   const [frequency, setFrequency] = useState<AlertFrequency>(variant === "notify" ? "instantanee" : "quotidienne");
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useAction();
   const nameId = useId();
   /* Session ouverte dans la boîte d'inscription (le serveur le saura au
      prochain rafraîchissement) ; `asking` : la boîte est ouverte. */

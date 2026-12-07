@@ -31,6 +31,8 @@ async function resize(file: File): Promise<Blob> {
   return blob ?? file;
 }
 
+const OFFLINE = { ok: false as const, error: "Connexion interrompue. Vérifiez votre réseau, puis réessayez." };
+
 export async function uploadPropertyImage(file: File): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!file.type.startsWith("image/")) return { ok: false, error: `« ${file.name} » n'est pas une image.` };
   const supabase = createClient();
@@ -38,7 +40,7 @@ export async function uploadPropertyImage(file: File): Promise<{ ok: true; url: 
 
   const blob = await resize(file);
   const mime = blob === file ? file.type : "image/jpeg";
-  const signed = await createPropertyImageUpload(mime);
+  const signed = await createPropertyImageUpload(mime).catch(() => OFFLINE);
   if (!signed.ok) return signed;
 
   const { error } = await supabase.storage
@@ -53,7 +55,7 @@ export async function uploadPropertyVideo(file: File): Promise<{ ok: true; url: 
   if (!file.type.startsWith("video/")) return { ok: false, error: `« ${file.name} » n'est pas une vidéo.` };
   const supabase = createClient();
   if (!supabase) return { ok: false, error: "Service indisponible." };
-  const signed = await createPropertyVideoUpload(file.type, file.size);
+  const signed = await createPropertyVideoUpload(file.type, file.size).catch(() => OFFLINE);
   if (!signed.ok) return signed;
   const { error } = await supabase.storage
     .from("property-videos")

@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { CheckCircle2, Flag, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -28,7 +29,7 @@ export function ReportListing({ propertyId, available }: { propertyId: string; a
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const [down, setDown] = useState(!available);
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const uid = useId();
 
   const onOpenChange = (o: boolean) => {

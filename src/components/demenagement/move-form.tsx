@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,7 @@ export function MoveForm({
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
 
   const toggle = (s: MoveService) =>

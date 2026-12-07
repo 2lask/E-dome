@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { closeMySearch } from "@/lib/supabase/search-actions";
@@ -9,7 +10,7 @@ import { closeMySearch } from "@/lib/supabase/search-actions";
 export function CloseSearchButton({ id }: { id: string }) {
   const router = useRouter();
   const [confirm, setConfirm] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   if (!confirm) {
     return <Button size="sm" variant="ghost" onClick={() => setConfirm(true)}>Clore</Button>;
   }

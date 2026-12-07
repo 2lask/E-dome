@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2 } from "lucide-react";
@@ -57,7 +57,7 @@ function AlertItem({ a }: { a: ApporteurAlert }) {
 
 export function ApporteurAlertsCard({ alerts, accordHref }: { alerts: ApporteurAlert[]; accordHref?: (propertyId: string) => string | null }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const unread = alerts.filter((a) => !a.read);
   const past = alerts.filter((a) => a.read);
   if (alerts.length === 0) return null;

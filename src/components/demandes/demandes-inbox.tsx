@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -203,7 +204,7 @@ function PendingCard({ p }: { p: PendingIntroduction }) {
   const router = useRouter();
   const { addToast } = useToast();
   const [confirming, setConfirming] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
 
   const decide = (decision: "acceptee" | "refusee") =>
     startTransition(async () => {
@@ -337,7 +338,7 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
   const [note, setNote] = useState("");
   const [closing, setClosing] = useState(false);
   const [salePrice, setSalePrice] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const priceNum = Number(salePrice.replace(/[^\d]/g, "")) || 0;
   const terms = d.attribution?.terms ?? null;
   const due = terms ? commissionChf(terms, priceNum || null) : null;

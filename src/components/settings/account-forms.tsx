@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -29,7 +30,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
   const [avatar, setAvatar] = useState<string | null | undefined>(undefined); // undefined : inchangée
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const shown = (avatar === undefined ? user.avatar : avatar) || null;
 
   const pick = async (x?: File) => {
@@ -118,7 +119,7 @@ export function PasswordForm() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [error, setError] = useState("");
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");

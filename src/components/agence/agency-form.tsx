@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function AgencyForm({ initial }: { initial?: Agency | null }) {
   const [uidNumber, setUidNumber] = useState(initial?.uidNumber ?? "");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
 
   const effectiveSlug = slugTouched ? slug : slugify(name);
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShareButton } from "@/components/listing/share-button";
@@ -210,7 +211,7 @@ function EmptyListings() {
 function ListingRow({ p, prime, stats }: { p: MyProperty; prime: CommissionTerms | null; stats: ListingStats }) {
   const router = useRouter();
   const { addToast } = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [open, setOpen] = useState(false);
   const [editingPrime, setEditingPrime] = useState(false);
   const [terms, setTerms] = useState<CommissionTerms>(prime ?? defaultTerms(p.transactionType, p.price));

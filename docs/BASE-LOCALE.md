@@ -25,6 +25,7 @@ Le site est sur http://localhost:3002. Pour revenir à la vraie base : nouvelle 
 | `node scripts/test-complet.mjs <dossier>` | favori, échange, créneaux de visite, facture, signalement, retrait, suspension (base locale seulement) |
 | `node scripts/test-parcours.mjs <dossier>` | dossier de location, recherche à récompense, alerte, offre d'achat, agence, déménagement, e-mails reçus, écrans mobiles (base locale seulement) |
 | `node scripts/test-pages.mjs <dossier>` | liens d'e-mail ouverts sur un autre appareil, puis toutes les pages en suivant les liens du site : visiteur, membre, équipe (base locale seulement) |
+| `node scripts/test-reseau.mjs <dossier>` | réseau coupé pendant un envoi, double clic, deux onglets, mot de passe changé avec un autre appareil connecté (base locale seulement) |
 | `node scripts/test-real.mjs <dossier>` | une vente entière, de la publication au règlement |
 | `node scripts/test-compte.mjs <dossier>` | profil, mot de passe, export, suppression |
 | `npm run test:acces` | accessibilité des pages |

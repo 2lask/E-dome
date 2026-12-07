@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { Check, ChevronDown, Circle, FileSignature, Gavel, Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,7 +43,7 @@ export function DealPanel({
   const [form, setForm] = useState(EMPTY);
   const [counterFor, setCounterFor] = useState<string | null>(null);
   const [counter, setCounter] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const closed = status === "conclue" || status === "fermee";
 
   const reload = useCallback(async () => setDeal(await getDeal(inquiryId)), [inquiryId]);

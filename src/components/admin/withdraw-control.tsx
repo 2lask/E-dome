@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function WithdrawControl({ propertyId, withdrawal, initialReason = "", cl
 }) {
   const router = useRouter();
   const uid = useId();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<string>(initialReason);
   const [note, setNote] = useState("");

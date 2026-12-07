@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { setMoveRequestStatus } from "@/lib/supabase/move-actions";
@@ -12,7 +13,7 @@ export function MoveAdminRow({ r }: { r: MoveRequest }) {
   const [status, setStatus] = useState<MoveStatus>(r.status);
   const [note, setNote] = useState(r.adminNote);
   const [msg, setMsg] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const dirty = status !== r.status || note !== r.adminNote;
 
   const save = () =>

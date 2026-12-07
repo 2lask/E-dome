@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, Flag, Loader2, ShieldCheck } from "lucide-react";
@@ -81,7 +82,7 @@ export function TrustConsoleView({ ready, canWithdraw, reports, properties }: { 
 
 function ReportRow({ r, canWithdraw }: { r: AdminReport; canWithdraw: boolean }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [error, setError] = useState("");
   const act = (status: ReportStatus) => start(async () => {
     setError("");
@@ -132,7 +133,7 @@ function ReportRow({ r, canWithdraw }: { r: AdminReport; canWithdraw: boolean })
 
 function PropertyRow({ p, ready, canWithdraw }: { p: ReviewProperty; ready: boolean; canWithdraw: boolean }) {
   const router = useRouter();
-  const [pending, start] = useTransition();
+  const [pending, start] = useAction();
   const [confirming, setConfirming] = useState(false);
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");

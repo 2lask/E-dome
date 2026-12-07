@@ -1,5 +1,6 @@
 "use client";
 
+import { actionErrorText } from "@/lib/use-action";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -188,7 +189,7 @@ function OfferCard({ offer: o, link }: { offer: PrimedProperty; link?: LinkStat 
     if (code) return urlOf(code);
     setBusy(true);
     setError("");
-    const res = await getOrCreateMyLink(o.propertyId);
+    const res = await getOrCreateMyLink(o.propertyId).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e) }));
     setBusy(false);
     if (!res.ok) { setError(res.error); return null; }
     setCode(res.code);

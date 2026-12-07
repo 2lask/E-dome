@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
    « Réessayer » (secondaire). Le contenu de la coquille reste en place. */
 export default function ErrorPage({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
@@ -23,12 +23,12 @@ export default function ErrorPage({
           Une erreur est survenue
         </h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-muted-foreground">
-          {error.message || "Quelque chose s'est mal passé. Veuillez réessayer."}
+          Cette page n&apos;a pas pu s&apos;afficher. Vérifiez votre connexion, puis réessayez.
         </p>
         {error.digest && (
           <p className="mt-3 font-mono text-[12px] text-muted-foreground">Référence : {error.digest}</p>
         )}
-        <Button variant="outline" className="mt-6" onClick={reset}>
+        <Button variant="outline" className="mt-6" onClick={() => retry()}>
           <RotateCcw className="h-4 w-4" aria-hidden />
           Réessayer
         </Button>

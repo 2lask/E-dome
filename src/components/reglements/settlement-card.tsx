@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { Copy, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export function SettlementCard({ s }: { s: Settlement }) {
   const [details, setDetails] = useState<PayoutProfile | null | undefined>(undefined);
   const [method, setMethod] = useState<PayMethod>("twint");
   const [error, setError] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const status = STATUS_LABEL[s.status][s.role];
   const todo = (s.role === "payer" && s.status === "due") || (s.role === "payee" && s.status === "declared");
   const tone: StatusTone = s.status === "disputed" ? "danger" : s.status === "confirmed" ? "success" : todo ? "warning" : "neutral";

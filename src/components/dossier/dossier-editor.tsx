@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import { FileText, Upload, Trash2, Eye, Loader2, ShieldCheck, Check, Circle, Database, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ export function DossierEditor({ initial, docs, ready }: { initial: Dossier; docs
   const router = useRouter();
   const { addToast } = useToast();
   const [d, setD] = useState(initial);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [uploading, setUploading] = useState<DocKind | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [kindToUpload, setKindToUpload] = useState<DocKind>("poursuites");

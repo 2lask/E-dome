@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, useTransition } from "react";
+import { useId, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { ArrowRight, CheckCircle2, CalendarDays, FileCheck, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,7 +54,7 @@ export function InquiryForm({
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const [attached, setAttached] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const uid = useId();
 
   /* Date minimale : demain (une visite ne se planifie pas dans le passé). */

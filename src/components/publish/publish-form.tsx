@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAction } from "@/lib/use-action";
 import { useRouter } from "next/navigation";
 import {
   ImagePlus, Loader2, X, ArrowLeft, Star, Sparkles, Check, Circle, AlertCircle, Clapperboard,
@@ -155,7 +156,7 @@ export function PublishForm({
   const router = useRouter();
   const editing = !!initial;
   const fileRef = useRef<HTMLInputElement>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const [error, setError] = useState("");
   const [attest, setAttest] = useState(editing);
   /* Visiteur → membre dès que la boîte d'inscription ouvre la session. */

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
+import { actionErrorText, useAction } from "@/lib/use-action";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, CheckCheck, Info, Loader2, MessageSquare, Send, ShieldCheck } from "lucide-react";
@@ -46,7 +47,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useAction();
   const endRef = useRef<HTMLDivElement>(null);
   const thread = threads.find((t) => t.linkId === active) ?? null;
   const activeRef = useRef(active);
@@ -59,7 +60,7 @@ export function LinkInbox({ threads, ready, initial, userId }: { threads: LinkTh
     void (async () => {
       setLoading(true);
       setError("");
-      const res = await getThreadMessages(active);
+      const res = await getThreadMessages(active).catch((e: unknown) => ({ ok: false as const, error: actionErrorText(e) }));
       if (cancelled) return;
       setLoading(false);
       if (!res.ok) { setError(res.error); setMessages([]); return; }

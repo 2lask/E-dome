@@ -265,17 +265,18 @@ async function rpc(name, who, args, one) {
 }
 
 /* ── Comptes ────────────────────────────────────────────────────────────── */
-const refresh = new Map();
+const refresh = new Map(); // jeton de renouvellement → { id, sid }
+const closed = new Set(); // sessions fermées : Supabase les refuse dès l'appel suivant à /user
 const pub = (u) => ({
   id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: u.email_confirmed_at, confirmed_at: u.email_confirmed_at,
   created_at: u.created_at, updated_at: u.created_at, banned_until: u.banned_until ?? undefined,
   user_metadata: u.raw_user_meta_data ?? {}, app_metadata: { provider: "email", providers: ["email"], ...u.raw_app_meta_data }, identities: [],
 });
 const session = (u) => {
-  const exp = Math.floor(Date.now() / 1000) + 3600, rt = randomUUID();
-  refresh.set(rt, u.id);
+  const exp = Math.floor(Date.now() / 1000) + 3600, rt = randomUUID(), sid = randomUUID();
+  refresh.set(rt, { id: u.id, sid });
   return {
-    access_token: sign({ sub: u.id, role: "authenticated", aud: "authenticated", email: u.email, exp, session_id: randomUUID() }),
+    access_token: sign({ sub: u.id, role: "authenticated", aud: "authenticated", email: u.email, exp, session_id: sid }),
     token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: rt, user: pub(u),
   };
 };
@@ -317,7 +318,7 @@ async function auth(req, url, who, body) {
   }
   if (path === "token") {
     const pw = url.searchParams.get("grant_type") === "password";
-    const u = pw ? await userBy("email", String(b.email).toLowerCase()) : await userBy("id", refresh.get(b.refresh_token) ?? randomUUID());
+    const u = pw ? await userBy("email", String(b.email).toLowerCase()) : await userBy("id", refresh.get(b.refresh_token)?.id ?? randomUUID());
     if (!u || (pw && u.password !== b.password)) throw new Api(400, pw ? "invalid_credentials" : "refresh_token_not_found", "Invalid login credentials");
     if (pw && !u.email_confirmed_at) throw new Api(400, "email_not_confirmed", "Email not confirmed");
     if (bannedNow(u)) throw new Api(400, "user_banned", "User is banned");
@@ -329,8 +330,17 @@ async function auth(req, url, who, body) {
     if (u) authMail(u, "recovery", "recovery", "Votre nouveau mot de passe · E-Dome", url);
     return j({});
   }
-  if (path === "logout") return { status: 204 };
+  if (path === "logout") {
+    const scope = url.searchParams.get("scope") ?? "global";
+    for (const [rt, s] of refresh) {
+      if (s.id !== who.sub || (scope === "others") === (s.sid === who.session_id) && scope !== "global") continue;
+      refresh.delete(rt);
+      closed.add(s.sid);
+    }
+    return { status: 204 };
+  }
   if (path === "user") {
+    if (closed.has(who.session_id)) throw new Api(403, "session_not_found", "Session from session_id claim in JWT does not exist");
     let u = who.sub && (await userBy("id", who.sub));
     if (!u) throw new Api(403, "user_not_found", "User from sub claim in JWT does not exist");
     if (req.method === "PUT") {
