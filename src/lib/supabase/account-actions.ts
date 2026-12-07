@@ -42,6 +42,7 @@ export async function changeMyPassword(current: string, next: string): Promise<O
   const supabase = await createClient();
   const { error } = await supabase!.auth.updateUser({ password: next });
   if (error) return { ok: false, error: /different/i.test(error.message) ? "Choisissez un mot de passe différent de l'actuel." : "Le changement a échoué. Réessayez." };
+  await supabase!.auth.signOut({ scope: "others" });
   return { ok: true };
 }
 

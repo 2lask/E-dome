@@ -170,3 +170,27 @@ export function browserSession(): IntentStorage | null {
     return null;
   }
 }
+
+/* ── Liens d'e-mail (confirmation, mot de passe, changement d'adresse) ───────
+   Les modèles de supabase/email-templates/ mènent à /auth/lien avec un jeton à
+   usage unique. Le lien marche depuis n'importe quel appareil, contrairement à
+   /auth/callback?code=…, lié au navigateur qui l'a demandé. */
+
+export const EMAIL_LINK_TYPES = ["email", "recovery", "email_change", "invite"] as const;
+export type EmailLinkType = (typeof EMAIL_LINK_TYPES)[number];
+
+export interface EmailLink { tokenHash: string; type: EmailLinkType; next: string }
+
+/** Lit le lien. `next` peut être un chemin, ou l'adresse complète de
+    /auth/callback que Supabase recopie : on n'en garde que le chemin final. */
+export function parseEmailLink(p: { token_hash?: unknown; type?: unknown; next?: unknown }): EmailLink | null {
+  if (typeof p.token_hash !== "string" || !/^[A-Za-z0-9_-]{16,200}$/.test(p.token_hash)) return null;
+  const type = EMAIL_LINK_TYPES.find((t) => t === p.type);
+  if (!type) return null;
+  if (type === "recovery") return { tokenHash: p.token_hash, type, next: "/auth/nouveau-mot-de-passe" };
+  let next: unknown = p.next;
+  if (typeof next === "string" && /^https?:\/\//.test(next)) {
+    try { next = new URL(next).searchParams.get("next"); } catch { next = null; }
+  }
+  return { tokenHash: p.token_hash, type, next: safeReturnPath(next, type === "email_change" ? "/parametres?section=compte" : "/") };
+}

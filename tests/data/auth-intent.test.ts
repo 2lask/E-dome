@@ -135,3 +135,15 @@ test("stockage : garder, relire, oublier ; un stockage en panne ne casse rien", 
   assert.doesNotThrow(() => forgetIntent(broken));
   assert.equal(readIntent(null, NOW), null);
 });
+
+test("lien d'e-mail : jeton et type contrôlés, retour toujours interne", async () => {
+  const { parseEmailLink } = await import("../../src/lib/auth-intent");
+  const t = `pkce_${"a1".repeat(20)}`;
+  assert.equal(parseEmailLink({ token_hash: t, type: "email", next: "https://e.ch/auth/callback?next=%2Fpublier%3Freprendre%3D1" })?.next, "/publier?reprendre=1");
+  assert.equal(parseEmailLink({ token_hash: t, type: "email", next: "/mes-biens" })?.next, "/mes-biens");
+  assert.equal(parseEmailLink({ token_hash: t, type: "email", next: "https://pirate.ch/x?next=//pirate.ch" })?.next, "/");
+  assert.equal(parseEmailLink({ token_hash: t, type: "recovery", next: "/ailleurs" })?.next, "/auth/nouveau-mot-de-passe");
+  assert.equal(parseEmailLink({ token_hash: t, type: "sms" }), null);
+  assert.equal(parseEmailLink({ token_hash: "<script>", type: "email" }), null);
+  assert.equal(parseEmailLink({ token_hash: [t], type: "email" }), null);
+});

@@ -14,7 +14,7 @@ export default function AuthErrorPage() {
         Connexion impossible
       </h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-        Le lien a expiré ou la connexion par un service externe a échoué. Réessayez depuis la page de connexion.
+        Le lien a expiré, a déjà servi, ou a été ouvert sur un autre appareil. Si vous venez de confirmer votre adresse, connectez-vous simplement.
       </p>
       <Button asChild size="lg" className="mt-8 w-full">
         <Link href="/auth/connexion">Retour à la connexion</Link>

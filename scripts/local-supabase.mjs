@@ -12,6 +12,7 @@
      eval "$(node scripts/local-supabase.mjs --env)"   # variables à charger */
 import { createServer } from "node:http";
 import { createHash, createHmac, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { openDb, runSql, SQL_FILES } from "./pg-decor.mjs";
 
 const PORT = 54321;
@@ -287,18 +288,47 @@ async function mkUser({ email, password, data = {}, app = {} }) {
     [email.toLowerCase(), password, JSON.stringify(data), JSON.stringify(app)],
   )).rows[0];
 }
+/* Les liens d'e-mail, rendus avec les vrais modèles de supabase/email-templates. */
+const links = new Map();
+const authMail = (u, type, file, subject, url) => {
+  const hash = `pkce_${randomUUID().replaceAll("-", "")}`;
+  links.set(hash, { type, id: u.id });
+  const html = readFileSync(new URL(`../supabase/email-templates/${file}.html`, import.meta.url), "utf8")
+    .replaceAll("{{ .SiteURL }}", ENV.NEXT_PUBLIC_SITE_URL).replaceAll("{{ .TokenHash }}", hash)
+    .replaceAll("{{ .RedirectTo }}", encodeURIComponent(url.searchParams.get("redirect_to") ?? ENV.NEXT_PUBLIC_SITE_URL));
+  mailbox.push({ to: [u.email], subject, html, text: html.replace(/<[^>]+>/g, " ") });
+};
 async function auth(req, url, who, body) {
   const path = url.pathname.slice("/auth/v1/".length), b = body ? JSON.parse(body) : {}, j = (o) => ({ status: 200, json: JSON.stringify(o) });
-  if (path === "signup") return j(session(await mkUser(b)));
+  if (path === "signup") {
+    const u = await mkUser(b);
+    /* « Confirm email » activé, pour les seules adresses e2e-confirme-*. */
+    if (!u.email.startsWith("e2e-confirme-")) return j(session(u));
+    await db.query("update auth.users set email_confirmed_at=null where id=$1", [u.id]);
+    authMail(u, "email", "confirmation", "Confirmez votre adresse · E-Dome", url);
+    return j(pub({ ...u, email_confirmed_at: null }));
+  }
+  if (path === "verify") {
+    const l = links.get(b.token_hash);
+    if (!l || l.type !== b.type) throw new Api(403, "otp_expired", "Email link is invalid or has expired");
+    links.delete(b.token_hash);
+    await db.query("update auth.users set email_confirmed_at=coalesce(email_confirmed_at,now()) where id=$1", [l.id]);
+    return j(session(await userBy("id", l.id)));
+  }
   if (path === "token") {
     const pw = url.searchParams.get("grant_type") === "password";
     const u = pw ? await userBy("email", String(b.email).toLowerCase()) : await userBy("id", refresh.get(b.refresh_token) ?? randomUUID());
     if (!u || (pw && u.password !== b.password)) throw new Api(400, pw ? "invalid_credentials" : "refresh_token_not_found", "Invalid login credentials");
+    if (pw && !u.email_confirmed_at) throw new Api(400, "email_not_confirmed", "Email not confirmed");
     if (bannedNow(u)) throw new Api(400, "user_banned", "User is banned");
     return j(session(u));
   }
   if (path === "settings") return j({ mailer_autoconfirm: true, external: { email: true } });
-  if (path === "recover") return j({});
+  if (path === "recover") {
+    const u = await userBy("email", String(b.email).toLowerCase());
+    if (u) authMail(u, "recovery", "recovery", "Votre nouveau mot de passe · E-Dome", url);
+    return j({});
+  }
   if (path === "logout") return { status: 204 };
   if (path === "user") {
     let u = who.sub && (await userBy("id", who.sub));

@@ -118,8 +118,9 @@ export function PasswordUpdate() {
     if (!supabase) return;
     setLoading(true);
     const { error: err } = await supabase.auth.updateUser({ password });
-    setLoading(false);
-    if (err) { setError(translateAuthError(err.message)); return; }
+    if (err) { setLoading(false); setError(translateAuthError(err.message)); return; }
+    /* Mot de passe oublié, ou volé : les autres appareils sont déconnectés. */
+    await supabase.auth.signOut({ scope: "others" });
     router.push("/");
     router.refresh();
   }

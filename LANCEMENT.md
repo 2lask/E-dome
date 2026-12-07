@@ -9,8 +9,8 @@ Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signat
 ### A. Base de données (Supabase), environ 10 minutes
 1. **Coller `supabase/APPLIQUER-TOUT.sql`** dans Supabase → SQL Editor → Run. Il contient les migrations jusqu'à 023, toutes rejouables. Le fichier complet a été exécuté deux fois de suite dans un Postgres jetable, avec 34 règles vérifiées (`scripts/test-sql.mjs`). Vérifier ensuite avec `npm run db:check`.
 2. **Authentication → Providers → Email** : désactiver « Confirm email ». C'est le plus gros levier mesuré par la simulation. L'accès admin reste protégé par le marqueur `edome_admin`.
-3. **Authentication → Emails → Templates** : coller les 5 modèles français de `supabase/email-templates/` (voir le README de ce dossier).
-4. **Authentication → URL Configuration** : Site URL = le domaine définitif ; Redirect URLs = `https://<domaine>/auth/callback` et `https://<domaine>/**`.
+3. **Authentication → Emails → Templates** : coller les 5 modèles français de `supabase/email-templates/` **après la mise en ligne** (étape 13), car leurs liens mènent à une page de la nouvelle version. D'ici là, garder les modèles actuels.
+4. **Authentication → URL Configuration** : Site URL = le domaine définitif, sans `/` à la fin ; Redirect URLs = `https://<domaine>/auth/callback` et `https://<domaine>/**`.
 5. *(Conseillé)* **Authentication → Providers → Email** : activer « Secure password change ». Le site redemande déjà l'ancien mot de passe ; ce réglage l'impose aussi à qui appellerait l'API directement.
 6. **Supprimer l'annonce de test « rrsfrxggg »**, encore visible sur l'accueil (Mes biens → Supprimer).
 
