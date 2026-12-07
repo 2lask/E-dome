@@ -108,10 +108,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    /* Les variables de police vont sur <html data-scroll-behavior="smooth"> : `:root` les référence
+    /* Les variables de police vont sur <html> : `:root` les référence
        (--font-sans, --font-display). Posées sur <body>, elles n'existaient
        pas à la racine et la pile retombait sur la police système. */
-    <html lang="fr" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="fr" data-scroll-behavior="smooth" suppressHydrationWarning className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-[var(--background)] antialiased">
         {children}
         <PWARegister />
