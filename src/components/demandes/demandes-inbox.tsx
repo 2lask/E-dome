@@ -314,7 +314,7 @@ function DemandeRow({ d, active, unread = 0, onClick }: { d: Demande; active: bo
         </span>
         {d.message && <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-secondary-text">{d.message}</span>}
         <span className="mt-2 flex flex-wrap items-center gap-1.5">
-          <StatusBadge tone={STATUS_TONE[d.status]}>{STATUS_LABEL[d.status]}</StatusBadge>
+          <StatusBadge tone={STATUS_TONE[d.status]} className={active && STATUS_TONE[d.status] === "neutral" ? "bg-card" : undefined}>{STATUS_LABEL[d.status]}</StatusBadge>
           {d.attribution && (
             <Badge variant="prime" className="max-w-full">
               <span className="truncate">Apporté par {d.attribution.apporteurName} · {commissionLabel(d.attribution.terms)}</span>
@@ -419,7 +419,8 @@ function DemandeDetail({ d, onBack }: { d: Demande; onBack: () => void }) {
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {d.sender.email && (
-            <Button asChild size="sm" className="max-md:h-11">
+            /* Acheteur inscrit : l'échange se fait plus bas, dans le fil. */
+            <Button asChild size="sm" variant={d.sender.hasAccount ? "outline" : "default"} className="max-md:h-11">
               <a href={`mailto:${d.sender.email}?subject=${encodeURIComponent(d.property.title)}&body=${encodeURIComponent(hello)}`} onClick={contacted}>
                 <Mail className="h-4 w-4" aria-hidden /> Répondre par e-mail
               </a>

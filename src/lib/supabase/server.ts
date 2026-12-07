@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
+import { AuthError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import * as React from "react";
+import { isSuspended } from "./suspension";
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./config";
 
 /* Server client : pour Server Components, Route Handlers, Server Actions.
@@ -40,7 +42,13 @@ export const createClient = perRequest(async function createClient() {
     },
   });
 
-  const getUser = client.auth.getUser.bind(client.auth);
+  /* Un compte suspendu garde un jeton valable jusqu'à une heure : le site le
+     traite tout de suite comme déconnecté. La base le refuse aussi (023). */
+  const readUser = client.auth.getUser.bind(client.auth);
+  const getUser: typeof readUser = async (jwt) => {
+    const res = await readUser(jwt);
+    return isSuspended(res.data.user) ? { data: { user: null }, error: new AuthError("Compte suspendu", 403, "user_banned") } : res;
+  };
   let session: ReturnType<typeof getUser> | null = null;
   client.auth.getUser = (jwt?: string) => (jwt ? getUser(jwt) : (session ??= getUser()));
   return client;

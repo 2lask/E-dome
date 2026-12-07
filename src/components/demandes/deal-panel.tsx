@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Check, Circle, FileSignature, Gavel, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Circle, FileSignature, Gavel, Plus, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -196,8 +196,8 @@ export function DealPanel({
             Acte signé : confirmer la vente{accepted ? ` à ${chf(accepted)}` : ""}
           </Button>
         )}
-        <details className="mt-3 border-t">
-          <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium">Documents à réunir pour le notaire</summary>
+        <details className="group/d mt-3 border-t">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[13px] font-medium [&::-webkit-details-marker]:hidden">Documents à réunir pour le notaire<ChevronDown className="h-4 w-4 text-muted-foreground transition-transform duration-150 group-open/d:rotate-180 motion-reduce:transition-none" aria-hidden /></summary>
           <ul className="space-y-1 pb-3 text-[13px] text-muted-foreground">
             {SELLER_DOCUMENTS.map((d) => <li key={d} className="flex gap-2"><span aria-hidden>–</span>{d}</li>)}
           </ul>

@@ -84,7 +84,7 @@ export function InvoiceDocument({ invoice, billing, svg }: { invoice: Invoice; b
               </tbody>
               <tfoot>
                 <tr>
-                  <td className="pt-4 text-right font-semibold">Total à payer</td>
+                  <td className="pr-8 pt-4 text-right font-semibold">Total à payer</td>
                   <td className="num whitespace-nowrap pt-4 text-right text-[16px] font-semibold">{formatNumber(invoice.amountChf, 2)} CHF</td>
                 </tr>
               </tfoot>

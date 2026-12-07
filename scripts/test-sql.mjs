@@ -44,6 +44,13 @@ ok("retirée : son propriétaire la voit encore", (await sees(A, "authenticated"
 ok("retirée : le propriétaire ne peut pas la remettre en ligne", !!(await as(A, "authenticated", "delete from public.listing_withdrawals where property_id=$1", [P])).e);
 ok("retirée : motif et message illisibles par l'API", !!(await as(B, "authenticated", "select reason, note from public.listing_withdrawals")).e);
 await db.query("delete from public.listing_withdrawals"); ok("remise en ligne : de nouveau visible", (await sees(null, "anon")) === 1);
+/* Compte suspendu, session encore ouverte (023). */
+const write = () => as(B, "authenticated", "insert into public.favorites(user_id,property_id) values ($1,$2) returning property_id", [B, P]);
+await db.query("update auth.users set banned_until = now() + interval '1 day' where id=$1", [B]);
+ok("suspendu : ne peut plus écrire", !!(await write()).e);
+ok("suspendu : ne peut plus modifier", !(await as(B, "authenticated", "update public.profiles set bio='x' where id=$1 returning id", [B])).r?.rows.length);
+await db.query("update auth.users set banned_until = null where id=$1", [B]);
+ok("réactivé : écrit de nouveau", (await write()).r?.rows.length === 1);
 await db.exec(`delete from public.settlements; delete from auth.users where id='${A}'`);
 const kept = (await db.query("select payer_id, payer_name, amount_chf from public.edome_invoices")).rows; ok("la facture survit au compte supprimé", kept.length === 1 && kept[0].payer_id === null && kept[0].payer_name === "Sophie Test");
 const use = async (k, l, g) => (await db.query("select public.consume_ai_quota($1,'2026-12',$2,$3) v", [k, l, g])).rows[0].v;

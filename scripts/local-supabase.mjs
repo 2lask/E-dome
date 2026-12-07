@@ -34,8 +34,11 @@ const ENV = {
   SUPABASE_SERVICE_ROLE_KEY: sign({ role: "service_role", iss: "local" }),
   EDOME_ADMIN_EMAILS: "e2e-equipe@example.com",
   EDOME_PAYOUT_IBAN: "CH9300762011623852957", // IBAN d'exemple public, jamais un vrai compte
-  EDOME_BILLING_TOWN: "2000 Neuchâtel",
-  CRON_SECRET: "local-cron",
+  EDOME_PAYOUT_HOLDER: "E-Dome (exemple)",
+  EDOME_BILLING_POSTCODE: "2000",
+  EDOME_BILLING_TOWN: "Neuchâtel",
+  LEAD_IP_SALT: "local-sans-valeur-0123456789abcdef",
+  CRON_SECRET: "local-cron-sans-valeur-0123456789",
   RESEND_API_KEY: "", // ni e-mail ni IA
   ANTHROPIC_API_KEY: "",
 };
@@ -291,6 +294,7 @@ async function auth(req, url, who, body) {
     if (bannedNow(u)) throw new Api(400, "user_banned", "User is banned");
     return j(session(u));
   }
+  if (path === "settings") return j({ mailer_autoconfirm: true, external: { email: true } });
   if (path === "recover") return j({});
   if (path === "logout") return { status: 204 };
   if (path === "user") {

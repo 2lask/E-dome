@@ -413,14 +413,14 @@ function Messages({
             <span className="sr-only">Votre message à {otherName}</span>
             <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} maxLength={2000}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              placeholder={`Écrire à ${otherName}…`} data-focus-ring="none"
+              placeholder={`Écrire à ${otherName.replace(/\.$/, "")}…`} data-focus-ring="none"
               className="block max-h-40 min-h-10 w-full resize-none bg-transparent py-2 text-[15px] outline-none placeholder:text-muted-foreground md:text-sm" />
           </label>
           <Button type="submit" size="icon" disabled={isPending || !draft.trim()} aria-label="Envoyer le message" className="shrink-0">
             {isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Send className="h-4 w-4" aria-hidden />}
           </Button>
         </div>
-        <p className="mt-1.5 text-[12px] text-muted-foreground">Entrée pour envoyer, Maj + Entrée pour aller à la ligne. Conservé sur E-Dome.</p>
+        <p className="mt-1.5 text-[12px] text-muted-foreground"><span className="max-md:hidden">Entrée pour envoyer, Maj + Entrée pour aller à la ligne. </span>Conservé sur E-Dome.</p>
       </form>
     </div>
   );

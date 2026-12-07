@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isSuspended } from "./suspension";
 import { getSupabaseAnonKey, getSupabaseUrl, isSupabaseConfigured } from "./config";
 
 /* Session Supabase pour le proxy. Appelée sur TOUTES les routes (matcher large
@@ -73,7 +74,7 @@ export async function updateSession(request: NextRequest) {
     PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const isExempt = AUTH_EXEMPT.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
-  if (!user && isProtected && !isExempt) {
+  if ((!user || isSuspended(user)) && isProtected && !isExempt) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/connexion";
     /* Chemin ET paramètres (ex. /publier?mode=reprise) : rien ne se perd. */
