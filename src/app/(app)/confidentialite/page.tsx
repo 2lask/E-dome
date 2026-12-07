@@ -69,8 +69,6 @@ const SECTIONS = [
 
 **Commissions et règlements :** montants, statuts (dû, payé, confirmé), moyen de versement que vous choisissez (IBAN ou numéro TWINT, visibles seulement par le payeur d'un règlement en cours) ; factures de la part d'E-Dome.
 
-**Classement (La Part du réseau) :** points calculés à partir de vos règlements confirmés ; votre rang et un nom court (« Léa M. ») sont visibles par les membres connectés.
-
 **Mesure d'audience interne :** vues, partages et contacts sur une annonce, rattachés à un identifiant aléatoire stocké dans un cookie, jamais à votre adresse IP. Pour limiter les abus des formulaires, nous conservons au plus 48 heures une empreinte chiffrée et salée de l'adresse IP, qui ne permet pas de la retrouver.`,
   },
   {

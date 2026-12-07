@@ -12,7 +12,6 @@ export interface AccountFacts {
   openInvoices: number;
   openApportLeads: number;
   settledDeals: number;
-  payouts: number;
 }
 
 export type DeletionPlan =
@@ -29,7 +28,7 @@ export function planDeletion(f: AccountFacts): DeletionPlan {
   if (f.openInvoices > 0) reasons.push({ text: `${n(f.openInvoices, "facture E-Dome est à payer", "factures E-Dome sont à payer")}.`, href: "/factures" });
   if (f.openApportLeads > 0) reasons.push({ text: `${n(f.openApportLeads, "contact amené par un apporteur est en cours", "contacts amenés par un apporteur sont en cours")} sur vos biens.`, href: "/demandes" });
   if (reasons.length) return { mode: "bloque", reasons };
-  return f.settledDeals > 0 || f.payouts > 0 ? { mode: "anonymiser" } : { mode: "supprimer" };
+  return f.settledDeals > 0 ? { mode: "anonymiser" } : { mode: "supprimer" };
 }
 
 /** Le mot à recopier pour confirmer. */

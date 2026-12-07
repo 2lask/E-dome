@@ -16,7 +16,6 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
       ["/explorer", "Explorer les biens"],
       ["/vendre", "Vendre sans agence"],
       ["/apporteurs", "Recommander et gagner"],
-      ["/classement", "La Part du réseau"],
       ["/tarifs", "Tarifs"],
     ],
   },

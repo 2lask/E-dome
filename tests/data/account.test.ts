@@ -4,13 +4,12 @@ import { test } from "node:test";
 import { planDeletion, type AccountFacts } from "@/lib/account-deletion";
 import { stripHouseNumber } from "@/lib/geo";
 
-const F: AccountFacts = { isAdmin: false, openSettlements: 0, openInvoices: 0, openApportLeads: 0, settledDeals: 0, payouts: 0 };
+const F: AccountFacts = { isAdmin: false, openSettlements: 0, openInvoices: 0, openApportLeads: 0, settledDeals: 0 };
 
 test("CP1 · compte sans engagement : supprimé entièrement", () => assert.deepEqual(planDeletion(F), { mode: "supprimer" }));
 
 test("CP2 · une commission réglée concerne aussi l'autre partie : anonymisé", () => {
   assert.equal(planDeletion({ ...F, settledDeals: 1 }).mode, "anonymiser");
-  assert.equal(planDeletion({ ...F, payouts: 2 }).mode, "anonymiser");
 });
 
 test("CP3 · bloqué tant qu'une somme ou un contact apporté est en cours, avec le lien pour agir", () => {

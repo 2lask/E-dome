@@ -78,6 +78,8 @@ const nextConfig: NextConfig = {
       /* Espace agence réel (/agence) ; les sous-pages de l'ancienne maquette y renvoient. */
       { source: "/agence/:path+", destination: "/agence", permanent: false },
       { source: "/vendre/accompagnement", destination: "/vendre", permanent: false },
+      /* Programme retiré le 2026-12-07 (ancienne cagnotte mensuelle). */
+      { source: "/classement", destination: "/apporteurs", permanent: false },
       ...PARKED_TO_HOME.map((source) => ({ source, destination: "/", permanent: false })),
     ];
   },

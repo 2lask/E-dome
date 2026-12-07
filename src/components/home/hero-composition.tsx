@@ -1,31 +1,28 @@
-import { Check, Link2, Trophy } from "lucide-react";
+import { CalendarCheck, Check, Link2 } from "lucide-react";
 import { Parallax, ParallaxScene } from "@/components/marketing/reveal";
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
-import { TIERS } from "@/lib/part-reseau";
 import { cn } from "@/lib/utils";
 
 /* ── Héros de l'accueil : la boucle E-Dome en quatre interfaces ──────────────
 
    Quatre vraies interfaces du produit, construites en JSX, qui flottent en
    couches sur l'obsidienne : la fiche d'un bien (surface blanche, l'objet
-   principal), le lien d'apporteur tracé, le règlement confirmé et la
-   cagnotte de la Part du réseau (verre sombre). Parallaxe très légère au
+   principal), le lien d'apporteur tracé, la visite confirmée et le règlement
+   (verre sombre). Parallaxe très légère au
    défilement, coupée par `prefers-reduced-motion`. Rien ne boucle.
 
    ILLUSTRATION : tous les chiffres sont des exemples, et la figure le dit.
    Aucune photo : la vignette du bien est un dessin au trait. Les montants
-   suivent les vraies règles (`apporteurNetChf`, `TIERS`). */
+   suivent les vraies règles (`apporteurNetChf`). */
 
 const PRICE = 1_290_000;
 const GROSS = PRICE / 100; // 1 % fixé par le vendeur
 const NET = apporteurNetChf(GROSS);
-const POOL = 4_800; // cagnotte d'exemple
-const PODIUM = TIERS.slice(0, 3);
 
 export function HeroComposition() {
   return (
-    <figure aria-label="Illustration : une annonce, un lien d'apporteur, un règlement et la cagnotte du mois — chiffres d'exemple">
+    <figure aria-label="Illustration : une annonce, un lien d'apporteur, une visite et un règlement — chiffres d'exemple">
       <ParallaxScene className="relative mx-auto w-full max-w-[560px] lg:h-[580px]">
         {/* Lien d'apporteur tracé — en haut à droite. */}
         <Parallax depth={28} className="relative z-20 ml-auto w-[88%] sm:w-[70%] lg:absolute lg:right-0 lg:top-0 lg:w-[52%]">
@@ -42,9 +39,9 @@ export function HeroComposition() {
           <SettlementCard />
         </Parallax>
 
-        {/* Cagnotte de la Part du réseau — à droite, au milieu. */}
+        {/* Visite confirmée — à droite, au milieu. */}
         <Parallax depth={20} className="relative z-20 mt-3 hidden w-[62%] sm:block lg:absolute lg:right-0 lg:top-[244px] lg:mt-0 lg:w-[40%]">
-          <PoolCard />
+          <VisitCard />
         </Parallax>
       </ParallaxScene>
       <figcaption className="mt-5 text-center text-[12.5px] text-[var(--mist)] lg:mt-3 lg:text-left">
@@ -196,32 +193,20 @@ function SettlementCard() {
   );
 }
 
-function PoolCard() {
-  const max = PODIUM[0].share;
+function VisitCard() {
   return (
     <div className="glass-dark rounded-[16px] p-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[12.5px] font-medium text-white">
-          <Trophy className="h-3.5 w-3.5 text-[var(--leman-bright)]" aria-hidden />
-          Part du réseau
-        </p>
-      </div>
-      <p className="mt-3 text-[12px] text-[var(--mist)]">Cagnotte du mois · exemple</p>
-      <p className="num mt-1 text-[22px] font-semibold leading-none tracking-[-0.03em] text-white">
-        {formatNumber(POOL)}&nbsp;<span className="text-[13px] font-medium text-[var(--silver)]">CHF</span>
+      <p className="flex items-center gap-2 text-[12.5px] font-medium text-white">
+        <CalendarCheck className="h-3.5 w-3.5 text-[var(--leman-bright)]" aria-hidden />
+        Visite confirmée
       </p>
-      <ul className="mt-3.5 space-y-2">
-        {PODIUM.map((t) => (
-          <li key={t.label} className="text-[11.5px]">
-            <span className="flex justify-between gap-2">
-              <span className="text-[var(--silver)]">{t.label}</span>
-              <span className="num text-white">{formatNumber(POOL * t.share)}</span>
-            </span>
-            <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10">
-              <span className="block h-full rounded-full bg-[var(--leman-bright)]/80" style={{ width: `${(t.share / max) * 100}%` }} />
-            </span>
-          </li>
-        ))}
+      <p className="mt-3 text-[12px] text-[var(--mist)]">Créneau choisi · exemple</p>
+      <p className="num mt-1 text-[22px] font-semibold leading-none tracking-[-0.03em] text-white">
+        Jeu. 10:30
+      </p>
+      <ul className="num mt-3.5 flex flex-wrap gap-1.5 text-[11.5px]">
+        <li className="rounded-md border border-white/[0.08] px-2 py-1 text-[var(--mist)]">Mer. 17:00</li>
+        <li className="rounded-md bg-[var(--leman-bright)]/20 px-2 py-1 font-medium text-white">Jeu. 10:30</li>
       </ul>
     </div>
   );

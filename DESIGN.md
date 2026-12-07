@@ -10,7 +10,7 @@
 > #f5f6f8`, `--subtle`, `--line`), matières sombres pour les pages de marque
 > (`--obsidian #0a0b0d`, `--anthracite`, `--silver`, `--mist`). **Un seul
 > accent : Léman** (`--leman`, et `--leman-bright` sur fond sombre). **Laiton**
-> uniquement pour un montant d'argent gagné (commission, cagnotte). Statuts :
+> uniquement pour un montant d'argent gagné (commission). Statuts :
 > succès, avertissement, erreur. Rien d'autre.
 >
 > **2. Typographie.** Une famille : **Geist**. Titres de marque `.display-xl/

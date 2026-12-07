@@ -6,8 +6,6 @@ import { getDashboard } from "@/lib/supabase/dashboard-actions";
 import { getMyPayout } from "@/lib/supabase/settlement-actions";
 import { ApporteurHub } from "@/components/business/apporteur-hub";
 import { GagnerPublic } from "@/components/business/gagner-public";
-import { PoolStrip } from "@/components/part-reseau/pool-strip";
-import { loadPoolSummary } from "@/lib/supabase/part-reseau-server";
 
 export const metadata: Metadata = pageMetadata({
   title: "Gagner en recommandant un bien",
@@ -24,15 +22,14 @@ export const metadata: Metadata = pageMetadata({
 export default async function GagnerPage() {
   const user = await getCurrentUser();
   if (user) {
-    const [offers, dash, payout, pool] = await Promise.all([listPrimedProperties(), getDashboard(30), getMyPayout(), loadPoolSummary(user.id)]);
+    const [offers, dash, payout] = await Promise.all([listPrimedProperties(), getDashboard(30), getMyPayout()]);
     return (
-      <ApporteurHub offers={offers} stats={dash?.apporteur ?? null} payout={payout} poolStrip={<PoolStrip summary={pool} />} />
+      <ApporteurHub offers={offers} stats={dash?.apporteur ?? null} payout={payout} />
     );
   }
-  const [offers, pool] = await Promise.all([listPrimedProperties(), loadPoolSummary(null)]);
+  const offers = await listPrimedProperties();
   return (
     <>
-      <PoolStrip summary={pool} className="mx-auto mb-6 w-full max-w-6xl" />
       <GagnerPublic offers={offers} />
     </>
   );

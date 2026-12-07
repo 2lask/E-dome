@@ -13,7 +13,7 @@
       "schedule": "0 6 * * *"
     },
     {
-      "path": "/api/cron/part-reseau",
+      "path": "/api/cron/entretien",
       "schedule": "30 5 * * *"
     }
   ]

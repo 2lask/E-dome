@@ -4,13 +4,13 @@
    la fin quoi qu'il arrive. Usage : node scripts/test-compte.mjs <dossier>.
    N'affiche jamais de clé. */
 import { chromium } from "@playwright/test";
-import { readFileSync, mkdirSync } from "node:fs";
+import { mkdirSync } from "node:fs";
+import { loadTestEnv } from "./test-env.mjs";
 
 const out = process.argv[2] ?? "test-results/compte";
 mkdirSync(out, { recursive: true });
 const APP = "http://localhost:3002";
-const env = {};
-for (const l of readFileSync(".env.local", "utf8").split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m) env[m[1]] = m[2].replace(/^"|"$/g, ""); }
+const env = loadTestEnv();
 if (env.RESEND_API_KEY) { console.log("Refus : RESEND_API_KEY est configurée, l'épreuve enverrait de vrais e-mails."); process.exit(1); }
 const U = env.NEXT_PUBLIC_SUPABASE_URL, K = env.SUPABASE_SERVICE_ROLE_KEY;
 const H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json", Prefer: "return=representation" };

@@ -59,14 +59,13 @@ async function count(q: PromiseLike<{ count: number | null; error: { code?: stri
 async function factsFor(admin: SupabaseClient, user: User) {
   const id = user.id;
   const head = { count: "exact" as const, head: true };
-  const [openSettlements, settledDeals, openInvoices, openApportLeads, payouts] = await Promise.all([
+  const [openSettlements, settledDeals, openInvoices, openApportLeads] = await Promise.all([
     count(admin.from("settlements").select("id", head).or(`payer_id.eq.${id},payee_id.eq.${id}`).neq("status", "confirmed")),
     count(admin.from("settlements").select("id", head).or(`payer_id.eq.${id},payee_id.eq.${id}`).eq("status", "confirmed")),
     count(admin.from("edome_invoices").select("id", head).eq("payer_id", id).eq("status", "emise")),
     count(admin.from("inquiries").select("id", head).eq("seller_id", id).not("apporteur_id", "is", null).not("status", "in", "(fermee,conclue)")),
-    count(admin.from("pool_payouts").select("id", head).eq("user_id", id)),
   ]);
-  return { isAdmin: isAdminUser(user), openSettlements, settledDeals, openInvoices, openApportLeads, payouts };
+  return { isAdmin: isAdminUser(user), openSettlements, settledDeals, openInvoices, openApportLeads };
 }
 
 /** Ce qui se passera si je supprime mon compte (affiché avant de confirmer). */

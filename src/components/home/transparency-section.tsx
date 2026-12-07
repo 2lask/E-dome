@@ -4,19 +4,16 @@ import { Section, SectionHeading } from "@/components/marketing/blocks";
 import { Reveal } from "@/components/marketing/reveal";
 import { formatNumber } from "@/lib/format";
 import { apporteurNetChf } from "@/lib/my-property";
-import { POOL_RATE } from "@/lib/part-reseau";
 
 /* ── La transparence des 12 % (obsidienne) ───────────────────────────────────
 
    Une commission d'EXEMPLE décomposée comme le produit la calcule
-   (`apporteurNetChf`, `POOL_RATE`) : 88 % pour l'apporteur, 12 % pour
-   E-Dome, dont 20 % reversés au réseau. Le décompte est un aperçu en verre
+   (`apporteurNetChf`) : 88 % pour l'apporteur, 12 % pour E-Dome. Le décompte est un aperçu en verre
    sombre (il flotte) ; les trois faits sous le titre sont des règles. */
 
 const GROSS = 12_900;
 const NET = apporteurNetChf(GROSS);
 const FEE = GROSS - NET;
-const POOL = FEE * POOL_RATE;
 const NET_PCT = (NET / GROSS) * 100;
 
 const FACTS = [
@@ -74,7 +71,6 @@ export function TransparencySection() {
             <dl className="num mt-6 divide-y divide-white/[0.08] text-[14px]">
               <Row dot="bg-[var(--leman-bright)]" label="Apporteur · 88 %" value={NET} strong />
               <Row dot="bg-white/30" label="E-Dome · 12 %" value={FEE} />
-              <Row dot="border border-white/40" label="dont Part du réseau · 20 %" value={POOL} sub />
             </dl>
           </div>
           <figcaption className="mt-3 text-[12.5px] text-[var(--mist)]">
@@ -86,9 +82,9 @@ export function TransparencySection() {
   );
 }
 
-function Row({ dot, label, value, strong, sub }: { dot: string; label: string; value: number; strong?: boolean; sub?: boolean }) {
+function Row({ dot, label, value, strong }: { dot: string; label: string; value: number; strong?: boolean }) {
   return (
-    <div className={`flex items-center justify-between gap-4 py-3 ${sub ? "pl-5" : ""}`}>
+    <div className="flex items-center justify-between gap-4 py-3">
       <dt className="flex items-center gap-2.5 text-[var(--silver)]">
         <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
         {label}

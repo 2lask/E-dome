@@ -39,7 +39,6 @@ export async function GET(req: Request) {
       reglements_a_payer: await read("settlements", "payer_id"),
       reglements_a_recevoir: await read("settlements", "payee_id"),
       factures: await read("edome_invoices", "payer_id", "*", "issued_at"),
-      part_du_reseau: await read("pool_payouts", "user_id"),
       coordonnees_de_versement: await read("payout_profiles", "user_id", "*", "user_id"),
       dossier_de_location: await read("rental_dossiers", "user_id", "*", "user_id"),
       documents_du_dossier: await read("dossier_documents", "user_id", "id, kind, name, created_at"),

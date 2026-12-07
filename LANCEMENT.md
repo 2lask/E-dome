@@ -24,7 +24,7 @@ Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signat
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | `https://<domaine>` |
 | `RESEND_API_KEY`, `EDOME_EMAIL_FROM` | clé Resend ; `E-Dome <notifications@<domaine>>` |
-| `CRON_SECRET` | 32 caractères aléatoires (tâches quotidiennes : alertes, clôture de la cagnotte, rappels de factures) |
+| `CRON_SECRET` | 32 caractères aléatoires (tâches quotidiennes : alertes, rappels de factures) |
 | `LEAD_IP_SALT` | 32 caractères aléatoires (limites anti-abus partagées entre serveurs) |
 | `EDOME_UNSUBSCRIBE_SECRET` | 32 caractères aléatoires (liens de désabonnement et de rattachement) ; facultatif |
 | `EDOME_PAYOUT_HOLDER`, `EDOME_PAYOUT_IBAN` | raison sociale, IBAN ordinaire du compte de la société |
@@ -39,8 +39,8 @@ Tout le reste est fait dans le code. Ces étapes demandent ton compte, ta signat
 
 ### E. Juridique et société (avant toute communication publique)
 10. **Constituer la société.** Les CGU et les factures parlent d'« E-Dome Sàrl ».
-11. **Rendez-vous avocat**, avec la liste de `JURIDIQUE-A-VALIDER.md` : part de 12 %, Part du réseau, facturation, CGU, confidentialité.
-12. **Fiduciaire** : TVA (seuil de 100'000 CHF), AVS et attestations de la Part du réseau.
+11. **Rendez-vous avocat**, avec la liste de `JURIDIQUE-A-VALIDER.md` : part de 12 %, facturation, CGU, confidentialité.
+12. **Fiduciaire** : TVA (seuil de 100'000 CHF).
 
 ### F. Mise en ligne
 13. Me dire **« go mise en ligne »** : je fusionne `feat/plateforme-v2` dans `master` (production), puis je vérifie le site en ligne.
@@ -243,7 +243,6 @@ e-mails par jour : à faire avant d'atteindre ce volume.
 - **Document imprimable** : `/factures/[id]`, au format A4, avec la section paiement suisse (récépissé + section paiement, QR code avec croix suisse). Le code est conforme à la version 0200 et a été vérifié par un décodage OpenCV. Les tests sont dans `tests/data/qr-bill.test.ts`, dont l'exemple officiel RF18 5390 0754 7034.
 - **Liste du vendeur** : `/factures`, et lien depuis `/reglements`.
 - **Console de l'équipe** : `/admin/factures`, pour pointer « Payée » à réception du virement, ou « Annuler » avec un motif.
-- **Lien avec la Part du réseau** : dès que la facturation est active, le revenu du mois correspond aux **factures payées**, c'est-à-dire au revenu encaissé. Avant, c'est une estimation, indiquée comme telle sur la page.
 - **Conservation 10 ans** (art. 958f CO) : une facture survit à la suppression du compte ou du règlement, et le nom du payeur reste figé dessus.
 
 **Variables Vercel à ajouter** (publiques par nature, puisqu'elles figurent sur chaque facture) :

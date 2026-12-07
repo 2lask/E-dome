@@ -1,4 +1,4 @@
-import { Home, Compass, Inbox, Building2, Coins, Heart, LayoutDashboard, MessageSquare, Trophy, type LucideIcon } from "lucide-react";
+import { Home, Compass, Inbox, Building2, Coins, Heart, LayoutDashboard, MessageSquare, type LucideIcon } from "lucide-react";
 
 /* ── La navigation d'E-Dome — source unique (REBUILD.md §3.2) ────────────────
 
@@ -17,7 +17,7 @@ import { Home, Compass, Inbox, Building2, Coins, Heart, LayoutDashboard, Message
    biens des alertes. */
 
 export interface NavEntry {
-  key: "accueil" | "explorer" | "tableau" | "demandes" | "messages" | "mes-biens" | "favoris" | "gagner" | "classement";
+  key: "accueil" | "explorer" | "tableau" | "demandes" | "messages" | "mes-biens" | "favoris" | "gagner";
   label: string;
   href: string;
   icon: LucideIcon;
@@ -97,14 +97,6 @@ export const NAV: NavEntry[] = [
     icon: Coins,
     match: ["/apporteurs"],
     description: "Recommandez le bon contact, touchez une prime",
-  },
-  {
-    key: "classement",
-    label: "Classement",
-    href: "/classement",
-    icon: Trophy,
-    match: ["/classement"],
-    description: "La Part du réseau : 20 % d'E-Dome versés chaque mois au classement",
   },
 ];
 

@@ -8,7 +8,6 @@ const LINKS = [
   ["/admin", "Vue d'ensemble"],
   ["/admin/confiance", "Annonces"],
   ["/admin/factures", "Factures"],
-  ["/admin/part-du-reseau", "Part du réseau"],
   ["/admin/demenagement", "Déménagement"],
   ["/admin/traction", "Chiffres"],
   ["/admin/emails", "E-mails"],

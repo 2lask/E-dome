@@ -7,7 +7,6 @@ import { BrandPage, CtaBand, Section, SectionHeading } from "@/components/market
 import { Reveal } from "@/components/marketing/reveal";
 import type { MyProperty } from "@/lib/my-property";
 import { BrandHero } from "./brand-hero";
-import { NetworkShareSection } from "./network-share-section";
 import { RolesSection } from "./roles-section";
 import { TransparencySection } from "./transparency-section";
 import { TrustSection } from "./trust-section";
@@ -67,7 +66,6 @@ export function VisitorHome({ biens }: { biens: MyProperty[] }) {
 
       <RolesSection />
       <TransparencySection />
-      <NetworkShareSection />
       <TrustSection />
 
       <CtaBand

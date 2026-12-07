@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ChevronsUpDown, User, Building2, Settings, ShieldCheck, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send, MessageSquare, Receipt, Trophy } from "lucide-react";
+import { ChevronsUpDown, User, Building2, Settings, ShieldCheck, HelpCircle, Sparkles, LogOut, FileText, Wallet, LayoutDashboard, Heart, Download, Send, MessageSquare, Receipt } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -114,7 +114,6 @@ export function AccountMenu({
         <MenuLink href="/messages" icon={MessageSquare}>Messages</MenuLink>
         <MenuLink href="/reglements" icon={Wallet}>Règlements</MenuLink>
         <MenuLink href="/factures" icon={Receipt}>Factures</MenuLink>
-        <MenuLink href="/classement" icon={Trophy}>Classement</MenuLink>
         {/* Espace agence : hors du menu au lancement (docs/DECOUVERTE-FONCTIONS.md) ; /agence reste ouvert. */}
         <MenuLink href="/parametres" icon={Settings}>Réglages du compte</MenuLink>
         {user.isAdmin && <MenuLink href="/admin" icon={ShieldCheck}>Équipe E-Dome</MenuLink>}

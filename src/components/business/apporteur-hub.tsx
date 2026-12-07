@@ -37,7 +37,7 @@ type LinkStat = ApporteurStats["links"][number];
 
 const KINDS = [["tous", "Tous"], ["vente", "Vente"], ["location", "Location"]] as const;
 
-export function ApporteurHub({ offers, stats, payout = null, poolStrip }: { offers: PrimedProperty[]; stats: ApporteurStats | null; payout?: PayoutProfile | null; poolStrip?: React.ReactNode }) {
+export function ApporteurHub({ offers, stats, payout = null }: { offers: PrimedProperty[]; stats: ApporteurStats | null; payout?: PayoutProfile | null }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<"tous" | "vente" | "location">("tous");
   const byProperty = useMemo(() => new Map((stats?.links ?? []).map((l) => [l.propertyId, l])), [stats]);
@@ -80,7 +80,6 @@ export function ApporteurHub({ offers, stats, payout = null, poolStrip }: { offe
 
       {!(payout?.iban || payout?.twintPhone) && <PayoutBanner payout={payout} />}
 
-      {poolStrip && <div className="mt-6">{poolStrip}</div>}
 
       <section id="biens" aria-labelledby="biens-titre" className="mt-12 scroll-mt-20">
         <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

@@ -1,13 +1,11 @@
 // Test de bout en bout RÉEL : vendeur publie (commission 1 %), apporteur prend son lien,
 // visiteur arrive par le lien et écrit, vendeur conclut la vente, règlement payé et confirmé,
 // tableaux de bord + temps réel, contrôles de sécurité. N'affiche aucune clé. Nettoie tout.
-import { readFileSync } from "node:fs";
+import { loadTestEnv } from "./test-env.mjs";
 import { chromium } from "playwright";
 import { tmpdir } from "node:os";
 
-const env = Object.fromEntries(
-  readFileSync(".env.local", "utf8").split(/\r?\n/).map((l) => l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")]),
-);
+const env = loadTestEnv();
 const SB = env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
 const ANON = env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -118,7 +116,7 @@ try {
     await ap.getByText("Bonjour, des visites sont-elles possibles samedi ?").first().waitFor({ timeout: 10000 });
     const sm = await sctx.newPage();
     await sm.goto(`${APP}/messages`);
-    const sellerSees = await sm.getByText("Bonjour, des visites sont-elles possibles samedi ?").first().isVisible({ timeout: 10000 }).catch(() => false);
+    const sellerSees = await sm.getByText("Bonjour, des visites sont-elles possibles samedi ?").first().waitFor({ timeout: 10000 }).then(() => true, () => false);
     check("message de l'apporteur reçu par le vendeur", sellerSees);
     await sm.screenshot({ path: `${out}/real-messages.png` });
     await sm.close();
@@ -231,16 +229,6 @@ try {
   const apText = await ap.locator("body").innerText();
   check("tableau apporteur : commission NETTE gagnée 12'320 CHF", apText.includes("12'320"));
   await ap.screenshot({ path: `${out}/real-dash-apporteur.png`, fullPage: true });
-
-  /* 8. La Part du réseau : la vente confirmée (1'680 CHF pour E-Dome) entre
-     dans la cagnotte du mois (20 % = 336 CHF) et place l'apporteur en tête
-     (940 points contre 470 au vendeur). */
-  await ap.goto(`${APP}/classement`);
-  await ap.getByText("Ma place").waitFor({ timeout: 15000 });
-  const clText = (await ap.locator("main").innerText()).replace(/ /g, " ");
-  check("classement : l'apporteur de la vente est 1er de la Part du réseau", clText.includes("Vous êtes en tête du classement") && clText.includes("(vous)"));
-  check("classement : la cagnotte compte la vente (20 % de 1'680 = 336 CHF)", /336|[1-9]\d{3,}/.test(clText.split("Ma place")[0]));
-  await ap.screenshot({ path: `${out}/real-classement.png`, fullPage: true });
 } catch (e) {
   check("déroulé sans erreur", false, String(e?.message ?? e).split("\n")[0]);
 } finally {

@@ -48,7 +48,6 @@ export function MemberHome({
   pendingAnswers = 0,
   settlementTodos = 0,
   sent = [],
-  poolStrip,
   openInvoices = 0,
 }: {
   user: SessionUser;
@@ -63,8 +62,6 @@ export function MemberHome({
   settlementTodos?: number;
   /** Factures E-Dome à payer (migration 019). */
   openInvoices?: number;
-  /** Bandeau « La Part du réseau » (cagnotte du mois, ma place). */
-  poolStrip?: React.ReactNode;
   /** Mes demandes envoyées (côté acheteur ou locataire) : réponses et créneaux. */
   sent?: SentDemande[];
 }) {
@@ -194,7 +191,6 @@ export function MemberHome({
         />
       </div>
 
-      {poolStrip && <div className="mt-6">{poolStrip}</div>}
 
       <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* ── À faire ──────────────────────────────────────────────────── */}

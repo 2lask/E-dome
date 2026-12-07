@@ -19,7 +19,6 @@ export const dynamic = "force-dynamic";
 const TODO: Record<TodoCount["key"], { href: string; one: string; many: string; none: string }> = {
   signalements: { href: "/admin/confiance", one: "signalement à examiner", many: "signalements à examiner", none: "Aucun signalement en attente" },
   factures: { href: "/admin/factures", one: "facture à encaisser", many: "factures à encaisser", none: "Aucune facture ouverte" },
-  versements: { href: "/admin/part-du-reseau", one: "versement de la Part du réseau", many: "versements de la Part du réseau", none: "Aucun versement à faire" },
   demenagements: { href: "/admin/demenagement", one: "déménagement à transmettre", many: "déménagements à transmettre", none: "Aucun déménagement à transmettre" },
 };
 

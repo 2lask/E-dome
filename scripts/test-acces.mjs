@@ -4,13 +4,13 @@
    fait pas : focus clavier visible, débordement horizontal.
    Usage : node scripts/test-acces.mjs [--public]. N'affiche jamais de clé. */
 import { chromium } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { loadTestEnv } from "./test-env.mjs";
 import { createRequire } from "node:module";
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const APP = "http://localhost:3002";
-const PUBLIC = ["/", "/explorer", "/apporteurs", "/classement", "/vendre", "/tarifs", "/aide", "/a-propos", "/contact", "/conditions", "/confidentialite", "/recherches", "/agences", "/ville/neuchatel", "/auth/connexion", "/auth/inscription", "/auth/mot-de-passe-oublie"];
-const MEMBER = ["/", "/tableau-de-bord", "/publier", "/mes-biens", "/mes-demandes", "/demandes", "/messages", "/favoris", "/alertes", "/reglements", "/factures", "/classement", "/dossier", "/notifications", "/parametres", "/parametres?section=compte", "/parametres?section=donnees", "/recherches/nouvelle", "/apporteurs", "/bienvenue"];
+const PUBLIC = ["/", "/explorer", "/apporteurs", "/vendre", "/tarifs", "/aide", "/a-propos", "/contact", "/conditions", "/confidentialite", "/recherches", "/agences", "/ville/neuchatel", "/auth/connexion", "/auth/inscription", "/auth/mot-de-passe-oublie"];
+const MEMBER = ["/", "/tableau-de-bord", "/publier", "/mes-biens", "/mes-demandes", "/demandes", "/messages", "/favoris", "/alertes", "/reglements", "/factures", "/dossier", "/notifications", "/parametres", "/parametres?section=compte", "/parametres?section=donnees", "/recherches/nouvelle", "/apporteurs", "/bienvenue"];
 const SIZES = [{ n: "bureau", width: 1280, height: 800 }, { n: "mobile", width: 390, height: 844 }];
 const browser = await chromium.launch();
 const found = new Map();
@@ -54,8 +54,7 @@ let U, H, id;
 try {
   await run(PUBLIC, "visiteur");
   if (!process.argv.includes("--public")) {
-    const env = {};
-    for (const l of readFileSync(".env.local", "utf8").split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m) env[m[1]] = m[2].replace(/^"|"$/g, ""); }
+    const env = loadTestEnv();
     U = env.NEXT_PUBLIC_SUPABASE_URL; const K = env.SUPABASE_SERVICE_ROLE_KEY;
     H = { apikey: K, Authorization: `Bearer ${K}`, "Content-Type": "application/json" };
     const email = `e2e-acces-${Date.now()}@example.com`, password = `Essai-${Date.now()}!`;
